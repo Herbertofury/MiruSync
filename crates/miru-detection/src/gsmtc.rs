@@ -1,7 +1,7 @@
 //! Windows 10 1809+ System Media Transport Controls, read-only. All WinRT
 //! objects live on a dedicated MTA thread. Event handlers only mark their
 //! own session dirty and wake that thread; they never fetch metadata or block.
-use super::gsmtc_gate::{MEDIA, PLAYBACK, SlotTitle, TIMELINE, stale};
+use super::gsmtc_gate::{MEDIA, Metadata, PLAYBACK, SlotTitle, TIMELINE, anime_genre, stale};
 use super::session::{Session, now_ms, timeline};
 use super::{Error, Policy, valid_id};
 use miru_core::{Observation, Playback};
@@ -395,7 +395,7 @@ impl Slot {
             self.name = SlotTitle::Idle;
             return Ok(None);
         }
-        let Some(name) = self.name.resolve(state, || {
+        let Some(track) = self.name.resolve(state, || {
             let props = receive(self.player.TryGetMediaPropertiesAsync()?)?;
             if matches!(
                 props.PlaybackType().and_then(|p| p.Value()),
@@ -403,7 +403,24 @@ impl Slot {
             ) {
                 return Ok(None);
             }
-            Ok(Some(props.Title()?.to_string_lossy()))
+            // Optional metadata must not discard an otherwise usable title.
+            let title = props.Title()?.to_string_lossy();
+            let subtitle = props
+                .Subtitle()
+                .map(|s| s.to_string_lossy())
+                .unwrap_or_default();
+            let anime = props.Genres().is_ok_and(|genres| {
+                (0..genres.Size().unwrap_or_default()).any(|i| {
+                    genres
+                        .GetAt(i)
+                        .is_ok_and(|s| anime_genre(&s.to_string_lossy()))
+                })
+            });
+            Ok(Some(Metadata {
+                title,
+                subtitle,
+                anime,
+            }))
         })?
         else {
             return Ok(None);
@@ -427,13 +444,12 @@ impl Slot {
         }
         Ok(Some(Observation {
             source: self.source.clone(),
-            title: name,
             state,
             position_ms,
             duration_ms,
             rate: info.PlaybackRate().and_then(|p| p.Value()).unwrap_or(1.0),
             at_ms: now_ms(),
-            ..Observation::default()
+            ..track.observation()
         }))
     }
 

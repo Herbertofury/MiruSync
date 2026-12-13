@@ -3788,13 +3788,15 @@ dependencies = [
 
 [[package]]
 name = "miru-bridge"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
+ "ctrlc",
  "form_urlencoded",
  "getrandom 0.4.4",
  "humantime",
  "miru-core",
+ "miru-detection",
  "rcgen",
  "rusqlite",
  "rustls",
@@ -3834,7 +3836,7 @@ dependencies = [
 
 [[package]]
 name = "miru-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-channel",
  "gpui",
@@ -3861,7 +3863,7 @@ dependencies = [
 
 [[package]]
 name = "miru-tool"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ctrlc",
  "miru-core",

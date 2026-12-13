@@ -32,7 +32,15 @@ These are engineering goals from the [project brief](../project/BRIEF.md), not o
 
 These are publisher descriptions and evaluation criteria, not measured equivalence. See [the comparison baseline](../project/COMPETITORS.md).
 
+## Compare anime tracking
+
+The three percentages answer different questions. MiruSync defaults to **50%** of [distinct local viewing time](Coverage.md#a-24-minute-episode). [SIMKL TV Tracker](https://simkl.com/apps/windows/) advertises **70%** and automatic online reporting for TV and anime, without an offline queue. The separate [SIMKL scrobble API](https://api.simkl.org/guides/scrobble) defaults to **80%** on stop. It isn't the Windows app's specification.
+
+A locally queued completion isn't an automatic upload on reconnect. The [review-source anime command](SIMKL.md#opt-in-to-an-anime-queue) follows one approved match in the foreground, not a whole series. Compare the same episode on the same player. Measure correct identification, local completion and confirmed account history separately. A faster popup or a successful offline replay doesn't establish faster sync.
+
 ## Repeatable trial
+
+For the official Windows tracker, use the [paired test instructions](../scripts/profile/Windows-Pair.md). If the two apps can’t run equivalent workloads, report separate results instead of ranking them.
 
 1. Record build identifiers and hashes, Windows image, CPU, RAM, GPU, power mode, player version, media hash and enabled integrations. Keep media and personal data private.
 2. Capture cold launch, five minutes idle, five minutes active, pause, a forward seek, replay, genuine threshold crossing and the next episode. Repeat after an offline interval, restart and reconnect. Measure window shutdown and the residual background tree separately.

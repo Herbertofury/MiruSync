@@ -82,6 +82,8 @@
 <p>For the disposable Windows library in <a href="Getting-Started.html">Getting started</a>, try 75%:</p>
 <pre class="powershell"><code>cargo run --locked -p miru-tool -- threshold &quot;$db&quot; 75</code></pre>
 <p>For that same 24-minute episode, the target would be <strong>18 distinct minutes</strong>. The global setting accepts whole percentages from 1 to 100. If configured in the core, a source-specific setting takes precedence over a category setting, which takes precedence over the global value. A new observation, not editing the setting, triggers evaluation. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold.</p>
+<h2 id="local-versus-remote">Local versus remote</h2>
+<p>In the example above, the bookmark reaches <strong>100%</strong> and the local credit reaches <strong>50%</strong>. Neither tells you what SIMKL recorded. Local <strong>Watching</strong> is not a remote scrobble. Local <strong>Watched</strong> is not a provider receipt. <a href="SIMKL.html#watching-versus-history">Compare the two actions</a> and <a href="SIMKL.html#check-the-exact-episode">check the exact episode</a>.</p>
 <h2 id="what-to-verify">What to verify</h2>
 <p>A real player test should cover repeated intervals, a large forward seek, a pause, a restart, a switch to another episode and two players. A fixture replay checks the local rule; it can't verify how a specific player reports progress.</p>
 <p><a href="Support-Matrix.html#players">Player evidence</a> · <a href="SIMKL.html">Local status versus SIMKL</a></p>
@@ -92,7 +94,7 @@
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-24-minute-episode">A 24-minute episode</a><a href="#three-independent-questions">Three independent questions</a><a href="#change-the-threshold">Change the threshold</a><a href="#what-to-verify">What to verify</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-24-minute-episode">A 24-minute episode</a><a href="#three-independent-questions">Three independent questions</a><a href="#change-the-threshold">Change the threshold</a><a href="#local-versus-remote">Local versus remote</a><a href="#what-to-verify">What to verify</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

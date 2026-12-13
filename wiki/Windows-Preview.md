@@ -71,7 +71,7 @@ To try filenames instead, choose **Files** (Ctrl+O), select one or more test vid
 
 ## Browse SIMKL
 
-In builds with **MiruBrowse**, select a title and press Ctrl+B. [Open a public page](SIMKL.md#open-a-public-page) or use your system browser. Neither action authorizes account sync. The earlier `d1c45fa` ZIP has no MiruBrowse panel.
+In builds with **MiruBrowse**, select a title and press Ctrl+B. [Open a public page](SIMKL.md#open-a-public-page) or use your system browser. For anime, [check the title ID and episode](SIMKL.md#review-an-anime-episode) before trusting the destination. Neither opening nor saving a link authorizes account sync. The earlier `d1c45fa` ZIP has no MiruBrowse panel.
 
 ## Preview a watchlist
 

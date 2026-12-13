@@ -18,7 +18,8 @@ COMMANDS = {
 def layout(page, width):
     overflow = page.evaluate("""() => {
       const overflowing = Array.from(document.querySelectorAll(
-        '#downloads, #downloads a, #downloads pre, .packages, #start, #start a, #start pre, #start .steps, #source, #source pre'
+        '#downloads, #downloads a, #downloads pre, .packages, #start, #start a, #start pre, #start .steps, '
+        + '#source, #source pre, #anime, .anime-demo, .anime-choices, .anime-choices label'
       )).filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
       return [document.documentElement.scrollWidth, overflowing.map(el => el.outerHTML.slice(0, 80))];
     }""")
@@ -28,7 +29,7 @@ def layout(page, width):
 def keyboard(page, fallback):
     page.locator(".intro .primary").focus()
     page.keyboard.press("Enter")
-    assert urlsplit(page.url).fragment == "downloads"
+    page.wait_for_url("**#downloads")
     assert page.locator("#downloads:focus").count()
     for control in ["#installer", "#portable", "#review-link", "#backup", "#windows-guide", ".verification summary"]:
         page.keyboard.press("Tab")
@@ -44,7 +45,7 @@ def keyboard(page, fallback):
     assert "Get-FileHash -Algorithm SHA256 -LiteralPath" in copied
     assert "extracted folder" not in page.locator("#hash-command-state").inner_text()
     page.locator("#review-link").press("Enter")
-    assert urlsplit(page.url).fragment == "start"
+    page.wait_for_url("**#start")
     assert page.locator("#start:focus").count()
     page.keyboard.press("Tab")
     assert page.locator("#build:focus-visible").count()
@@ -68,6 +69,8 @@ def keyboard(page, fallback):
         ("portable releases", "#downloads"),
         ("windows preview", "#start"),
         ("review d1c45fa", "#start"),
+        ("anime sync", "#anime"),
+        ("episode remake", "#anime"),
         ("SIMKL website", "wiki/SIMKL.html#three-separate-states"),
         ("windows checksum", "wiki/Windows-Preview.html"),
         ("compatibility lookup", "wiki/Compatibility.html"),
@@ -148,13 +151,18 @@ def check(browser, path, base, width, scripts, axe):
                     assert not issues, (width, theme, issues)
         else:
             assert not page.locator("[data-copy]:visible").count()
+            page.locator('.intro a[href="#anime"]').click()
+            page.wait_for_url("**#anime")
+            assert page.locator("#anime-cases").is_hidden() and page.locator(".anime-time").is_hidden()
+            assert "episode 13" in page.locator("#anime-reason").inner_text()
+            assert "Nothing is queued or sent" in page.locator(".anime-demo").inner_text()
             page.locator(".intro .primary").click()
-            assert urlsplit(page.url).fragment == "downloads"
+            page.wait_for_url("**#downloads")
             page.locator(".verification summary").click()
             assert page.locator("#hash-command").is_visible()
             layout(page, width)
             page.locator("#review-link").click()
-            assert urlsplit(page.url).fragment == "start"
+            page.wait_for_url("**#start")
         if scripts and width in (390, 768):
             # Follow the actual keyboard handoff, both offline and from a subpath.
             page.locator('.steps a[href$="#check-package"]').press("Enter")

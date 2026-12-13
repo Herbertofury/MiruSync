@@ -2,6 +2,7 @@
 //! Library IDs are local, NOT SIMKL IDs. Never infer a show from a title or send
 //! filenames to a resolver. The user supplies a public show/media URL; validate
 //! its kind and coordinates, then preview the canonical destination before use.
+use crate::model::AnimeNumbering;
 use miru_core::{Entry, MediaKind};
 
 pub(super) const HOME: &str = "https://simkl.com/";
@@ -121,28 +122,71 @@ fn parse(url: &str) -> Option<Parsed<'_>> {
     })
 }
 
+impl AnimeNumbering {
+    /// A number in an anime URL is not evidence of a special, season offset
+    /// or split. Do not turn those local records into regular episodes.
+    pub fn refusal(self) -> Option<&'static str> {
+        match self {
+            Self::Special => {
+                Some("An anime special is not a regular episode. Check its listing on SIMKL home.")
+            }
+            Self::Seasonal => Some(
+                "A season number cannot determine the absolute episode. Check the release on SIMKL home.",
+            ),
+            Self::Range => {
+                Some("An episode range cannot link to one episode. Choose a single-episode card.")
+            }
+            Self::Unclear => {
+                Some("The episode number is zero or incomplete. Check the local card first.")
+            }
+            Self::Absolute(_) | Self::TitleOnly => None,
+        }
+    }
+
+    fn suffix(self, provider: Option<u32>) -> Result<String, String> {
+        match (self, provider) {
+            (Self::TitleOnly, None) => Ok(String::new()),
+            (Self::TitleOnly, Some(n)) => Err(format!(
+                "SIMKL episode {n} cannot match a card with no episode. Paste the anime title page."
+            )),
+            (Self::Absolute(local), Some(n)) if n != local => Err(format!(
+                "SIMKL episode {n} does not match local episode {local}. Choose the matching episode."
+            )),
+            (Self::Absolute(local), _) => Ok(format!("/episode-{local}")),
+            _ => Err(self.refusal().unwrap_or(COORDS).into()),
+        }
+    }
+}
+
 impl Card {
-    pub fn resolve(&self, input: &str) -> Result<Link, &'static str> {
+    pub fn anime_numbering(&self) -> Option<AnimeNumbering> {
+        AnimeNumbering::classify(self.kind, self.season, self.episode, self.end)
+    }
+
+    pub fn resolve(&self, input: &str) -> Result<Link, String> {
         let page = parse(input.trim()).ok_or(BAD)?;
         if self.kind != page.kind {
-            return Err(KIND);
+            return Err(KIND.into());
+        }
+        if let Some(numbering) = self.anime_numbering() {
+            let suffix = numbering.suffix(page.episode)?;
+            return Ok(Link(format!("{HOME}{}{suffix}", page.root)));
         }
         if self.end.is_some() {
-            return Err(RANGE);
+            return Err(RANGE.into());
         }
         if (page.season.is_some() && page.season != self.season)
             || (page.episode.is_some() && page.episode != self.episode)
         {
-            return Err(COORDS);
+            return Err(COORDS.into());
         }
         let suffix = match (self.kind, self.season, self.episode) {
-            (_, _, Some(0)) => return Err(COORDS),
+            (_, _, Some(0)) => return Err(COORDS.into()),
             (MediaKind::Television, Some(s), Some(ep)) => format!("/season-{s}/episode-{ep}"),
-            (MediaKind::Anime, None, Some(ep)) => format!("/episode-{ep}"),
             (_, None, None) => String::new(),
             _ => {
                 return Err(
-                    "This card needs unambiguous numbering. Correct it or visit SIMKL home.",
+                    "This card needs unambiguous numbering. Correct it or visit SIMKL home.".into(),
                 );
             }
         };
@@ -195,16 +239,16 @@ mod tests {
             special.resolve(SHOW).unwrap().as_str(),
             format!("{SHOW}/season-0/episode-4")
         );
-        assert_eq!(special.resolve(EP), Err(COORDS));
+        assert_eq!(special.resolve(EP), Err(COORDS.into()));
     }
 
     #[test]
     fn never_guess_or_drop_episode_identity() {
-        assert_eq!(tv().resolve(FILM), Err(KIND));
-        assert_eq!(tv().resolve(ANIME), Err(KIND));
+        assert_eq!(tv().resolve(FILM), Err(KIND.into()));
+        assert_eq!(tv().resolve(ANIME), Err(KIND.into()));
         assert_eq!(
             tv().resolve(&EP.replace("episode-4", "episode-5")),
-            Err(COORDS)
+            Err(COORDS.into())
         );
         assert_eq!(
             Card {
@@ -212,7 +256,7 @@ mod tests {
                 ..tv()
             }
             .resolve(SHOW),
-            Err(RANGE)
+            Err(RANGE.into())
         );
         assert!(
             Card {
@@ -279,7 +323,94 @@ mod tests {
         ] {
             assert!(!allowed_navigation(bad), "{bad}");
             assert!(Link::from_public_media(bad.into()).is_none());
-            assert_eq!(tv().resolve(bad), Err(BAD));
+            assert_eq!(tv().resolve(bad), Err(BAD.into()));
         }
+    }
+
+    #[test]
+    fn anime_labels_keep_local_numbering_separate_from_provider_links() {
+        let numbered = Card {
+            kind: MediaKind::Anime,
+            season: None,
+            episode: Some(12),
+            ..tv()
+        };
+        assert_eq!(tv().anime_numbering(), None);
+        for (season, episode, end, expected) in [
+            (None, Some(12), None, AnimeNumbering::Absolute(12)),
+            (Some(0), Some(2), None, AnimeNumbering::Special),
+            (Some(1), Some(2), None, AnimeNumbering::Seasonal),
+            (None, Some(12), Some(13), AnimeNumbering::Range),
+            (None, None, None, AnimeNumbering::TitleOnly),
+            (None, Some(0), None, AnimeNumbering::Unclear),
+            (Some(1), None, None, AnimeNumbering::Unclear),
+        ] {
+            let card = Card {
+                season,
+                episode,
+                end,
+                ..numbered.clone()
+            };
+            assert_eq!(card.anime_numbering(), Some(expected));
+            assert_eq!(card.resolve(ANIME).is_err(), expected.refusal().is_some());
+        }
+        let episode = format!("{ANIME}/episode-12");
+        for url in [ANIME, &episode] {
+            assert_eq!(numbered.resolve(url).unwrap().as_str(), episode);
+        }
+    }
+
+    #[test]
+    fn anime_refusals_explain_special_range_and_season_without_guessing() {
+        let anime = Card {
+            kind: MediaKind::Anime,
+            season: None,
+            episode: Some(12),
+            ..tv()
+        };
+        let episode = format!("{ANIME}/episode-12");
+        for (season, end, reason) in [
+            (Some(0), None, "special"),
+            (Some(2), None, "season"),
+            (None, Some(13), "range"),
+            (Some(0), Some(13), "range"),
+        ] {
+            let card = Card {
+                season,
+                end,
+                ..anime.clone()
+            };
+            for page in [ANIME, &episode] {
+                let error = card.resolve(page).unwrap_err();
+                assert!(error.contains(reason), "{error}");
+            }
+        }
+    }
+
+    #[test]
+    fn anime_mismatch_reports_both_numbers_without_echoing_the_input() {
+        let anime = Card {
+            kind: MediaKind::Anime,
+            season: None,
+            episode: Some(12),
+            ..tv()
+        };
+        let pasted = "https://simkl.com/anime/9876/private-slug/episode-2";
+        let error = anime.resolve(pasted).unwrap_err();
+        assert!(error.contains("SIMKL episode 2"), "{error}");
+        assert!(error.contains("local episode 12"), "{error}");
+        assert!(!error.contains("private-slug"));
+        assert!(!error.contains("9876"));
+        let title_only = Card {
+            episode: None,
+            ..anime
+        };
+        assert!(
+            title_only
+                .resolve(pasted)
+                .unwrap_err()
+                .contains("no episode")
+        );
+        assert_eq!(title_only.resolve(ANIME).unwrap().as_str(), ANIME);
     }
 }

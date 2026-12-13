@@ -42,6 +42,7 @@ PROJECT_DOCS = {
     '../crates/miru-bridge/README.md': ('MiruBridge', 'SIMKL'),
     '../crates/miru-detection/README.md': ('Detection', 'Support-Matrix'),
     '../scripts/profile/README.md': ('Profiling', 'Benchmarks'),
+    '../scripts/profile/Windows-Pair.md': ('Windows-Pair', 'Benchmarks'),
     '../crates/miru-core/README.md': ('MiruCore', 'Architecture'),
     '../extensions/mirusync-connect/README.md': ('Connect', 'Connect'),
 }

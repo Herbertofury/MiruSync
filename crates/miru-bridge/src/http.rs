@@ -82,6 +82,19 @@ impl Api {
         )
     }
 
+    pub(crate) fn anime_catalog(&self, id: i64, episodes: bool) -> Result<Response> {
+        if id <= 0 {
+            return Err(Error::InvalidId);
+        }
+        let path = if episodes {
+            format!("/anime/episodes/{id}")
+        } else {
+            format!("/anime/{id}")
+        };
+        // Public catalog: do not include a bearer, account, filenames, or local metadata.
+        read_sized(self.agent.get(self.url(&path)).call(), episodes)
+    }
+
     pub fn post(&self, path: &'static str, token: &str, payload: &Value) -> Result<Response> {
         read(
             self.agent

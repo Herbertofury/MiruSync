@@ -43,9 +43,10 @@ impl Desktop {
             cx,
         );
         if let Some(page) = &pane.page {
-            let line = pane.message.unwrap_or(
-                "simkl.com   /   Public media pages only. Website and API sign-in are separate.",
-            );
+            let line = pane.message.clone().unwrap_or_else(|| {
+                "simkl.com   /   Public media pages only. Website and API sign-in are separate."
+                    .into()
+            });
             return root
                 .on_action(cx.listener(|ui, _: &Refresh, w, cx| {
                     ui.browse_action(Action::Navigate(Nav::Reload), w, cx)
@@ -125,20 +126,32 @@ impl Desktop {
                         13., MUTED,
                     ).flex_none())
                     .when(!native, |d| d.child(label(UNSUPPORTED, 13., WARM).flex_none()))
-                    .when_some(pane.message, |d, text| d.child(label(text, 13., WARM).flex_none()))
+                    .when_some(pane.message.clone(), |d, text| d.child(label(text, 13., WARM).flex_none()))
                     .when_some(pane.card.as_ref(), |d, card| {
                         let value = pane.input.read(cx).text();
                         let preview = card.resolve(value);
+                        let anime = card.anime_numbering();
                         let mut card_panel = column()
                             .flex_none()
                             .rounded_lg()
                             .bg(gradient(0x152b33, PANEL))
                             .gap(px(9.))
                             .p(px(16.))
-                            .child(meta("SELECTED TITLE"))
+                            .child(
+                                row().flex_wrap()
+                                    .child(meta("SELECTED TITLE"))
+                                    .when_some(anime, |r, numbering| r
+                                        .child(strong(format!("Local: {}", numbering.label()), 12., BLUE))
+                                        .child(space())
+                                        .child(meta("LINK ONLY  /  NO SYNC")))
+                            )
                             .child(strong(card.label.clone(), 18., TEXT))
                             .child(label(
-                                if native {
+                                if anime.and_then(AnimeNumbering::refusal).is_some() {
+                                    "Review this card in the library. No episode will be chosen automatically."
+                                } else if anime.is_some() {
+                                    "Paste a public SIMKL anime link. Check the series and release before opening."
+                                } else if native {
                                     "Paste a SIMKL link, or browse SIMKL home and click Use page on the right show. Check the episode before opening."
                                 } else {
                                     "Paste the public page for this title. A series link uses the episode on your card. Check the show before opening."
@@ -160,6 +173,13 @@ impl Desktop {
                             );
                         card_panel = match preview {
                             Ok(link) => card_panel
+                                .when_some(anime, |panel, local| {
+                                    let text = match local {
+                                        AnimeNumbering::Absolute(n) => format!("Proposed SIMKL episode {n}  ·  From your local number, not verified online."),
+                                        _ => "SIMKL title page only  ·  No local episode number.".into(),
+                                    };
+                                    panel.child(label(text, 13., BLUE))
+                                })
                                 .child(label(link.as_str().to_owned(), 13., MINT).truncate())
                                 .child(
                                     row()
@@ -170,9 +190,16 @@ impl Desktop {
                                             "browse-external", "Open in system browser", Action::External(Target::Card), cx,
                                         ))
                                 ),
-                            Err(_) if value.trim().is_empty() => card_panel.child(label(
-                                "No automatic lookup. Your local title and filename stay on this device.", 12., MUTED,
-                            )),
+                            Err(_) if value.trim().is_empty() => {
+                                if let Some(reason) = anime.and_then(AnimeNumbering::refusal) {
+                                    card_panel.child(label(reason, 13., WARM))
+                                } else {
+                                    card_panel.child(label(
+                                        "No automatic lookup. Your local title and filename stay on this device.", 12., MUTED,
+                                    ))
+                                }
+                            }
+                            Err(reason) if pane.message.as_deref() == Some(reason.as_str()) => card_panel,
                             Err(reason) => card_panel.child(label(reason, 13., WARM)),
                         };
                         d.child(card_panel)

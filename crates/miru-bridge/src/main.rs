@@ -1,6 +1,7 @@
-//! Deliberate one-event transfer, never an automatic background uploader.
+//! One reviewed event or a supervised one-episode Windows watch. No background uploader.
 #![forbid(unsafe_code)]
 
+mod anime_watch;
 mod snapshot;
 
 use miru_bridge::import::Watchlist;
@@ -17,14 +18,19 @@ const HELP: &str = "MiruBridge • SIMKL
 Local only:
   miru-bridge snapshot-preview FIXTURE.json
   miru-bridge events LIBRARY
+  miru-bridge anime-items LIBRARY
   miru-bridge preview LIBRARY EVENT SIMKL_ID
   miru-bridge stage LIBRARY ACCOUNT EVENT SIMKL_ID --confirmed
   miru-bridge rematch LIBRARY ACCOUNT EVENT OLD_SIMKL_ID NEW_SIMKL_ID --confirmed
   miru-bridge status LIBRARY ACCOUNT
   miru-bridge cancel LIBRARY ACCOUNT EVENT
+  miru-bridge anime-dismiss LIBRARY ACCOUNT MEDIA
 
 Online, in an interactive terminal only:
   miru-bridge account PUBLIC_CLIENT_ID
+  miru-bridge anime-catalog SIMKL_ID EPISODE PUBLIC_CLIENT_ID
+  miru-bridge anime-catalog-tvdb SIMKL_ID TVDB_SEASON TVDB_EPISODE PUBLIC_CLIENT_ID
+  miru-bridge anime-watch LIBRARY ACCOUNT MEDIA SIMKL_ID EPISODE PUBLIC_CLIENT_ID PLAYER_ID
   miru-bridge watchlist-preview ACCOUNT PUBLIC_CLIENT_ID
   miru-bridge send LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
   miru-bridge verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
@@ -34,7 +40,10 @@ LIBRARY is an existing MiruCore database. Use numeric SIMKL IDs, never tokens.
 Watchlist preview reads private titles through the API, separate from website sign-in.
 For sign-in use a SIMKL V2 desktop client with http://127.0.0.1/auth/simkl.
 Check the exact title, episode and account before confirming. Stage never sends.
-A send requires a fresh one-session grant and explicit final confirmation.";
+A manual send requires a fresh one-session grant and final confirmation.
+Anime catalog review uses only a public ID and number, never library titles.
+Anime watch is an opt-in Windows command for one fresh, mapped episode and one exact player.
+It stops after one delivery attempt; no auto-resend or background daemon.";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -57,14 +66,33 @@ fn id(value: &str) -> Result<i64> {
         .ok_or("Expected a positive numeric ID.".into())
 }
 
+fn episode_number(value: &str) -> Result<u32> {
+    u32::try_from(id(value)?).map_err(|_| "Expected a positive anime episode number.".into())
+}
+
+fn library_path(value: &str) -> Result<std::path::PathBuf> {
+    let path = Path::new(value)
+        .canonicalize()
+        .map_err(|_| "Supply an existing MiruSync library.")?;
+    if !path.is_file() || path.metadata()?.len() == 0 {
+        return Err("Expected a nonempty library file.".into());
+    }
+    Ok(path)
+}
+
+fn interactive_only() -> Result<()> {
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err("Online commands require an interactive terminal.".into());
+    }
+    Ok(())
+}
+
 fn with_session<T>(
     client: &str,
     write: bool,
     work: impl FnOnce(&mut Session) -> Result<T>,
 ) -> Result<T> {
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err("Online commands require an interactive terminal.".into());
-    }
+    interactive_only()?;
     let auth = Authorization::begin(client, write)?;
     let permission = if write { "read + write" } else { "read only" };
     println!("SIMKL API · {permission}. Separate from the MiruBrowse website session.");
@@ -188,34 +216,97 @@ fn run(args: &[&str]) -> Result<()> {
                 Ok(())
             });
         }
-        ["events", _]
+        ["anime-catalog-tvdb", title, season, episode, client] => {
+            interactive_only()?;
+            let (season, episode) = (episode_number(season)?, episode_number(episode)?);
+            let page = miru_bridge::review_anime_tvdb_episode(client, id(title)?, season, episode)?;
+            println!(
+                "TVDB S{season:02}E{episode:02} → SIMKL anime #{} {:?} episode {}: {:?}",
+                page.simkl_title_id, page.title, page.number, page.episode_title
+            );
+            println!(
+                "Verified cross-reference in the public catalog only; no local edits or provider writes."
+            );
+            return Ok(());
+        }
+        ["anime-catalog", title, episode, client] => {
+            interactive_only()?;
+            let page =
+                miru_bridge::review_anime_episode(client, id(title)?, episode_number(episode)?)?;
+            println!(
+                "SIMKL anime #{}  {:?}  episode {}: {:?}",
+                page.simkl_title_id, page.title, page.number, page.episode_title
+            );
+            println!("Public catalog evidence only; there is no local match or account write.");
+            return Ok(());
+        }
+        [
+            "anime-watch",
+            path,
+            account,
+            media,
+            title,
+            episode,
+            client,
+            player,
+        ] => {
+            interactive_only()?;
+            return anime_watch::run(anime_watch::Request {
+                path: library_path(path)?,
+                account: id(account)?,
+                media: id(media)?,
+                title: id(title)?,
+                episode: episode_number(episode)?,
+                client,
+                player,
+            });
+        }
+        ["events" | "anime-items", _]
         | ["preview", _, _, _]
         | ["rematch", _, _, _, _, _, "--confirmed"]
         | ["stage", _, _, _, _, "--confirmed"]
         | ["status", _, _]
         | ["cancel", _, _, _]
+        | ["anime-dismiss", _, _, _]
         | ["send" | "verify", _, _, _, _, _] => {}
         _ => return Err(HELP.into()),
     }
-    let path = Path::new(args[1])
-        .canonicalize()
-        .map_err(|_| "Supply an existing MiruSync library.")?;
-    if !path.is_file() || path.metadata()?.len() == 0 {
-        return Err("Expected a nonempty library file.".into());
-    }
+    let path = library_path(args[1])?;
     let library = Library::open(&path)?;
     if args[0] == "events" {
         for event in library.events(0)? {
             let entry = library.get(event.media_id)?;
             println!(
-                "{}  {:?}  {:?}  {:?}  season={:?} episode={:?}  {}",
+                "{}  {:?}  media={}  {:?}  {:?}  year={:?} season={:?} episode={:?} through={:?}  {}",
                 event.id,
                 event.action,
+                entry.id,
                 entry.title,
                 entry.kind,
+                entry.year,
                 entry.season,
                 entry.episode,
+                entry.episode_end,
                 event.at_ms
+            );
+        }
+        return Ok(());
+    }
+    if args[0] == "anime-items" {
+        for entry in library
+            .list()?
+            .into_iter()
+            .filter(|e| e.kind == miru_core::MediaKind::Anime)
+        {
+            println!(
+                "media={}  {:?}  year={:?} season={:?} episode={:?} through={:?} watched={}",
+                entry.id,
+                entry.title,
+                entry.year,
+                entry.season,
+                entry.episode,
+                entry.episode_end,
+                entry.watched
             );
         }
         return Ok(());
@@ -239,6 +330,12 @@ fn run(args: &[&str]) -> Result<()> {
             show(&replacement);
             println!(
                 "Account {account} • SIMKL #{previous} → #{next}. Still pending. No SIMKL request."
+            );
+        }
+        ["anime-dismiss", _, account, media] => {
+            bridge.finish_anime(id(account)?, id(media)?)?;
+            println!(
+                "One-shot consent cleared. Existing queue entries are unchanged. No SIMKL request."
             );
         }
         ["cancel", _, account, event] => {

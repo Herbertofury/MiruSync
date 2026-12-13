@@ -5,6 +5,8 @@ use miru_core::{Action, Library};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior::Immediate, params};
 use std::path::Path;
 
+mod automation;
+
 const APP: i64 = 0x4d425247; // MBRG
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -80,8 +82,11 @@ impl<'a> Bridge<'a> {
                     PRAGMA user_version=1;")?;
                 tx.pragma_update(None, "application_id", APP)?;
             }
-            (APP, 1) => {}
+            (APP, 1 | 2) => {}
             _ => return Err(Error::Schema),
+        }
+        if version < 2 {
+            tx.execute_batch(automation::SCHEMA)?;
         }
         tx.commit()?;
         Ok(Self {
@@ -164,7 +169,8 @@ impl<'a> Bridge<'a> {
         let old = self.preview(replacement.event.id, expected_id)?;
         // Compare the previous fingerprint, not just its numeric ID: a rename,
         // numbering change or restored library needs separate review.
-        let changed = self.db.execute(
+        let tx = self.db.transaction_with_behavior(Immediate)?;
+        let changed = tx.execute(
             "UPDATE delivery SET simkl_id=?1,fingerprint=?2
             WHERE library=?3 AND account=?4 AND event=?5 AND simkl_id=?6
                 AND fingerprint=?7 AND state=0 AND attempts=0",
@@ -181,6 +187,13 @@ impl<'a> Bridge<'a> {
         if changed != 1 {
             return Err(Error::Conflict);
         }
+        // Manual correction permanently removes any automatic authority,
+        // even if a later correction switches the numeric ID back.
+        tx.execute(
+            "DELETE FROM anime_consent WHERE library=? AND account=? AND event=?",
+            (&self.library_id, account, replacement.event.id),
+        )?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -303,11 +316,24 @@ impl<'a> Bridge<'a> {
         proposal: &Proposal,
         send: impl FnOnce(&Proposal) -> Result<Response>,
     ) -> Result<State> {
+        self.deliver_scoped(account, proposal, false, send)
+    }
+
+    fn deliver_scoped(
+        &mut self,
+        account: i64,
+        proposal: &Proposal,
+        automatic: bool,
+        send: impl FnOnce(&Proposal) -> Result<Response>,
+    ) -> Result<State> {
         let current = self.recheck(proposal)?;
         let key = (&self.library_id, account, proposal.event.id);
         let tx = self.db.transaction_with_behavior(Immediate)?;
         let start = now()?;
         ready(&tx, key, proposal, start)?;
+        if automatic {
+            automation::authorize(&tx, self.library, key, proposal)?;
+        }
         let reserved = reserve(&tx, account, start)?;
         tx.execute(
             "UPDATE delivery SET state=2,attempts=attempts+1,retry_at=0

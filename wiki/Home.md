@@ -13,6 +13,8 @@ Welcome to the MiruSync wiki! Track what you actually watched. A jump to the cre
 - [Understand SIMKL](SIMKL.md#three-separate-states) · Check what stays local and what needs an account.
 - [Fix a problem](Troubleshooting.md) · Check startup, a missing episode or the wrong library.
 
+Watching anime? [Match one episode](SIMKL.md#review-an-anime-episode) before you queue it. A second season doesn’t always mean the numbering continues.
+
 For one video in a browser, try [Connect's opt-in recording and replay](Connect.md). It saves an observation file, not the video itself.
 
 For a specific player, account or website, [look up the evidence](Compatibility.md). Check the exact platform and test conditions.

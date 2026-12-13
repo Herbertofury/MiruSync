@@ -1,6 +1,6 @@
 [package]
 name = "miru-bridge"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Explicit, account-scoped SIMKL delivery for MiruSync"
 publish = false
@@ -18,6 +18,10 @@ getrandom = "0.4"
 sha2 = "0.11"
 zeroize = { version = "1", features = ["alloc"] }
 ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+
+[target.'cfg(windows)'.dependencies]
+ctrlc = "3.5.4"
+miru-detection = { path = "../miru-detection" }
 
 [dev-dependencies]
 tempfile = "3"

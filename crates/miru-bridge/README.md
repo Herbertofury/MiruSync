@@ -1,9 +1,9 @@
 # MiruBridge · SIMKL
 
-Read your SIMKL watchlist or transfer **one reviewed event** from MiruCore.
-Both are manual. Playing a video, opening the app, inspecting the queue
-or staging a match does **not** contact SIMKL. No default account. No
-account tokens in files.
+Read your SIMKL watchlist, transfer a reviewed event, or supervise one
+explicitly mapped first watch on Windows. Outside that interactive command,
+playing a file, opening the app, inspecting the queue or staging a match does
+**not** contact SIMKL. No default account or credentials retained in files.
 
 ## Review without an account
 
@@ -129,6 +129,50 @@ requests revocation after each online command. That request is **not proof**
 of revocation. For interrupted commands, check
 [Connected Apps](https://simkl.com/settings/connected-apps/).
 
+## Supervise one exact first anime watch on Windows
+
+Use a player whose Windows media session exposes the correct title and timing.
+Open the player but keep the episode paused while you confirm the match. Pick
+its exact ID from `miru-tool players`. For the library media ID, `miru-bridge
+events` prints `media=...` beside the catalog and episode when an event exists;
+the library listing also gives the ID. This flow requires a fresh unwatched
+first pass: if local viewing or a manual watch was already recorded, use the
+ordinary reviewed send path instead.
+
+Look up the parent SIMKL anime ID on its exact cour's page. Compare the local
+episode with the provider's **native sequential episode within that entry**.
+For example, a TV database's third-season thirteenth episode can be the first
+episode of a separate SIMKL cour. The public catalog check takes only your
+app's public client ID and the numeric catalog coordinates; it does not send
+your account, filenames or local history.
+If you independently know the TVDB coordinates, use `anime-catalog-tvdb
+SIMKL_ID TVDB_SEASON TVDB_EPISODE PUBLIC_CLIENT_ID` to inspect the selected
+cour's cross-reference. Missing or ambiguous mappings are held for review.
+The command never changes the local entry or sends watch history.
+
+```powershell
+miru-bridge anime-catalog SIMKL_ID EPISODE PUBLIC_CLIENT_ID
+miru-bridge anime-watch LIBRARY ACCOUNT MEDIA SIMKL_ID EPISODE PUBLIC_CLIENT_ID PLAYER_ID
+```
+
+Review both entries, type the exact one-shot confirmation and approve the
+temporary SIMKL API grant in your system browser. Then start playback. The
+observer follows only the named player and tracks only an exact matching
+local episode. Unmatched titles, ranges, specials and guessed remaps are
+not eligible. Ctrl+C ends the supervised watch; changes that are already in
+flight cannot be retracted. Startup does not enable this feature. Neither
+MiruBrowse nor the SIMKL website supplies its API identity.
+
+One proven first completion is staged before one send attempt. A transport
+failure never triggers a blind resend. The queue can retain a resulting
+pending, deferred, or uncertain row for the ordinary reviewed queue tools;
+restarting does not resume live-watch consent. If a process was interrupted,
+`anime-dismiss LIBRARY ACCOUNT MEDIA` clears abandoned consent without
+changing the delivery row. An accepted receipt does not
+independently verify the watched episode: use `verify` or check that
+episode on SIMKL. This is not unattended background sync, historical
+backfill, unwatch mirroring, or rewatch sync.
+
 ## What is actually sent?
 
 | Local event | SIMKL consequence |
@@ -153,7 +197,7 @@ of revocation. For interrupted commands, check
 The sidecar keeps separate records by local library, account and event, plus
 a fingerprint of the approved identity. It records uncertainty **before**
 network I/O. It stores neither raw titles nor response bodies. Retry pressure
-is shared per account within this sidecar. No bulk import, automatic retry,
+is shared per account within this sidecar. No bulk import, unattended automatic retry,
 account vault, bidirectional sync or other provider support is claimed here.
 
 ## Verification

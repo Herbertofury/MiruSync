@@ -31,6 +31,10 @@ cargo run --locked -p miru-tool -- threshold "$db" 75
 
 For that same 24-minute episode, the target would be **18 distinct minutes**. The global setting accepts whole percentages from 1 to 100. If configured in the core, a source-specific setting takes precedence over a category setting, which takes precedence over the global value. A new observation, not editing the setting, triggers evaluation. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold.
 
+## Local versus remote
+
+In the example above, the bookmark reaches **100%** and the local credit reaches **50%**. Neither tells you what SIMKL recorded. Local **Watching** is not a remote scrobble. Local **Watched** is not a provider receipt. [Compare the two actions](SIMKL.md#watching-versus-history) and [check the exact episode](SIMKL.md#check-the-exact-episode).
+
 ## What to verify
 
 A real player test should cover repeated intervals, a large forward seek, a pause, a restart, a switch to another episode and two players. A fixture replay checks the local rule; it can't verify how a specific player reports progress.

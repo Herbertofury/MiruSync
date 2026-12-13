@@ -6,6 +6,9 @@ use gpui::{HeadlessAppContext, Keystroke, WindowHandle, px, size};
 use miru_core::Library;
 use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
+const ANIME: &str = "https://simkl.com/anime/37226/sword-art-online";
+const MATCH: &str = "https://simkl.com/anime/37226/sword-art-online/episode-12";
+const MISMATCH: &str = "https://simkl.com/anime/37226/sword-art-online/episode-2";
 const SHOW: &str = "https://simkl.com/tv/2090/the-walking-dead";
 const EPISODE: &str = "https://simkl.com/tv/2090/the-walking-dead/season-1/episode-4";
 
@@ -73,7 +76,7 @@ fn keyboard_fallback_preserves_editor_and_exact_selected_card() {
         .update(&mut cx, |ui, w, cx| {
             ui.act(Command::Browse(Action::Open(Target::Card)), w, cx);
             let pane = ui.browse.pane.as_ref().unwrap();
-            assert_eq!(pane.message, Some(UNSUPPORTED));
+            assert_eq!(pane.message.as_deref(), Some(UNSUPPORTED));
             assert!(pane.page.is_none());
             ui.act(Command::Watched(id, false), w, cx);
             assert!(ui.model.selected().unwrap().watched);
@@ -107,7 +110,10 @@ fn changed_card_rejects_stale_page_even_before_a_refresh() {
             ui.browse_with(Action::Open(Target::Card), w, cx, |_, _, _| {
                 panic!("stale card opened")
             });
-            assert_eq!(ui.browse.pane.as_ref().unwrap().message, Some(CHANGED));
+            assert_eq!(
+                ui.browse.pane.as_ref().unwrap().message.as_deref(),
+                Some(CHANGED)
+            );
             assert!(ui.browse.links.is_empty());
             assert_eq!(
                 ui.browse_target(Target::Home, cx).unwrap().as_str(),
@@ -135,7 +141,7 @@ struct Record {
     commands: Vec<&'static str>,
     dropped: usize,
 }
-struct RecordingChild(Rc<RefCell<Record>>);
+struct RecordingChild(Rc<RefCell<Record>>, &'static str);
 impl Drop for RecordingChild {
     fn drop(&mut self) {
         self.0.borrow_mut().dropped += 1;
@@ -143,7 +149,7 @@ impl Drop for RecordingChild {
 }
 impl Child for RecordingChild {
     fn public_page(&self) -> Option<Link> {
-        Link::from_public_media(SHOW.into())
+        Link::from_public_media(self.1.into())
     }
 
     fn navigate(&self, command: Nav) -> Result<(), &'static str> {
@@ -182,7 +188,7 @@ fn real_card_command_opens_only_after_click_and_drops_child_without_writing_hist
             ui.browse_with(Action::Open(Target::Card), w, cx, |_, link, send| {
                 assert_eq!(link.as_str(), EPISODE);
                 channel = Some(send);
-                Ok(Box::new(RecordingChild(record.clone())))
+                Ok(Box::new(RecordingChild(record.clone(), SHOW)))
             });
             ui.browse_with(Action::Open(Target::Card), w, cx, |_, _, _| {
                 panic!("double open")
@@ -196,7 +202,7 @@ fn real_card_command_opens_only_after_click_and_drops_child_without_writing_hist
     window
         .update(&mut cx, |ui, w, cx| {
             assert_eq!(
-                ui.browse.pane.as_ref().unwrap().message,
+                ui.browse.pane.as_ref().unwrap().message.as_deref(),
                 Some("Blocked a test popup")
             );
             for nav in [Nav::Back, Nav::Forward, Nav::Reload] {
@@ -227,7 +233,7 @@ fn choose_current_public_page_stages_the_episode_but_never_auto_opens_or_saves_i
             ui.act(Command::OpenBrowse(Some(id)), w, cx);
             ui.browse_with(Action::Open(Target::Home), w, cx, |_, link, _| {
                 assert_eq!(link.as_str(), link::HOME);
-                Ok(Box::new(RecordingChild(record.clone())))
+                Ok(Box::new(RecordingChild(record.clone(), SHOW)))
             });
             ui.act(Command::Browse(Action::ChoosePage), w, cx);
             assert_eq!(record.borrow().dropped, 1);
@@ -249,6 +255,44 @@ fn choose_current_public_page_stages_the_episode_but_never_auto_opens_or_saves_i
                     .text()
                     .is_empty()
             );
+        })
+        .unwrap();
+}
+
+#[test]
+fn anime_use_page_preserves_the_draft_on_number_mismatch_or_stale_identity() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("anime.sqlite");
+    let (mut cx, window, _) = setup(&path);
+    let other = Library::open(&path).unwrap();
+    window
+        .update(&mut cx, |ui, w, cx| {
+            ui.model.filter = Filter::Library;
+            ui.model.save(Edit::Add, "Moon Show E12").unwrap();
+            let id = ui.model.selected.unwrap();
+            let before = other.list().unwrap();
+            let events = ui.model.events_since(0).unwrap();
+            ui.act(Command::OpenBrowse(Some(id)), w, cx);
+            paste(ui, w, cx, ANIME);
+            for (page, expected) in [(MISMATCH, "SIMKL episode 2"), (MATCH, CHANGED)] {
+                ui.browse_with(Action::Open(Target::Home), w, cx, |_, _, _| {
+                    Ok(Box::new(RecordingChild(Default::default(), page)))
+                });
+                if page == MATCH {
+                    other.rename(id, "Moon Show E13").unwrap();
+                }
+                ui.act(Command::Browse(Action::ChoosePage), w, cx);
+                let pane = ui.browse.pane.as_ref().unwrap();
+                assert!(pane.message.as_deref().unwrap_or("").contains(expected));
+                assert!(pane.page.is_some());
+                assert_eq!(pane.input.read(cx).text(), ANIME);
+                assert!(ui.browse.links.is_empty());
+                assert_eq!(ui.model.events_since(0).unwrap(), events);
+                if page == MISMATCH {
+                    assert_eq!(other.list().unwrap(), before);
+                }
+                ui.act(Command::Browse(Action::EditLink), w, cx);
+            }
         })
         .unwrap();
 }
@@ -323,29 +367,31 @@ fn capture_browse() {
     }
 }
 
+#[cfg(debug_assertions)]
+fn click(screen: &mut gpui::VisualTestContext, selector: &'static str) {
+    screen.run_until_parked();
+    screen.update(|w, cx| w.draw(cx).clear(cx));
+    let position = screen
+        .debug_bounds(selector)
+        .unwrap_or_else(|| panic!("missing {selector}"))
+        .center();
+    assert!(
+        position.x >= px(0.)
+            && position.x < px(720.)
+            && position.y >= px(0.)
+            && position.y < px(484.)
+    );
+    screen.simulate_mouse_move(position, None, gpui::Modifiers::none());
+    screen.simulate_click(position, gpui::Modifiers::none());
+    screen.run_until_parked();
+}
+
 // Hit-test the actual rendered card controls. GPUI records selectors only in
 // debug builds. Clipboard text and OS launches go to its isolated test platform.
 #[cfg(debug_assertions)]
 #[test]
 fn compact_card_click_paste_external_and_return_use_rendered_controls() {
-    use gpui::{ClipboardItem, Modifiers, TestAppContext, TestDispatcher, VisualTestContext};
-    fn click(screen: &mut VisualTestContext, selector: &'static str) {
-        screen.run_until_parked();
-        screen.update(|w, cx| w.draw(cx).clear(cx));
-        let position = screen
-            .debug_bounds(selector)
-            .unwrap_or_else(|| panic!("missing {selector}"))
-            .center();
-        assert!(
-            position.x >= px(0.)
-                && position.x < px(720.)
-                && position.y >= px(0.)
-                && position.y < px(484.)
-        );
-        screen.simulate_mouse_move(position, None, Modifiers::none());
-        screen.simulate_click(position, Modifiers::none());
-        screen.run_until_parked();
-    }
+    use gpui::{ClipboardItem, TestAppContext, TestDispatcher, VisualTestContext};
     let mut cx = TestAppContext::build_with_text_system(
         TestDispatcher::new(0),
         None,
@@ -377,4 +423,100 @@ fn compact_card_click_paste_external_and_return_use_rendered_controls() {
             assert!(ui.model.events_since(0).unwrap().is_empty());
         })
         .unwrap();
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn anime_compact_form_shows_launch_only_for_a_valid_proposal_without_sync() {
+    use gpui::{TestAppContext, TestDispatcher, VisualTestContext};
+    let mut cx = TestAppContext::build_with_text_system(
+        TestDispatcher::new(0),
+        None,
+        Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new("DejaVu Sans")),
+    );
+    cx.update(bindings);
+    let path = Path::new(":memory:");
+    let mut model = Model::open(path).unwrap();
+    model.save(Edit::Add, "Moon Show E12").unwrap();
+    let library = model.shared_library();
+    let before = library.list().unwrap();
+    let window = cx.open_window(size(px(720.), px(484.)), |w, cx| {
+        Desktop::new(model, path, w, cx)
+    });
+    let mut screen = VisualTestContext::from_window(window.into(), &cx);
+    click(&mut screen, "browse-card");
+    for value in [MISMATCH, ANIME] {
+        window
+            .update(&mut cx, |ui, w, cx| paste(ui, w, cx, value))
+            .unwrap();
+        screen.run_until_parked();
+        screen.update(|w, cx| w.draw(cx).clear(cx));
+        assert_eq!(
+            screen.debug_bounds("browse-external").is_some(),
+            value == ANIME
+        );
+        assert!(screen.debug_bounds("browse-home-external").is_some());
+        assert!(cx.opened_url().is_none());
+        if value == MISMATCH {
+            window
+                .update(&mut cx, |ui, w, cx| {
+                    ui.browse_with(Action::Open(Target::Card), w, cx, |_, _, _| {
+                        panic!("wrong episode")
+                    });
+                    ui.act(Command::Browse(Action::External(Target::Card)), w, cx);
+                    assert!(ui.browse.links.is_empty());
+                    let reason = ui.browse.pane.as_ref().unwrap().message.as_deref().unwrap();
+                    assert!(reason.contains("SIMKL episode 2"));
+                    assert!(reason.contains("local episode 12"));
+                })
+                .unwrap();
+            assert!(cx.opened_url().is_none());
+        }
+    }
+    click(&mut screen, "browse-external");
+    assert_eq!(cx.opened_url().as_deref(), Some(MATCH));
+    click(&mut screen, "browse-forget");
+    window
+        .update(&mut cx, |ui, _, _| {
+            assert!(ui.browse.links.is_empty());
+            assert!(ui.model.events_since(0).unwrap().is_empty());
+            assert_eq!(library.list().unwrap(), before);
+        })
+        .unwrap();
+}
+
+#[test]
+#[ignore = "requires a Vulkan adapter and MIRUSYNC_SHOTS"]
+fn capture_anime() {
+    let out = std::path::PathBuf::from(std::env::var_os("MIRUSYNC_SHOTS").unwrap());
+    let mut cx = HeadlessAppContext::with_platform(
+        Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new("DejaVu Sans")),
+        Arc::new(()),
+        gpui_platform::current_headless_renderer,
+    );
+    cx.update(bindings);
+    for (title, url, name) in [
+        ("Sword Art Online E12", ANIME, "proposal"),
+        ("Sword Art Online E12", MISMATCH, "mismatch"),
+        ("Moon Show OVA 02", "", "special"),
+        ("Moon Show E12-13", "", "range"),
+    ] {
+        let path = Path::new(":memory:");
+        let mut model = Model::open(path).unwrap();
+        model.save(Edit::Add, title).unwrap();
+        let window = cx
+            .open_window(size(px(720.), px(484.)), |w, cx| {
+                cx.new(|cx| Desktop::new(model, path, w, cx))
+            })
+            .unwrap();
+        cx.run_until_parked();
+        key(&mut cx, window, "ctrl-b");
+        window
+            .update(&mut cx, |ui, w, cx| paste(ui, w, cx, url))
+            .unwrap();
+        cx.run_until_parked();
+        let shot = cx.capture_screenshot(window.into()).unwrap();
+        assert_eq!(shot.dimensions(), (1440, 968));
+        shot.save(out.join(format!("anime-{name}.png"))).unwrap();
+    }
 }

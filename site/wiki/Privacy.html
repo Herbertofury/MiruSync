@@ -79,6 +79,7 @@ cargo run --locked -p miru-tool -- list &quot;$restored&quot;</code></pre>
 <li>Copy the database, its <strong>adjacent .simkl.sqlite3 queue</strong> if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library.</li>
 <li>Check a second copy with <code>miru-tool list</code> using the <strong>copy's path</strong>. Keep one untouched backup. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.</li>
 </ol>
+<p>A queue can tie an account number to a title ID and pending actions. Keep it private. After restoring, <a href="SIMKL.html#what-counts-as-success">inspect the account and delivery states</a> before authorizing any new request. A browser profile, a saved link and a queued watch are not sign-in credentials for the bridge.</p>
 <p>This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See <a href="https://www.sqlite.org/howtocorrupt.html">SQLite's guidance on copying databases</a>.</p>
 <h2 id="what-never-goes-in-a-report">What never goes in a report</h2>
 <p>Exclude authorization links, codes, tokens, cookies, private player IDs, full paths, database files, provider exports and personal watch history. Even a command-line listing can expose titles. Reproduce with a new library and share only the minimum redacted steps.</p>

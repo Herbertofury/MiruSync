@@ -27,6 +27,13 @@ evidence that the user watched anything.
   history or coverage is inferred for time before identification. A frozen
   timeline is not extrapolated. Missing positions, slow metadata and rapid
   coalesced changes can leave coverage incomplete.
+* On a selected player, a published [genre](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmediaproperties.genres)
+  of `Anime` or `アニメ` can set the category of a new entry. A Japanese name
+  alone does not set that category. A player may display the series in Title
+  and an episode marker such as `S01E02` in [Subtitle](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmediaproperties.subtitle).
+  Only the local episode numbers are forwarded when unambiguous; the primary
+  numbered title wins. No raw subtitle, genre list or provider ID is stored.
+  Changed episode numbers start a new session even if the timeline repeats.
 * Source IDs with paths or query strings are excluded. No artwork, URL or
   artist collection. Title screening for trailers/ads is heuristic, not a
   cross-site ad detector or provider match. The engine resolves identity and

@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Windows-Pair · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../Benchmarks.html">← Benchmarks</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · scripts/profile/Windows-Pair.md</p>
+    <article><h1 id="mirusync-vs-official-simkl-tv-tracker-on-windows">MiruSync vs official SIMKL TV Tracker on Windows</h1>
+<p><strong>This is a measurement tool, not a benchmark result.</strong> It observes explicitly selected processes. It does not launch apps, install anything, select accounts, communicate with a provider or control a player. The parser can run on Linux; capture requires Windows. <a href="Profiling.html#set-up">Install the pinned profiler dependency</a>.</p>
+<h2 id="check-comparability-before-capture">Check comparability before capture</h2>
+<p>Use the <strong>official</strong> <a href="https://simkl.com/apps/windows/">SIMKL TV Tracker</a>, not the community Media Player Scrobbler. The publisher describes a Windows tray app, personalized installer, driver-based detection, TV/anime tracking and a 70% completion threshold. A movie, a nonmatching synthetic title, or a headless Linux test is not a supported head-to-head case.</p>
+<ol type="1">
+<li>Use an isolated, authorized Windows test image. Never copy a personalized installer, sign into personal profiles, change driver protections or include credentials or watch history. If the official product is unavailable or its driver cannot run on the image, record <strong>not measured</strong>.</li>
+<li>Before timing, verify <strong>both</strong> products recognize the same permitted local TV episode in the same player build. Match 70%, the effective tracking surface, network state and provider functions. Use <code>local-only</code> only if both actually work without account sync. Use <code>test-provider</code> only if separately authorized test identities and equivalent working provider paths are already available. A queued item is not an acknowledgment. Otherwise <strong>stop</strong>: separate single-workload receipts are appropriate, a comparison is not.</li>
+<li>Prepare one fixed, private text plan for the whole campaign. List Windows image/build, CPU/GPU/RAM, power mode, player/settings, library size, tracker versions and file digests, account mode (no identifiers), network conditions, enabled integrations, warm-up, expected outcome, observed interface used for completion, pre-roll, and included helpers/services. Match functional state, not just window size. If minimizing or closing a window stops observation, that state is not equivalent to a working tray tracker. Keep the same image, disable unrelated work, restore clean test state for every run and warm the same inputs in the same order. Do not run both trackers together.</li>
+<li>Pick the executing tracker root (not an installer or a launcher that exits) and the actual player root in Task Manager <strong>Details</strong>. Supply both even if the player is a child. Include every detached user-mode helper or dedicated service as a separate <code>--helper-pid</code>. Never select the sampler, a shell hosting it, a shared system host or an unrelated process. If ownership or access is uncertain, do not attest scope. Each root's live descendants are included recursively, with overlapping instances counted once. Receipts list anonymous root aliases in tracker, player, helper order. Recheck IDs after every restart. Treat unpublished drivers, shared services, and activity between snapshots as limitations, not zero cost.</li>
+</ol>
+<h2 id="run-five-alternating-pairs-for-each-scenario">Run five alternating pairs for each scenario</h2>
+<p>Five trials × two trackers × two scenarios = <strong>20 separate five-minute captures</strong>. For each trial number run idle and active separately. Within each scenario run MiruSync then SIMKL on odd trials; reverse on even trials. Do not overlap captures. Keep all receipts, including failures. Use one new private directory per campaign and put only the raw JSON receipts there.</p>
+<ul>
+<li><strong>Idle:</strong> leave the same player open with no playback, tracker enabled, same settled UI state, no false detection or watch-state changes.</li>
+<li><strong>Active:</strong> begin clean playback from the start of the same identified episode at 1×. Pre-play continuously to the planned capture position without seeking. Place the entire five-minute window inside playback, spanning 70%. For example, for a 20-minute episode start measuring at 12:00 and finish around 17:00; 70% occurs at 14:00. Use the <strong>same</strong> start across trials. Record player position at capture start/end and when one matching completion first appears. Do not infer viewing from the playhead. Check the observed identity and status externally, without opening extra windows that affect only one arm. A miss, wrong title, early completion, duplicate, inaccessible result or interrupted run is not a pass.</li>
+</ul>
+<p>Run from a separate PowerShell terminal at the repository root. Hash only approved test inputs <strong>before</strong> warming up; use the executing binaries, not ZIPs or personalized installers. These are operator-declared labels, not a check of what the selected PIDs actually loaded.</p>
+<pre class="powershell"><code># Once per campaign
+$campaign = Join-Path $env:TEMP (&quot;MiruSync-pairs-&quot; + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $campaign | Out-Null
+$planHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host &quot;Private plan file&quot;)).Hash
+$playerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host &quot;Player executable&quot;)).Hash
+$clipHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host &quot;Test episode&quot;)).Hash
+
+# Before each run, update product, trial, scenario, verified mode and IDs
+$product = &quot;mirusync&quot; # or simkl-tv
+$trial = 1
+$scenario = &quot;idle&quot; # or active
+$mode = &quot;local-only&quot; # only if confirmed for both, otherwise see step 2
+$buildHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host &quot;Tracker executable&quot;)).Hash
+$trackerPid = Read-Host &quot;Tracker root PID&quot;
+$playerPid = Read-Host &quot;Player root PID&quot;
+$helperPids = @() # include each detached helper PID here
+$file = Join-Path $campaign &quot;$trial-$scenario-$product.json&quot;
+$runArgs = @(&quot;scripts/profile/windows_pair.py&quot;, &quot;capture&quot;,
+    &quot;--product&quot;, $product, &quot;--trial&quot;, $trial, &quot;--scenario&quot;, $scenario, &quot;--mode&quot;, $mode,
+    &quot;--tracker-pid&quot;, $trackerPid, &quot;--player-pid&quot;, $playerPid, &quot;--build-sha256&quot;, $buildHash,
+    &quot;--plan-sha256&quot;, $planHash, &quot;--player-sha256&quot;, $playerHash, &quot;--episode-sha256&quot;, $clipHash,
+    &quot;--out&quot;, $file)
+foreach ($helperPid in $helperPids) { $runArgs += @(&quot;--helper-pid&quot;, $helperPid) }
+# Invoke only when the measurement window starts
+python -B @runArgs</code></pre>
+<p>At the prompts type <code>verified</code> only for confirmed scope and settings. Enter <code>idle-clean</code> or <code>one-correct-at-70</code> only when observed, or use the appropriate failure category. For a successful active trial enter four whole milliseconds: duration, start, end, first completion. A 20-minute episode example is <code>1200000 720000 1020000 840000</code>. These observations are <strong>manual</strong>, not proof of provider delivery or interval accounting. Retain supporting test evidence privately. Missing inputs stay unverified.</p>
+<h2 id="compare-or-explain-why-no-comparison-is-valid">Compare, or explain why no comparison is valid</h2>
+<pre class="powershell"><code>python -B scripts/profile/windows_pair.py compare &quot;$campaign&quot; --brief
+# Omit --brief for JSON with all paired values and build/workload identifiers.</code></pre>
+<p>Capture returns 0 for an eligible individual receipt, 1 for a preserved failed run, 2 for invalid inputs or capture errors. Comparison returns 2 and no ranking if a campaign fails validation. Do not prune inconvenient runs. Fix the cause, retain the failed campaign and start a new, complete one.</p>
+<p>The report recomputes counter deltas from raw process frames. It rejects tree churn, inaccessible roots, invalid CPU/RSS, missing pairs, changed settings or builds, overlapping clocks and mismatched observation windows. Each trial needs 301 frames at nominal 1 s, 0.9–1.5 s between observations, collection ≤0.5 s, elapsed 300 ±15 s, paired durations within 2%, active start positions within 2 s, and 1× displacement within 3 s of elapsed time. These tolerances reject obvious drift; they cannot prove uninterrupted play.</p>
+<p>Read idle and active independently. CPU is total sampled process CPU delta divided by measured time, as a percentage of one core. Memory values are run-level medians in bytes. I/O and context-switch values are rates per second. Per-product and paired <strong>MiruSync minus SIMKL</strong> values show min, median and max over runs. A negative delta means less of that <em>one metric</em> in the sampled user-mode workload, not a product win. Missing optional counters stay null. Summed working sets can double-count shared pages; private commit is not private working set. Process I/O is not disk-only. No driver, GPU, network, wakeup, latency or whole-machine result is implied.</p>
+</article>
+    <footer><a href="../Benchmarks.html">← Benchmarks</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

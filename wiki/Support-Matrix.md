@@ -24,7 +24,7 @@ Check title, episode, paused status, seek handling and timing against what you s
 
 | Account | Native account updates | In-app website |
 | --- | --- | --- |
-| [SIMKL](SIMKL.md) | Manual bridge. Live account delivery and watchlist reads are unverified. | [Public pages](SIMKL.md#open-a-public-page) in MiruBrowse builds only. Windows WebView2 runtime behavior unverified. No embedded sign-in. |
+| [SIMKL](SIMKL.md) | v0.1.0: manual bridge. [One-episode opt-in](SIMKL.md#opt-in-to-an-anime-queue) is review source only. Live reads and writes are unverified. | [Public pages](SIMKL.md#open-a-public-page) in MiruBrowse builds only. Windows WebView2 runtime behavior unverified. No embedded sign-in. |
 | Trakt, AniList, MyAnimeList | Planned per provider | Planned |
 | Kitsu, Anime-Planet, AniDB, Shikimori | Capability review and integration pending | Planned |
 

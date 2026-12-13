@@ -40,6 +40,8 @@ Compare a known item with the original. Open the copy using `--db "$restored"` t
 2. Copy the database, its **adjacent .simkl.sqlite3 queue** if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library.
 3. Check a second copy with `miru-tool list` using the **copy's path**. Keep one untouched backup. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.
 
+A queue can tie an account number to a title ID and pending actions. Keep it private. After restoring, [inspect the account and delivery states](SIMKL.md#what-counts-as-success) before authorizing any new request. A browser profile, a saved link and a queued watch are not sign-in credentials for the bridge.
+
 This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See [SQLite's guidance on copying databases](https://www.sqlite.org/howtocorrupt.html).
 
 ## What never goes in a report

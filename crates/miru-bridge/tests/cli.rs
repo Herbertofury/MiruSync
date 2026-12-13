@@ -114,3 +114,55 @@ fn api_watchlist_never_runs_from_a_pipeline_or_creates_a_sidecar() {
     }
     assert_eq!(dir.path().read_dir().unwrap().count(), 0);
 }
+
+#[test]
+fn anime_catalog_and_watch_do_not_touch_network_or_library_from_pipeline() {
+    let dir = tempdir().unwrap();
+    for args in [
+        vec!["anime-catalog", "931899", "1", "not-used"],
+        vec!["anime-catalog-tvdb", "931899", "3", "13", "not-used"],
+        vec![
+            "anime-watch",
+            "missing.db",
+            "42",
+            "3",
+            "931899",
+            "1",
+            "not-used",
+            "player",
+        ],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_miru-bridge"))
+            .current_dir(dir.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("interactive terminal"));
+        assert!(output.stdout.is_empty());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn anime_items_distinguishes_fresh_episodes_and_does_not_open_the_queue() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("library.db");
+    let library = Library::open(&path).unwrap();
+    let a = library.add("Fixture - 07").unwrap();
+    let b = library.add("Fixture - 08-09").unwrap();
+    library.add("Other Movie (2026)").unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_miru-bridge"))
+        .arg("anime-items")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains(&format!("media={}  \"Fixture\"", a.id)));
+    assert!(text.contains(&format!("media={}  \"Fixture\"", b.id)));
+    assert!(text.contains("episode=Some(7) through=None"));
+    assert!(text.contains("episode=Some(8) through=Some(9)"));
+    assert!(!text.contains("Other Movie"));
+    assert!(!dir.path().join("library.db.simkl.sqlite3").exists());
+}

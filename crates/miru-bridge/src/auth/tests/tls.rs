@@ -196,3 +196,82 @@ fn ephemeral_tls_callback_to_exact_event_ack_and_revoke() {
 }
 
 mod watchlist;
+
+#[test]
+fn anime_catalog_requests_only_the_public_numeric_id_and_no_account() {
+    let server = start(
+        vec![
+            response_text(
+                "200 OK",
+                r#"{"title":"Synthetic Anime","anime_type":"tv","ids":{"simkl":931899}}"#,
+            ),
+            response_text(
+                "200 OK",
+                r#"[{"title":"Synthetic episode","episode":1,"type":"episode","aired":true,"ids":{"simkl_id":994},"tvdb":{"season":3,"episode":13}}]"#,
+            ),
+        ],
+        "127.0.0.1",
+    );
+    let mut api = Api::new("catalog-fixture").unwrap();
+    api.for_test_only(server.address, Some(&server.der));
+    let result = crate::catalog::review_with(&api, 931899, 1).unwrap();
+    assert_eq!((result.simkl_title_id, result.number), (931899, 1));
+    let req = server.requests.join().unwrap();
+    assert_eq!(req.len(), 2);
+    assert!(req[0].starts_with("GET /anime/931899?client_id=catalog-fixture&"));
+    assert!(req[1].starts_with("GET /anime/episodes/931899?client_id=catalog-fixture&"));
+    assert!(
+        !req.iter()
+            .any(|r| r.to_ascii_lowercase().contains("authorization:"))
+    );
+}
+
+#[test]
+fn anime_history_sends_native_number_not_tv_season_and_reads_exact_episode_only() {
+    let server = start(
+        vec![
+            response_text(
+                "200 OK",
+                r#"{"token_type":"Bearer","scope":"media:read media:write","access_token":"fixture-only","expires_in":3600}"#,
+            ),
+            response_text("200 OK", r#"{"account":{"id":42}}"#),
+            response_text(
+                "201 Created",
+                r#"{"added":{"movies":0,"shows":0,"episodes":1,"statuses":[{"request":{"ids":{"simkl":931899}},"response":{"simkl_type":"anime","status":"watching"}}]},"not_found":{"movies":[],"shows":[],"episodes":[]}}"#,
+            ),
+            response_text("200 OK", ""),
+        ],
+        "127.0.0.1",
+    );
+    let mut a = Authorization::begin("local-public-id", true).unwrap();
+    a.api.for_test_only(server.address, Some(&server.der));
+    let mut callback = TcpStream::connect(&a.address).unwrap();
+    write!(callback, "GET /auth/simkl?code=fixture-code&state={}&iss=https%3A%2F%2Fsimkl.com HTTP/1.1\r\nHost: {}\r\n\r\n", a.state.as_str(), a.address).unwrap();
+    let session = a.finish().unwrap();
+    let library = Library::memory().unwrap();
+    let item = library.add("Synthetic Local Anime - 01").unwrap();
+    library.set_watched(item.id, true).unwrap();
+    let event = library.latest_completion(item.id).unwrap().unwrap();
+    let mut bridge = Bridge::open(&library, ":memory:").unwrap();
+    let proposal = bridge.preview(event.id, 931899).unwrap();
+    bridge.stage(42, &proposal).unwrap();
+    assert_eq!(
+        bridge.send(&session, 42, &proposal).unwrap(),
+        State::Acknowledged
+    );
+    session.disconnect().unwrap();
+    let req = server.requests.join().unwrap();
+    assert!(req[2].starts_with("POST /sync/history?"));
+    assert!(req[2].contains("\"anime\":[{"));
+    assert!(req[2].contains("\"episodes\":[{\"number\":1,"));
+    assert!(!req[2].contains("\"season\""));
+    assert!(!req[2].contains("Synthetic Local Anime"));
+    let wrong_episode = json!([{
+        "ids":{"simkl":931899},"simkl":931899,"result":true,"season":1,"episode":13,
+        "seasons":[{"number":1,"episodes":[{"number":13,"watched":true}]}]
+    }]);
+    assert_eq!(
+        proposal.readback(&wrong_episode),
+        crate::Readback::Inconclusive
+    );
+}

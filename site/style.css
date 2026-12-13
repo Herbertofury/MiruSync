@@ -166,9 +166,9 @@ input[type="range"] {
   width: 100%; margin: 0; min-height: 32px; display: block; accent-color: var(--accent); cursor: pointer;
 }
 #rule-note { font-size: .78rem; margin-top: .3rem; }
-.downloads, .first-run, .start, .guides, .preview { padding-block: clamp(2.9rem, 5vw, 4.5rem); }
-.start, .setup { display: grid; grid-template-columns: 1fr 1.15fr; gap: 5vw; align-items: center; }
-.downloads h2,.first-run h2,.start h2,.guides h2 { margin-top: .65rem; }
+.downloads, .first-run, .anime, .start, .guides, .preview { padding-block: clamp(2.9rem, 5vw, 4.5rem); }
+.start, .setup, .anime { display: grid; grid-template-columns: 1fr 1.15fr; gap: 5vw; align-items: center; }
+.downloads h2,.first-run h2,.anime h2,.start h2,.guides h2 { margin-top: .65rem; }
 .start h2 + p { margin-top: .8rem; max-width: 31rem; }
 .link { color: var(--accent); gap: .5rem; width: fit-content; min-height: 42px; font-weight: 610; margin-top: .9rem; }
 .link:hover { text-decoration: underline; text-underline-offset: .29em; }
@@ -247,7 +247,46 @@ input[type="range"] {
   font-size: .93rem; padding: .35rem 0 1rem; color: var(--accent); white-space: pre-wrap;
   overflow-wrap: anywhere; user-select: all;
 }
-.start, .guides, .preview { border-top: 1px solid var(--line); }
+.anime, .start, .guides, .preview { border-top: 1px solid var(--line); }
+.anime-intro p:not(.eyebrow) { margin-top: 1rem; text-wrap: pretty; }
+.anime-intro strong { color: var(--fg); }
+.anime-demo {
+  container-type: inline-size; min-width: 0; border: 1px solid var(--line); border-radius: 1.2rem;
+  background: linear-gradient(130deg, var(--glow), transparent 52%), var(--panel);
+  padding: clamp(1rem, 2.25vw, 1.85rem);
+}
+.anime-demo .lab-head, .anime-time { flex-wrap: wrap; }
+.anime-demo h3, .anime-time, .anime-outcome p:first-child { display: flex; align-items: center; gap: .55rem; }
+.anime-demo h3 svg, .anime-time strong { color: var(--accent); }
+.anime-time {
+  justify-content: space-between; margin-top: .65rem; padding-bottom: .55rem;
+  border-bottom: 1px solid var(--line); font-size: .855rem;
+}
+.anime-time p { display: flex; column-gap: .65rem; flex-wrap: wrap; color: var(--secondary); }
+.anime-time a { display: flex; align-items: center; gap: .35rem; color: var(--sky); min-height: 36px; font-weight: 600; }
+.anime-time a:hover { text-decoration: underline; text-underline-offset: .2em; }
+#anime-cases { border: 0; padding: 0; min-width: 0; margin: 1rem 0; }
+#anime-cases legend { padding: 0; font-size: .9rem; font-weight: 600; }
+.anime-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; margin-top: .55rem; }
+.anime-choices label {
+  display: flex; gap: .44rem; align-items: center; justify-content: center;
+  min-height: 44px; background: var(--base); border: 1px solid var(--line); border-radius: .72rem;
+  padding: .46rem .65rem; font-size: .85rem; font-weight: 600; cursor: pointer;
+}
+.anime-choices input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
+.anime-choices label:hover { border-color: var(--sky); }
+.anime-choices label:has(:checked) { border-color: var(--accent); color: var(--accent); }
+.anime-choices label:has(:focus-visible) { outline: 3px solid var(--sky); outline-offset: 2px; }
+.anime-choices label:has(:focus-visible) input { outline: none; }
+.anime-outcome { margin: 1rem 0 .75rem; }
+.anime-outcome p:first-child { color: var(--sky); }
+.anime-outcome p + p, .anime-demo noscript p { margin-top: .42rem; font-size: .93rem; text-wrap: pretty; }
+.anime-demo .caption { padding-top: .8rem; border-top: 1px solid var(--line); }
+@container (max-width: 25rem) {
+  .anime-choices label { flex-direction: column; padding: .45rem .2rem; font-size: .78rem; line-height: 1.25; text-align: center; }
+  .anime-time p { display: grid; font-size: .8rem; }
+  .anime-time a { font-size: .8rem; }
+}
 .preview .guide-head > p { max-width: 25rem; font-size: .95rem; color: var(--muted); }
 .capture { display: block; cursor: zoom-in; margin: auto; border-radius: 1rem; }
 .capture img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: inherit; }
@@ -313,7 +352,7 @@ dialog .actions { margin-block: 1rem 0; }
   .intro .caption span { display: block; }
   .lab { width: min(100%, 34rem); }
   .stats dl { max-width: 11rem; }
-  .start, .setup { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+  .start, .setup, .anime { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
   .start h2 + p { max-width: none; }
   .first-run .guide-head { align-items: start; }
   .paths { grid-template-columns: 1fr; gap: .8rem; }
@@ -334,6 +373,8 @@ dialog .actions { margin-block: 1rem 0; }
   .packages p { margin: .55rem 0 .3rem; }
 }
 @media (max-width: 565px) {
+  .anime { padding-block: 2rem; }
+  .anime-intro p:not(.eyebrow,.caption) { font-size: .94rem; }
   .wrap { width: 91%; }
   header .bar { display: grid; grid-template-columns: 1fr auto; gap: 0; padding-top: .66rem; }
   nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin-top: .25rem; gap: .5rem; }

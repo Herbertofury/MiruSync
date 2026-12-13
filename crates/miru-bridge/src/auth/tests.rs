@@ -148,12 +148,24 @@ fn wrong_account_read_only_or_expired_session_cannot_post() {
         access: Access::parse(grant("media:read")).unwrap(),
     };
     assert!(matches!(bridge.send(&session, 42, &p), Err(Error::Account)));
+    assert!(matches!(
+        bridge.send_anime(&session, 42, &p),
+        Err(Error::Account)
+    ));
     session.access = Access::parse(grant("media:read media:write")).unwrap();
     session.account = 5;
     assert!(matches!(bridge.send(&session, 42, &p), Err(Error::Account)));
+    assert!(matches!(
+        bridge.send_anime(&session, 42, &p),
+        Err(Error::Account)
+    ));
     session.account = 42;
     session.access.expires = Instant::now();
     assert!(matches!(bridge.send(&session, 42, &p), Err(Error::Account)));
+    assert!(matches!(
+        bridge.send_anime(&session, 42, &p),
+        Err(Error::Account)
+    ));
     assert_eq!(bridge.deliveries(42).unwrap()[0].attempts, 0);
 }
 

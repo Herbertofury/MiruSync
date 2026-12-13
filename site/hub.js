@@ -119,7 +119,13 @@
       filter();
     }
   });
-  window.addEventListener('pageshow', filter);
+  // History navigation can restore form controls after deferred scripts run.
+  // Reconcile once after restoration without saving any playback data.
+  window.addEventListener('pageshow', () => requestAnimationFrame(() => {
+    filter();
+    if (id('rule').textContent !== threshold.value + '%') display();
+    else reviewEpisode();
+  }));
 
   function clock(ms) {
     const seconds = Math.ceil(ms / 1000);
@@ -134,6 +140,30 @@
     const ms = value.split(':').reduce((total, part) => total * 60 + Number(part), 0) * 1000;
     return Number.isSafeInteger(ms) ? ms : null;
   }
+
+  // The fictional episode uses the calculator's decision, not a rounded percentage
+  // or a playhead. It never constructs an event, account or provider request.
+  const cases = id('anime-cases');
+  const held = [id('anime-result').textContent, id('anime-reason').textContent];
+  const matches = {
+    split: held,
+    remake: [held[0], 'The original and the remake both have an episode 13. Check the year and the exact SIMKL anime ID, not just the title.'],
+    incomplete: ['Still in progress', 'The SIMKL anime ID and episode 13 match, but playback hasn’t reached your local threshold.'],
+    exact: ['Episode identified', 'The SIMKL anime ID and episode 13 match. That identifies one episode, not a whole season. It doesn’t grant permission to send.']
+  };
+
+  function reviewEpisode() {
+    const choice = cases.querySelector(':checked').value;
+    const key = choice === 'exact' && !state.watched ? 'incomplete' : choice;
+    const outcome = id('anime-result');
+    const reason = id('anime-reason');
+    const [heading, detail] = matches[key];
+    if (reason.textContent === detail) return;
+    outcome.textContent = heading;
+    outcome.parentElement.querySelector('use').setAttribute('href', key === 'exact' ? '#i-check' : '#i-shield');
+    reason.textContent = detail;
+  }
+  cases.addEventListener('change', reviewEpisode);
 
   function display() {
     const {duration, intervals} = state;
@@ -163,6 +193,10 @@
     id('duration').textContent = clock(duration);
     id('pattern').textContent = intervals.map(([a, b]) => clock(a) + ' → ' + clock(b)).join('   ·   ');
     id('rule').textContent = threshold.value + '%';
+    state.watched = watched;
+    id('anime-local').textContent = id('decision').textContent;
+    id('anime-coverage').textContent = id('percent').textContent + ' viewed · ' + threshold.value + '% rule';
+    reviewEpisode();
     id('reset').hidden = threshold.value === '50';
     threshold.setAttribute('aria-valuetext', threshold.value + ' percent');
     for (const button of examples) {
@@ -262,5 +296,7 @@
 
   choose('half');
   id('lab').hidden = false;
+  cases.hidden = false;
+  document.querySelector('.anime-time').hidden = false;
   if (location.hash === '#lab') id('lab').scrollIntoView({behavior: 'instant'});
 })();

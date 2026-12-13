@@ -63,7 +63,7 @@
         <div class="intro">
           <a class="eyebrow status" href="wiki/Readiness.html#release-gates">In development <span></span> Windows 11 target <svg aria-hidden="true"><use href="#i-out"/></svg></a>
           <h1>Watch Anywhere.<br><em>Sync Everywhere.</em></h1>
-          <p>Track anime, TV and movies in a local library. MiruSync counts the parts you watch, not the parts you skip.</p>
+          <p>Track <a href="#anime">anime</a>, TV and movies in a local library. MiruSync counts the parts you watch, not the parts you skip.</p>
           <div class="actions">
             <a class="primary" href="#downloads">Windows downloads <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="secondary" href="wiki/index.html"><svg aria-hidden="true"><use href="#i-book"/></svg>Open wiki</a>
@@ -120,7 +120,7 @@
             <button type="button" class="reset" id="reset" aria-label="Reset threshold to 50%">Reset to 50%</button>
           </div>
           <input id="threshold" type="range" min="1" max="100" step="1" value="50" aria-describedby="rule-note">
-          <p id="rule-note" class="caption">Local calculation only. <a href="wiki/SIMKL.html">Why isn’t this synced?</a></p>
+          <p id="rule-note" class="caption">Local calculation only. <a href="#anime">Try anime matching</a> · <a href="wiki/SIMKL.html">Why isn’t this synced?</a></p>
         </section>
       </div>
     </div>
@@ -217,9 +217,43 @@
       </div>
     </section>
 
+    <section class="wrap anime" id="anime" aria-labelledby="anime-heading" tabindex="-1">
+      <div class="anime-intro">
+        <p class="eyebrow">02 &nbsp; / &nbsp; Anime tracking</p>
+        <h2 id="anime-heading">Did my episode sync?</h2>
+        <p><strong>Watched is local.</strong> In v0.1.0, sending an event takes a separate step in MiruBridge. A website login doesn’t connect the SIMKL API.</p>
+        <p><strong>Windows candidate, not v0.1.0:</strong> while <code>anime-watch</code> is open, one verified episode can trigger one send attempt to your approved account. Live delivery is unverified.</p>
+        <p class="caption">No clear reply? Check the exact episode on that account before retrying. <a href="wiki/SIMKL.html#what-counts-as-success">Read the sync states</a>.</p>
+      </div>
+      <div class="anime-demo">
+        <div class="lab-head">
+          <h3><svg aria-hidden="true"><use href="#i-layers"/></svg>Aerial River</h3>
+          <span class="eyebrow">Offline example</span>
+        </div>
+        <div class="anime-time" hidden>
+          <p><strong id="anime-local"></strong> <span id="anime-coverage"></span></p>
+          <a href="#lab">Edit playback <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <fieldset id="anime-cases" hidden>
+          <legend>Compare episode matches</legend>
+          <div class="anime-choices">
+            <label><input type="radio" name="episode" value="split" checked>S02E01</label>
+            <label><input type="radio" name="episode" value="remake">Remake</label>
+            <label><input type="radio" name="episode" value="exact">Verified #13</label>
+          </div>
+        </fieldset>
+        <div class="anime-outcome" role="status" aria-atomic="true">
+          <p><svg aria-hidden="true"><use href="#i-shield"/></svg><strong id="anime-result">Held for review</strong></p>
+          <p id="anime-reason">Season 2, episode 1 isn’t necessarily episode 13. Don’t guess the sequence or send a whole season.</p>
+        </div>
+        <noscript><p>Even a verified series ID and episode 13 only identify the intended episode. A remake with the same title must be checked separately.</p></noscript>
+        <p class="caption">Fictional example. Nothing is queued or sent. <a href="wiki/SIMKL.html#watching-versus-history">Episode numbering</a></p>
+      </div>
+    </section>
+
     <section class="wrap start" id="source" aria-labelledby="source-heading" tabindex="-1">
       <div>
-        <p class="eyebrow">02 &nbsp; / &nbsp; Developer setup</p>
+        <p class="eyebrow">03 &nbsp; / &nbsp; Developer setup</p>
         <h2 id="source-heading">Run from source</h2>
         <p><a id="source-zip" href="https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip">Download ZIP · d1c45fa</a> (source only, not a runnable Windows build). Extract it and install the pinned Rust toolchain and platform dependencies. Run from the project root with a separate test library.</p>
         <a class="link" href="wiki/Getting-Started.html">Read the setup guide <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -243,7 +277,7 @@
     <section class="wrap preview" id="desktop" aria-labelledby="desktop-heading">
       <div class="guide-head">
         <div>
-          <p class="eyebrow">03 &nbsp; / &nbsp; Native desktop</p>
+          <p class="eyebrow">04 &nbsp; / &nbsp; Native desktop</p>
           <h2 id="desktop-heading">Inside the library</h2>
         </div>
         <p>Native GPUI preview with sample data. The selected episode shows 16:48 viewed out of 42 minutes. Select to enlarge.</p>
@@ -257,7 +291,7 @@
     <section class="wrap guides" id="guides" aria-labelledby="guides-heading">
       <div class="guide-head">
         <div>
-          <p class="eyebrow">04 &nbsp; / &nbsp; Project wiki</p>
+          <p class="eyebrow">05 &nbsp; / &nbsp; Project wiki</p>
           <h2 id="guides-heading">Find a guide</h2>
         </div>
         <label class="search" hidden>
@@ -282,6 +316,9 @@
         </a>
         <a href="wiki/Coverage.html" data-keywords="coverage percentage episode time pause seek scrub repeat completion mark watched automatic threshold 50%">
           <svg aria-hidden="true"><use href="#i-clock"/></svg><div><h3>Watch tracking</h3><p>See how skips and rewatches affect progress.</p></div>
+        </a>
+        <a href="#anime" data-keywords="anime sync SIMKL matching mapping absolute sequential episode split season remake special S02E01 verified #13 held identity offline">
+          <svg aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Anime episode matching</h3><p>See why a watched episode may stay local.</p></div>
         </a>
         <a href="wiki/Support-Matrix.html" data-keywords="sync synchronization players adapters browsers sites TV anime movies SIMKL VLC mpv accounts compatibility">
           <svg aria-hidden="true"><use href="#i-layers"/></svg><div><h3>Players &amp; providers</h3><p>Check what works and what still needs testing.</p></div>

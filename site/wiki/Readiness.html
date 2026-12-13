@@ -128,10 +128,14 @@
 <td>On an explicitly approved test account, confirm identity in the system browser. Only with separate write approval, send one reviewed event and verify the exact movie or episode remotely. Test cancellation, expiration, offline retry and uncertain delivery without duplicates.</td>
 </tr>
 <tr class="odd">
+<td><strong>Anime opt-in</strong></td>
+<td>In a build with the <a href="SIMKL.html#opt-in-to-an-anime-queue">review-source commands</a>, start with one newly added episode and a confirmed parent ID. Verify no write by default, no guessed season, range, special or remake, and no transfer from a replay. Test queue persistence, cancellation, account changes and ambiguous replies. An acknowledgement alone does not prove the exact episode was watched.</td>
+</tr>
+<tr class="even">
 <td><strong>SIMKL website</strong></td>
 <td>In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Check the explicit system-browser option with WebView2 missing. Embedded sign-in and session restoration are not certified.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Account separation</strong></td>
 <td>With the website signed out or using a different authorized test account, API identity, queue ownership and pending operations must not change. Website login is not API authorization.</td>
 </tr>

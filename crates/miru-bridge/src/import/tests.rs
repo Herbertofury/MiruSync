@@ -212,7 +212,7 @@ fn only_list_changes_trigger_deltas_and_unexpected_shapes_do_not_advance() {
         json!({"error":"max_items"}),
         duplicate,
         invalid,
-        json!({"anime":[{"anime":{"title":"A","ids":{"simkl":1}},"status":"completed"}]}),
+        json!({"anime":[{"anime":{"title":"A","ids":{"simkl":1}},"show":{"title":"B","ids":{"simkl":2}},"status":"completed"}]}),
         single(Catalog::Movies, 0),
     ] {
         let batch = view
@@ -319,5 +319,31 @@ fn replacement_evidence_clears_review_flag_without_replaying_a_watch() {
         simkl_id: 11,
     };
     assert_eq!(view.items()[&key].status, "plantowatch");
+    assert!(library.events(0).unwrap().is_empty());
+}
+
+#[test]
+fn accepts_official_native_anime_rows_and_keeps_cours_separate() {
+    let library = Library::memory().unwrap();
+    let mut preview = baseline(&library);
+    let batch = preview
+        .begin(&library, ACCOUNT, &activities(Some(NEW)))
+        .unwrap();
+    step(
+        batch,
+        Read::Delta { date_from: OLD.to_owned() },
+        json!({"anime":[
+            {"anime":{"title":"Example Part 1","ids":{"simkl":40,"tmdb":"100"}},"status":"completed","watched_episodes_count":12},
+            {"anime":{"title":"Example Part 2","ids":{"simkl":41,"tmdb":"100"}},"status":"watching","watched_episodes_count":1}
+        ]}),
+    ).finish().unwrap();
+    for (id, title, count) in [(40, "Example Part 1", 12), (41, "Example Part 2", 1)] {
+        let item = &preview.items()[&Key {
+            catalog: Catalog::Anime,
+            simkl_id: id,
+        }];
+        assert_eq!((&*item.title, item.reported_episodes), (title, Some(count)));
+    }
+    assert_eq!(preview.cursor(), Some(NEW));
     assert!(library.events(0).unwrap().is_empty());
 }

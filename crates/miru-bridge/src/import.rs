@@ -261,11 +261,20 @@ impl Batch<'_> {
                 .filter(|c| filter.is_none_or(|f| f == *c))
                 .ok_or(ImportError::Shape)?;
             for row in list.as_array().ok_or(ImportError::Shape)? {
-                let item = &row[if catalog == Catalog::Movies {
-                    "movie"
-                } else {
-                    "show"
-                }];
+                let item = match catalog {
+                    Catalog::Movies => &row["movie"],
+                    Catalog::Shows => &row["show"],
+                    Catalog::Anime => {
+                        // Current anime-native responses use "anime"; older
+                        // all-items responses used "show". Do not choose a
+                        // winner when a row contains two competing objects.
+                        match (row.get("anime"), row.get("show")) {
+                            (Some(anime), None) => anime,
+                            (None, Some(show)) => show,
+                            _ => return Err(ImportError::Shape),
+                        }
+                    }
+                };
                 let simkl_id = item["ids"]["simkl"]
                     .as_i64()
                     .filter(|id| *id > 0)

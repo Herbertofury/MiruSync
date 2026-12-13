@@ -1,71 +1,127 @@
 # Local status and SIMKL
 
-Seeing **Watched** in MiruSync isn't a receipt from SIMKL. The offline walkthrough never signs in or changes your account. The command-line bridge handles one explicitly selected event at a time. Live authorization and delivery still need account verification.
+**Watched** means MiruSync recorded a local watch. To check an anime episode, [review the match](SIMKL.md#review-an-anime-episode) before you authorize anything. To check a previous attempt, [read the queue](SIMKL.md#what-counts-as-success) before trying again.
 
 ## Three separate states
 
-| What to check | What it tells you |
+| Where you look | What it tells you |
 | --- | --- |
-| **Local tracking** | **Watched** and **Watch history** describe this local library. The [offline sample](Windows-Preview.md#preview-a-watchlist) is a separate file review, not an import. Neither means you’re signed in. |
-| **SIMKL API** | No account is connected by default. A read-only identity check is not permission to write. The bridge requires fresh authorization for an online command and separate confirmation to send an event. Live delivery is unverified. |
-| **SIMKL website** | The earlier `d1c45fa` ZIP has no MiruBrowse panel. Builds with [MiruBrowse](SIMKL.md#open-a-public-page) can request public media pages. Website sign-in belongs in your system browser. It does not connect the API or change its queue. |
+| **Local tracking** | **Watched** and **Watch history** refer to this library. Playback, bookmarks and manual edits need no account. |
+| **SIMKL API** | Off by default. A pending event is local. An account lookup or watchlist read does not authorize sending history. Live sign-in, delivery and readback are unverified. |
+| **SIMKL website** | [MiruBrowse](SIMKL.md#open-a-public-page) opens public pages in supported builds. Signing in through your system browser does not select a bridge account or change its queue. |
 
-A signed-out website and an authorized API can coexist. If the website shows a different account, don’t send or retry anything. Confirm the intended account and exact episode first. [MiruSync Connect](Connect.md) records browser video observations. It is not the SIMKL website or a login method.
+The site and API can have different accounts. Stop if either identity is unexpected. [MiruSync Connect](Connect.md) records browser video observations, not SIMKL credentials.
+
+## Review an anime episode
+
+Match **one SIMKL anime title ID plus one regular episode number**. Check the release year, edition and episode title or air date. On a public address like `simkl.com/anime/ID/title/episode-13`, `ID` identifies the anime entry and `13` is the episode. Neither is your account number, a local row number or the ID of an individual episode.
+
+| What you see | What to do |
+| --- | --- |
+| `Aerial River - 13` | If the chosen entry actually lists this episode as 13, review that pair. The filename alone proves nothing. |
+| `Aerial River S02E01` | Keep it local. A new run may start at 1 under another ID, or continue the prior count. Never add 12 or strip the season to force a match. |
+| `13-14`, `OVA 1`, `SP 1` or no episode | Don't split one watch into two, count a special as regular episode 1 or mark the entire series. |
+| Two editions both have episode 13 | Compare release dates and titles. If the exact entry is still unclear, leave both unlinked. |
+
+These are invented examples. [SIMKL’s anime guide](https://api.simkl.org/guides/anime) separates native numbering from TVDB season mapping. The [episode list](https://api.simkl.org/api-reference/simkl/get-anime-episodes) uses the parent **anime** ID. Regular episodes are sequential within that entry; specials use season zero. A number from another catalog isn't a substitute. [Check this match before playing](SIMKL.md#opt-in-to-an-anime-queue).
 
 ## Open a public page
 
-MiruBrowse is an **experimental** way to visit public SIMKL pages, not an embedded account login. A network connection and the Microsoft Edge WebView2 Runtime are needed for in-app browsing on supported Windows builds. Local library edits don’t need either.
+MiruBrowse is **experimental**. In-app browsing needs a network connection and Microsoft Edge WebView2 on Windows. The earlier `d1c45fa` ZIP has no panel. Local library edits need neither a browser nor a connection.
 
-1. Select one title or episode. Choose **SIMKL** on its card or press Ctrl+B to open **MiruBrowse**.
-2. Paste the public `https://simkl.com/` link for the movie, anime or TV series, without tracking parameters, fragments or sign-in codes. Alternatively, choose **Visit in MiruBrowse** under **SIMKL home**, navigate to the right title and select **Use page**.
-3. Check the destination before continuing. A series link uses the card’s episode number. A valid address does **not** prove it is the right show. Check remakes, numbering and specials yourself. Use one episode, not a range.
-4. Choose **Open in MiruBrowse** or **Open in system browser**. Use **Back to library** (or **Library** in a narrow window) to return. **Forget link** clears the card link. Links are remembered only until you quit.
+1. Select a card. Choose **SIMKL** or press Ctrl+B.
+2. Paste a public `https://simkl.com/` movie, anime or TV link without query strings, fragments or sign-in codes. Alternatively choose **Visit in MiruBrowse** under **SIMKL home**, navigate to the title and choose **Use page**.
+3. Compare the destination with your selection. For anime, use a single sequential episode. Stop if the numbers differ. This panel won’t convert seasons or ranges. An unnumbered anime title can open its title page only.
+4. Choose **Open in MiruBrowse** or **Open in system browser**. Use **Back to library** (or **Library** in a narrow window) to return. **Forget link** clears the card link.
 
-If WebView2 is unavailable, choose the system browser yourself. [Check the runtime](Troubleshooting.md#webview2) if needed. Don’t paste a private login redirect into MiruBrowse. Opening a public page is not a watch event, a list import or evidence of live sync.
+In the review build, **Local: Absolute episode** means the card has one sequential number, not that the show is correct. **Title only** accepts just the anime title page. **Special**, **Season numbering**, **Episode range** and **Check numbering** don't give you a regular episode link.
 
-## Two watchlist previews
-
-- **`snapshot-preview`** reads the included synthetic JSON file offline. [Try the example](Windows-Preview.md#preview-a-watchlist). No login is needed.
-- **`watchlist-preview`**, where included, is an **online, read-only** command. It needs a registered public client, separate system-browser approval and the matching numeric API account. It is designed to display a temporary list, not import it or send changes. Local tests don’t verify a live account. See [MiruBridge](../crates/miru-bridge/README.md) before using real data.
+Card links last only until you quit. They don't enable sync. If WebView2 is unavailable, choose the system browser or [check the runtime](Troubleshooting.md#webview2). Keep website sign-in in your system browser.
 
 ## Inspect local events
 
-From the source checkout, use the separate test database from [Getting started](Getting-Started.md#windows-quick-start). Mark one test title watched in the native app, close it, then run:
+In PowerShell beside the extracted tools, use the disposable `$db` from [First run](Windows-Preview.md#first-run). Close the desktop after marking a test episode watched. These commands inspect your build and local library; they do not contact SIMKL.
+
+```powershell
+.\miru-bridge.exe --help
+.\miru-tool.exe list "$db"
+.\miru-bridge.exe events "$db"
+```
+
+`MEDIA` identifies a library item. `EVENT` identifies an action on that item. A title can have several events. If you can't distinguish two rows, stop rather than choosing the first. Adding a title without playing it or changing its watch state can leave the events list empty. Keep this output private.
+
+In PowerShell, use `.\miru-bridge.exe` and `.\miru-tool.exe` for the shorter commands below when you’re in their folder. From a [source checkout](Getting-Started.md#windows-quick-start), inspect events with:
 
 ```powershell
 cargo run --locked -p miru-bridge -- events "$db"
 ```
 
-Look for the event number, action and intended episode. The listing can reveal private titles. An empty list is normal if you only added a title without starting playback or changing its watched state.
+## Opt in to an anime queue
 
-For real items, the [bridge guide](../crates/miru-bridge/README.md) covers previewing the proposed request, staging one confirmed ID, reviewing the queue by account and cancelling a pending item. These steps do **not** send the event. Never send synthetic test events to a live account. The interactive account and send commands are separate online actions.
+**Windows review source only.** Check `miru-bridge --help` first. The v0.1.0 package has the [manual bridge](SIMKL.md#manual-transfer), not these new commands. Live provider delivery is unverified. Don't use the fictional examples or a replay for this test.
+
+1. **Choose a fresh episode.** Add one real, not-yet-watched anime episode before playback. Check its category and number. Use the local `MEDIA` ID shown by `miru-tool add` or `miru-tool list LIBRARY`. Stop if the item has prior viewing credit or watch history. A manual mark, replay import or rewatch doesn’t qualify.
+2. **Check the catalog.** For a separate read-only check, run `miru-bridge anime-catalog SIMKL_ID EPISODE PUBLIC_CLIENT_ID` in an interactive terminal. Use your registered app’s public client ID. This online lookup checks the [parent title](https://api.simkl.org/api-reference/simkl/get-anime) and a single aired regular episode. It sends no local filename and doesn't sign in, save a mapping or write history.
+3. **Check the account.** `miru-bridge account PUBLIC_CLIENT_ID` requests read-only access in your system browser. Use its numeric `ACCOUNT`, not your username. See [registration and permissions](../crates/miru-bridge/README.md).
+4. **Choose one player.** Stop other trackers, including desktop tracking. Open the intended player with the clip paused at the start. Use `miru-tool players` to find the exact current `PLAYER_ID`. If it isn’t listed, [stop here](Troubleshooting.md#missing-or-wrong-episode).
+
+Run this from the folder containing the new tools. Replace `LIBRARY` with the existing database path and the other capitals with the values above. Never substitute a secret or token for the public client ID.
+
+```text
+.\miru-bridge.exe anime-watch "LIBRARY" ACCOUNT MEDIA SIMKL_ID EPISODE PUBLIC_CLIENT_ID "PLAYER_ID"
+```
+
+**Before pressing Play:** compare the local and SIMKL titles, edition, episode, account and player. Press Enter without typing the confirmation to decline. Only type the displayed `WATCH` phrase if you want **one history write at completion**. Approve the same API account in your system browser. Wait for “Watching the confirmed episode” before you play.
+
+Keep this terminal open. A seek doesn't earn credit. Ctrl+C stops the listener but cannot undo a write in flight. A qualifying event is staged locally before one delivery attempt. The queued record can survive interruption. A restart never authorizes another send. Check [status](SIMKL.md#what-counts-as-success) before any manual recovery.
+
+**After a crash:** confirm the watcher is no longer running. If an abandoned opt-in blocks the library, `miru-bridge anime-dismiss LIBRARY ACCOUNT MEDIA` clears that one local consent. Use the original **media** ID, not the event number. It makes no SIMKL request and leaves delivery records unchanged. Check `status` separately.
+
+This command doesn't run at startup, save a token, send on reconnect, or approve the next episode. It doesn't cover movies, TV or rewatches.
+
+## Manual transfer
+
+For a single event, the [bridge guide](../crates/miru-bridge/README.md) explains `preview`, `stage`, `status` and `cancel`. Preview the **event** against the exact provider title ID. Staging records your decision in the local `.simkl.sqlite3` file beside your library. [Back up both files](Privacy.md#keep-a-separate-archive). Don't stage the same watch twice.
+
+`send` starts the manual write flow. Confirm the exact account, episode and action before agreeing. Press Enter instead of confirming to leave the event pending. For an incorrect provider ID on an unattempted **Pending** manual item, review `rematch` first. A local **Mark unwatched** does not remove remote history.
 
 ## What counts as success
 
-| State | Meaning |
+Run `miru-bridge status LIBRARY ACCOUNT` locally. A missing row isn’t a receipt. A server can acknowledge one episode without echoing its number.
+
+| Queue state | Next step |
 | --- | --- |
 | Pending | Staged locally. No delivery confirmed. |
-| Cancelled | The pending event was cancelled locally. |
+| Cancelled | Stopped locally. This doesn't delete anything on SIMKL. |
 | NeedsAuth | Obtain a new grant for the correct account. |
 | Deferred | Respect the retry deadline. No automatic retry is implied. |
-| Rejected | Check the matching details and registration before retrying. |
-| Unknown | The request may have arrived. Check the exact title and account before doing anything else. |
-| Acknowledged | The provider response passed the bridge's checks. For a live test, verify the change independently on the same account and episode. |
+| Rejected | Check the match and registration before retrying. |
+| Unknown | The request may have arrived. Check the exact account and episode. Don't resend blindly. |
+| Acknowledged | The response passed the bridge's checks. Verify the episode independently. |
 
-For a history entry in **Unknown** or **Acknowledged**, the optional `verify` command checks the exact movie or episode without retrying the write. This is an online lookup requiring a fresh grant. A matching timestamp does not prove which client made a change. Verification does not replace the original delivery state.
+For an interrupted **Pending** event, review the original ID and action before using the [manual send flow](SIMKL.md#manual-transfer). Never restage an uncertain write. [Check the exact episode](SIMKL.md#check-the-exact-episode) instead.
 
-These are queue states, not desktop controls. A missing queue record doesn't mean success.
+## Check the exact episode
+
+For **Unknown** or **Acknowledged** history, `miru-bridge verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID` checks the selected item online without retrying the write. This [watched lookup](https://api.simkl.org/api-reference/simkl/get-watched) needs another grant with [write scope](https://api.simkl.org/api-reference/oauth2-scopes) because it uses POST. It does not edit history or change the delivery state.
+
+Check the same account, catalog ID and **that episode's own watched flag**. A series marked completed, an episode count or a neighboring episode doesn't prove this watch. Missing or contradictory details are inconclusive. Even the same UTC second cannot tell you which client recorded it.
 
 ## Watching versus history
 
-SIMKL's [scrobble guide](https://api.simkl.org/guides/scrobble) describes reporting playback actions, not constant progress ticks. A now-watching signal is separate from a durable [history addition](https://api.simkl.org/api-reference/simkl/add-to-history). A local completion threshold does not change remote API rules. Starting presence can cause SIMKL to close an earlier session. The bridge does not automatically send pause or stop events.
+**Watching** can report a current playhead through `/scrobble/start`. Starting presence can finish an eligible previous SIMKL session. The [scrobble guide](https://api.simkl.org/guides/scrobble) describes player actions, not timer or seek updates. Its default **80%** stop threshold is not MiruSync's [50% local viewing rule](Coverage.md#a-24-minute-episode). The manual bridge doesn't send automatic pause or stop calls.
 
-For a series, confirm the **episode** and its numbering. Season 2, episode 1 might be episode 13 in another catalogue. A matching title alone cannot tell you whether it's a remake, special or different season. Do not send a whole-series change as a shortcut.
+**Watched** uses [Add to History](https://api.simkl.org/api-reference/simkl/add-to-history) for one reviewed item with the watch time. For anime, check for one explicitly numbered episode. Never substitute a whole season, a series completion or a made-up stop percentage. See [how the Windows trackers differ](Benchmarks.md#compare-anime-tracking).
+
+## Two watchlist previews
+
+- **`snapshot-preview`** reads a [synthetic file offline](Windows-Preview.md#preview-a-watchlist). No login, network request or library import.
+- **`watchlist-preview`** reads a private list online after separate, read-only system-browser authorization for the matching numeric API account. It displays a temporary list. It doesn't import items, prove an episode was watched or send changes.
 
 ## Account safety
 
-A live check requires the correct public client registration, an approved redirect and an explicitly authorized account. [SIMKL Auth V2](https://api.simkl.org/api-reference/auth-v2) describes the browser authorization flow with PKCE. Do not paste a token, password, callback URL or installer containing a personal key into a support report.
+Use a registered [SIMKL Auth V2](https://api.simkl.org/api-reference/auth-v2) public desktop client with an approved redirect. Follow the system-browser prompt for account operations. Never share tokens, passwords, authorization URLs, callback URLs or an installer containing a personal key.
 
-Use one disposable item on an authorized test account. Confirm the item ID, direction and original state first. After a timeout or account switch, inspect existing history before retrying. A local correction isn't permission to delete remote history.
+Use only an explicitly approved test account for a live check. Confirm the original state and intended direction first. After a timeout or account switch, inspect the provider before retrying.
 
-[Protect your library](Privacy.md) · [Understand provider failures](Troubleshooting.md#local-only)
+[Protect your library](Privacy.md) · [Troubleshoot a missing update](Troubleshooting.md#local-only)

@@ -79,6 +79,50 @@ pub fn kind_name(kind: MediaKind) -> &'static str {
     }
 }
 
+/// Presentation of local coordinates only. Never use these labels for searching,
+/// editing or matching a provider title: those keep the original entry fields.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum AnimeNumbering {
+    Absolute(u32),
+    Special,
+    Seasonal,
+    Range,
+    TitleOnly,
+    Unclear,
+}
+
+impl AnimeNumbering {
+    pub fn classify(
+        kind: MediaKind,
+        season: Option<u32>,
+        episode: Option<u32>,
+        end: Option<u32>,
+    ) -> Option<Self> {
+        if kind != MediaKind::Anime {
+            return None;
+        }
+        Some(match (season, episode, end) {
+            (_, _, Some(_)) => Self::Range,
+            (None, None, None) => Self::TitleOnly,
+            (_, None | Some(0), None) => Self::Unclear,
+            (Some(0), Some(_), None) => Self::Special,
+            (Some(_), Some(_), None) => Self::Seasonal,
+            (None, Some(n), None) => Self::Absolute(n),
+        })
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Absolute(_) => "Absolute episode",
+            Self::Special => "Special",
+            Self::Seasonal => "Season numbering",
+            Self::Range => "Episode range",
+            Self::TitleOnly => "Title only",
+            Self::Unclear => "Check numbering",
+        }
+    }
+}
+
 /// Round-trippable local identity, including episode ranges and release years.
 pub fn title_with_numbers(e: &Entry) -> String {
     format!(

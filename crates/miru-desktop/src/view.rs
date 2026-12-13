@@ -3,7 +3,7 @@ mod activity;
 mod browse;
 mod players;
 use super::*;
-use crate::model::{kind_name, numbers, remaining_ms};
+use crate::model::{AnimeNumbering, kind_name, numbers, remaining_ms};
 use gpui::{
     Div, ElementId, FontWeight, Role, Stateful, Svg, div, linear_color_stop, linear_gradient,
     relative, rgb, svg,
@@ -545,7 +545,16 @@ impl Desktop {
                 .rounded_md()
                 .bg(rgb(INK))
         };
-        let identifiers = numbers(e.year, e.season, e.episode, e.episode_end);
+        let mut identifiers = numbers(e.year, e.season, e.episode, e.episode_end);
+        // The existing "Special 02" form already describes that case.
+        if let Some(local) = AnimeNumbering::classify(e.kind, e.season, e.episode, e.episode_end)
+            && local != AnimeNumbering::Special
+        {
+            if !identifiers.is_empty() {
+                identifiers.push_str("  ·  ");
+            }
+            identifiers.push_str(local.label());
+        }
         let summary = column()
             .flex_none()
             .rounded_t_lg()

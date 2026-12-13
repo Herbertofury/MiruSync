@@ -79,7 +79,7 @@ impl Page {
                 && let Err(reason) = page.host.resize(w)
             {
                 pane.page = None;
-                pane.message = Some(reason);
+                pane.message = Some(reason.into());
                 cx.notify();
             }
         });
@@ -90,7 +90,7 @@ impl Page {
                 if weak
                     .update(cx, |ui, cx| {
                         if let Some(pane) = &mut ui.browse.pane {
-                            pane.message = Some(message);
+                            pane.message = Some(message.into());
                             cx.notify();
                         }
                     })
@@ -112,7 +112,7 @@ impl Page {
 pub struct Pane {
     pub card: Option<Card>,
     pub input: Entity<TextInput>,
-    pub message: Option<&'static str>,
+    pub message: Option<gpui::SharedString>,
     pub page: Option<Page>,
     return_focus: Option<FocusHandle>,
     _changes: gpui::Subscription,
@@ -132,6 +132,18 @@ impl Browse {
             .get(&card.id)
             .filter(|(saved, _)| saved == card)
             .map(|(_, link)| link.as_str())
+    }
+}
+
+impl Card {
+    // A tracker or a second window can change the selected episode while a
+    // form or browser is open. Check the underlying record on both paths.
+    fn resolve_current(&self, model: &crate::Model, input: &str) -> Result<Link, String> {
+        let record = model.shared_library().get(self.id).map_err(|_| CHANGED)?;
+        if model.selected != Some(self.id) || Card::from(&record) != *self {
+            return Err(CHANGED.into());
+        }
+        self.resolve(input)
     }
 }
 
@@ -195,23 +207,13 @@ impl Desktop {
         }
     }
 
-    fn browse_target(&self, target: Target, cx: &Context<Self>) -> Result<Link, &'static str> {
+    fn browse_target(&self, target: Target, cx: &Context<Self>) -> Result<Link, String> {
         match target {
             Target::Home => Ok(Link::home()),
             Target::Card => {
                 let pane = self.browse.pane.as_ref().ok_or(CHANGED)?;
                 let card = pane.card.as_ref().ok_or(CHANGED)?;
-                // A tracker or a second window can correct this title while the
-                // form is open. Compare the underlying record, not only its row id.
-                let record = self
-                    .model
-                    .shared_library()
-                    .get(card.id)
-                    .map_err(|_| CHANGED)?;
-                if self.model.selected != Some(card.id) || Card::from(&record) != *card {
-                    return Err(CHANGED);
-                }
-                card.resolve(pane.input.read(cx).text())
+                card.resolve_current(&self.model, pane.input.read(cx).text())
             }
         }
     }
@@ -242,8 +244,10 @@ impl Desktop {
                     let selected = page
                         .host
                         .public_page()
-                        .ok_or("Open a public SIMKL series, movie or episode page first.")
-                        .and_then(|url| card.resolve(url.as_str()));
+                        .ok_or_else(|| {
+                            "Open a public SIMKL series, movie or episode page first.".into()
+                        })
+                        .and_then(|url| card.resolve_current(&self.model, url.as_str()));
                     match selected {
                         Ok(link) => {
                             // Only stage a new link. The user reviews the show
@@ -254,7 +258,7 @@ impl Desktop {
                                 field.focus_and_select(w, cx);
                             });
                         }
-                        Err(reason) => pane.message = Some(reason),
+                        Err(reason) => pane.message = Some(reason.into()),
                     }
                 }
             }
@@ -278,7 +282,7 @@ impl Desktop {
             }
             Action::Navigate(command) => {
                 if let Some(page) = &pane.page {
-                    pane.message = page.host.navigate(command).err();
+                    pane.message = page.host.navigate(command).err().map(Into::into);
                 }
             }
             Action::Open(target) | Action::External(target) => {
@@ -292,7 +296,7 @@ impl Desktop {
                     return;
                 };
                 match requested {
-                    Err(reason) => pane.message = Some(reason),
+                    Err(reason) => pane.message = Some(reason.into()),
                     Ok(link) => {
                         if let (Target::Card, Some(card)) = (target, &pane.card) {
                             self.browse
@@ -302,7 +306,8 @@ impl Desktop {
                         if matches!(action, Action::External(_)) {
                             // Never turn a WebView error into an automatic OS launch.
                             cx.open_url(link.as_str());
-                            pane.message = Some("Sent the original link to your system browser.");
+                            pane.message =
+                                Some("Sent the original link to your system browser.".into());
                         } else {
                             let (send, receive) = async_channel::bounded(1);
                             match create(w, &link, send) {
@@ -310,7 +315,7 @@ impl Desktop {
                                     w.focus(&self.focus, cx);
                                     pane.page = Some(Page::attach(target, host, receive, w, cx));
                                 }
-                                Err(reason) => pane.message = Some(reason),
+                                Err(reason) => pane.message = Some(reason.into()),
                             }
                         }
                     }
@@ -372,7 +377,10 @@ mod platform_tests {
                 ui.browse_with(Action::Open(Target::Card), w, cx, |_, _, _| {
                     Err("No runtime")
                 });
-                assert_eq!(ui.browse.pane.as_ref().unwrap().message, Some("No runtime"));
+                assert_eq!(
+                    ui.browse.pane.as_ref().unwrap().message.as_deref(),
+                    Some("No runtime")
+                );
                 assert!(ui.browse.pane.as_ref().unwrap().page.is_none());
             })
             .unwrap();

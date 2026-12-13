@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod auth;
+mod catalog;
 mod http;
 pub mod import;
 mod queue;
@@ -10,6 +11,7 @@ mod simkl;
 mod verify;
 
 pub use auth::{Authorization, Session};
+pub use catalog::{CatalogEpisode, review_anime_episode, review_anime_tvdb_episode};
 pub use queue::{Bridge, Delivery, State};
 pub use simkl::Proposal;
 pub use verify::Readback;

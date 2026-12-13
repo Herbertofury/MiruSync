@@ -19,6 +19,21 @@ the show's name or whether SIMKL lists that particular episode.
    A card remembers an approved link for this run; use **Forget link** to
    clear it. No link is written into the library or queued for synchronization.
 
+## Check anime numbering
+
+- A card such as `Moon Show E12` uses an **absolute episode**. A SIMKL
+  anime title link proposes episode 12. A link ending in `/episode-2`
+  shows both numbers and leaves the card launch buttons unavailable.
+- **Special**, **Season numbering**, **Episode range** and **Check numbering**
+  require review. MiruBrowse never turns a special into a regular episode,
+  infers an offset, or silently picks the first episode from a range.
+  Check the release using **SIMKL home**. A title-only card accepts only
+  the anime title page.
+- **Use page** applies the same checks. A rejected page leaves your draft
+  intact. A successful preview checks coordinates, not series identity.
+  **Forget link** clears the proposed or remembered link, not any provider
+  mapping, playback record, or authorization. No sync is configured here.
+
 ## Scope
 
 - Uses the [documented SIMKL media URL shapes](https://api.simkl.org/api-reference/redirect)

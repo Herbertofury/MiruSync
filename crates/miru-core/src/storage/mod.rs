@@ -24,6 +24,7 @@ fn now() -> i64 {
 pub struct Library {
     conn: Mutex<Connection>,
     owner: String,
+    anime: Mutex<Option<playback::anime::Watch>>,
 }
 
 impl Library {
@@ -86,6 +87,7 @@ impl Library {
         Ok(Self {
             conn: Mutex::new(conn),
             owner,
+            anime: Mutex::new(None),
         })
     }
 
@@ -358,7 +360,7 @@ impl Drop for Library {
         if let Ok(conn) = self.conn.get_mut() {
             // Best effort; crashed processes time out without an idle timer.
             let _ = conn.execute(
-                "UPDATE sessions SET playing=0 WHERE playing=1 AND owner=?",
+                "UPDATE sessions SET playing=0 WHERE playing=1 AND owner IN (?1,'anime/' || ?1)",
                 [&self.owner],
             );
         }

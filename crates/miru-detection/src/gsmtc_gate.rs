@@ -1,12 +1,83 @@
 //! Portable GSMTC scheduling and delivery rules.
 use super::Error;
 use crate::session::{Session, title};
-use miru_core::Playback;
+use miru_core::{MediaKind, Observation, Playback, identify};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 pub(super) const MEDIA: u8 = 1;
 pub(super) const PLAYBACK: u8 = 2;
 pub(super) const TIMELINE: u8 = 4;
+
+/// Short-lived WinRT fields. Never retain arbitrary subtitle or genre text
+/// in the cache, storage, session key or external identifier.
+#[derive(Default)]
+pub(super) struct Metadata {
+    pub title: String,
+    pub subtitle: String,
+    pub anime: bool,
+}
+
+pub(super) fn anime_genre(raw: &str) -> bool {
+    let label = raw.trim();
+    label.eq_ignore_ascii_case("anime") || label == "アニメ"
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct Track {
+    title: String,
+    kind: MediaKind,
+    season: Option<u32>,
+    episode: Option<u32>,
+}
+
+impl Track {
+    fn screened(raw: Metadata) -> Option<Self> {
+        let name = title(&raw.title)?;
+        let (season, episode) = subtitle_episode(&name, &raw.subtitle).unzip();
+        Some(Self {
+            title: name,
+            kind: if raw.anime {
+                MediaKind::Anime
+            } else {
+                MediaKind::Unknown
+            },
+            season: season.flatten(),
+            episode,
+        })
+    }
+
+    pub(super) fn observation(self) -> Observation {
+        Observation {
+            title: self.title,
+            kind: self.kind,
+            season: self.season,
+            episode: self.episode,
+            ..Observation::default()
+        }
+    }
+}
+
+/// The player may publish a series as Title and an explicit episode marker
+/// as Subtitle. Let core interpret numbering. A conflicting subtitle never
+/// overrides a numbered title, and a range cannot fit a single episode field.
+fn subtitle_episode(name: &str, raw: &str) -> Option<(Option<u32>, u32)> {
+    let marker = raw.trim();
+    if !marker.starts_with(['s', 'S', 'e', 'E', '第'])
+        || marker.contains(['/', '\\', '?', '#', '='])
+        || title(marker).is_none()
+    {
+        return None;
+    }
+    let base = identify(name).ok()?;
+    if base.episode.is_some() || base.kind == MediaKind::Movie {
+        return None;
+    }
+    let numbered = identify(&format!("{} {marker}", base.title)).ok()?;
+    if numbered.title != base.title || numbered.episode_end.is_some() {
+        return None;
+    }
+    Some((numbered.season, numbered.episode?))
+}
 
 /// A title belongs to one selected Windows player, not its application.
 #[derive(Default)]
@@ -15,7 +86,7 @@ pub(super) enum SlotTitle {
     Idle,
     // The selected player is playing but has not published a title yet.
     Pending,
-    Known(String),
+    Known(Track),
 }
 
 impl SlotTitle {
@@ -39,8 +110,8 @@ impl SlotTitle {
     pub(super) fn resolve(
         &mut self,
         state: Playback,
-        fetch: impl FnOnce() -> Result<Option<String>, Error>,
-    ) -> Result<Option<String>, Error> {
+        fetch: impl FnOnce() -> Result<Option<Metadata>, Error>,
+    ) -> Result<Option<Track>, Error> {
         if let Self::Known(name) = self {
             return Ok(Some(name.clone()));
         }
@@ -51,11 +122,11 @@ impl SlotTitle {
         let Some(raw) = fetch()? else {
             return Ok(None);
         };
-        if raw.trim().is_empty() {
+        if raw.title.trim().is_empty() {
             *self = Self::Pending;
             return Ok(None);
         }
-        let name = title(&raw);
+        let name = Track::screened(raw);
         if let Some(name) = &name {
             *self = Self::Known(name.clone());
         }
@@ -74,8 +145,143 @@ pub(super) fn stale(flags: &AtomicU8, stop: &AtomicBool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use miru_core::{Action, Library, Observation};
+    use miru_core::{Action, Library};
     use std::sync::mpsc::sync_channel;
+
+    fn metadata(value: &str) -> Metadata {
+        Metadata {
+            title: value.to_string(),
+            ..Metadata::default()
+        }
+    }
+
+    #[test]
+    fn selected_genre_keeps_a_unicode_release_on_the_anime_threshold() {
+        let db = Library::memory().unwrap();
+        db.set_threshold(50).unwrap();
+        db.set_kind_threshold(MediaKind::Anime, Some(80)).unwrap();
+        let mut slot = SlotTitle::default();
+        let mut session = Session::default();
+        for (position_ms, watched) in [(0, false), (6_000, false), (8_000, true)] {
+            let track = slot
+                .resolve(Playback::Playing, || {
+                    assert_eq!(position_ms, 0, "a live slot must reuse its metadata");
+                    Ok(Some(Metadata {
+                        title: r"C:\private\星巡り S01E01.mkv".into(),
+                        subtitle: "S01E09".into(),
+                        anime: ["Drama", "アニメ"].into_iter().any(anime_genre),
+                    }))
+                })
+                .unwrap()
+                .unwrap();
+            let sample = Observation {
+                at_ms: position_ms as i64 + 1,
+                source: "gsmtc:Fixture".into(),
+                state: Playback::Playing,
+                position_ms,
+                duration_ms: 10_000,
+                ..track.observation()
+            };
+            // A conflict must not override the numbered primary title.
+            assert_eq!((sample.season, sample.episode), (None, None));
+            assert_eq!(sample.title, "星巡り S01E01.mkv");
+            session.push(sample, &mut |o| {
+                let saved = db.observe(&o).unwrap().unwrap();
+                assert_eq!(saved.title, "星巡り");
+                assert_eq!((saved.season, saved.episode), (Some(1), Some(1)));
+                assert_eq!(saved.kind, MediaKind::Anime);
+                assert_eq!(saved.watched, watched);
+            });
+        }
+        let events = db.events(0).unwrap();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[1].action, Action::Watched);
+        assert_eq!(events[1].viewed_ms, 8_000);
+    }
+
+    #[test]
+    fn player_subtitle_separates_episodes_without_becoming_a_title_or_id() {
+        let db = Library::memory().unwrap();
+        let mut session = Session::default();
+        let mut events = vec![];
+        for (at_ms, subtitle) in [(1, "S01E01: first"), (100, "S01E02: next")] {
+            // MediaPropertiesChanged clears only this selected slot's cache.
+            let track = SlotTitle::default()
+                .resolve(Playback::Playing, || {
+                    Ok(Some(Metadata {
+                        title: "星巡り ✨".into(),
+                        subtitle: subtitle.into(),
+                        anime: anime_genre(" ANiMe "),
+                    }))
+                })
+                .unwrap()
+                .unwrap();
+            session.push(
+                Observation {
+                    at_ms,
+                    source: "gsmtc:Fixture".into(),
+                    state: Playback::Playing,
+                    duration_ms: 10_000,
+                    ..track.observation()
+                },
+                &mut |o| {
+                    db.observe(&o).unwrap();
+                    events.push(o);
+                },
+            );
+        }
+        assert_eq!(events.len(), 3);
+        assert_eq!(events[1].state, Playback::Stopped);
+        assert_ne!(events[0].session, events[2].session);
+        for event in events {
+            assert_eq!(event.source, "gsmtc:Fixture");
+            assert_eq!(event.title, "星巡り ✨");
+            assert!(!event.session.contains("星巡り") && !event.session.contains("S01E"));
+        }
+        let mut rows = db.list().unwrap();
+        rows.sort_by_key(|entry| entry.episode);
+        assert_eq!(
+            rows.iter()
+                .map(|e| (e.episode, e.playing))
+                .collect::<Vec<_>>(),
+            vec![(Some(1), false), (Some(2), true)]
+        );
+        assert!(
+            rows.iter()
+                .all(|e| e.season == Some(1) && e.kind == MediaKind::Anime && e.viewed_ms == 0)
+        );
+    }
+
+    #[test]
+    fn free_text_and_untrusted_or_ambiguous_subtitles_cannot_supply_numbers() {
+        for label in ["Animation", "Japanese", "Anime news", ""] {
+            assert!(!anime_genre(label));
+        }
+        for subtitle in [
+            "",
+            "2",
+            "Anime",
+            "1080p",
+            "S01E02-E04",
+            "S01E03 Trailer",
+            "S01E02?token=private",
+            "S01E02: https://invalid",
+            "S01E02\nsecret",
+            "Someone Else S01E02",
+            "S01E03: /private/path",
+        ] {
+            let track = Track::screened(Metadata {
+                title: "星巡り".into(),
+                subtitle: subtitle.into(),
+                anime: false,
+            })
+            .unwrap()
+            .observation();
+            assert_eq!(track.title, "星巡り");
+            assert_eq!(track.kind, MediaKind::Unknown);
+            assert_eq!((track.season, track.episode), (None, None), "{subtitle:?}");
+        }
+    }
 
     #[test]
     fn playing_before_title_is_ready_recovers_without_another_callback() {
@@ -96,18 +302,17 @@ mod tests {
                 "sample at {at}"
             );
             let name = slot
-                .resolve(Playback::Playing, || Ok(Some(raw.into())))
+                .resolve(Playback::Playing, || Ok(Some(metadata(raw))))
                 .unwrap();
-            if let Some(title) = name {
+            if let Some(track) = name {
                 session.push(
                     Observation {
-                        title,
                         source: "gsmtc:Fixture".into(),
                         state: Playback::Playing,
                         at_ms: at,
                         position_ms: at as u64,
                         duration_ms: 20_000,
-                        ..Observation::default()
+                        ..track.observation()
                     },
                     &mut emit,
                 );
@@ -145,7 +350,7 @@ mod tests {
         for state in [Playback::Paused, Playback::Buffering, Playback::Stopped] {
             let mut slot = SlotTitle::Idle;
             assert!(
-                slot.resolve(Playback::Playing, || Ok(Some(String::new())))
+                slot.resolve(Playback::Playing, || Ok(Some(metadata(""))))
                     .unwrap()
                     .is_none()
             );
@@ -166,10 +371,10 @@ mod tests {
             Err(Error::Timeout)
         );
         assert!(slot.should_sample(0, true, &Session::default(), true));
-        let expected = Some("Train S01E01.mkv".to_owned());
+        let expected = Track::screened(metadata("Train S01E01.mkv"));
         let title = slot
             .resolve(Playback::Playing, || {
-                Ok(Some("/private/Train S01E01.mkv".into()))
+                Ok(Some(metadata("/private/Train S01E01.mkv")))
             })
             .unwrap();
         assert_eq!(title, expected);
@@ -188,7 +393,7 @@ mod tests {
         for raw in [None, Some("Trailer"), Some("https://invalid/?private")] {
             let mut slot = SlotTitle::Pending;
             let name = slot
-                .resolve(Playback::Playing, || Ok(raw.map(str::to_owned)))
+                .resolve(Playback::Playing, || Ok(raw.map(metadata)))
                 .unwrap();
             assert_eq!(name, None);
             assert!(!slot.active(&session, false));

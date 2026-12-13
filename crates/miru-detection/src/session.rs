@@ -96,11 +96,15 @@ impl Session {
                 item.state = Playback::Seeking;
             }
         }
-        if self
-            .last
-            .as_ref()
-            .is_some_and(|last| last.title != item.title || last.source != item.source)
-        {
+        // The same transport can keep its series title, duration and even
+        // position while switching episodes. Check identity before deduping.
+        if self.last.as_ref().is_some_and(|last| {
+            last.title != item.title
+                || last.source != item.source
+                || last.series != item.series
+                || last.season != item.season
+                || last.episode != item.episode
+        }) {
             self.stop(item.at_ms, emit);
         }
         if let Some(last) = self.last.as_ref() {
@@ -219,6 +223,52 @@ mod tests {
         assert!(!session.playing());
         assert_eq!(events.len(), 3);
         assert_eq!(events[2].state, Playback::Stopped);
+    }
+
+    #[test]
+    fn same_unicode_series_and_timeline_distinct_episodes_rotate_sessions() {
+        use miru_core::MediaKind;
+        let library = Library::memory().unwrap();
+        let mut session = Session::default();
+        let mut events = Vec::new();
+        for (season, episode, at, pos) in [
+            (1, 1, 1, 0),
+            (1, 1, 2_001, 2_000),
+            // An autoplaying player reuses its display title, source and
+            // timeline. The new episode must not be treated as a duplicate.
+            (1, 2, 2_002, 2_000),
+            (1, 2, 3_002, 3_000),
+            (2, 2, 3_003, 3_000),
+        ] {
+            let item = Observation {
+                title: "星巡り ✨".into(),
+                season: Some(season),
+                episode: Some(episode),
+                kind: MediaKind::Anime,
+                ..frame(at, pos, Playback::Playing)
+            };
+            session.push(item, &mut |event| {
+                library.observe(&event).unwrap();
+                events.push(event);
+            });
+        }
+        assert_eq!(events.len(), 7);
+        for (first, stop, next) in [(0, 2, 3), (3, 5, 6)] {
+            assert_eq!(events[stop].state, Playback::Stopped);
+            assert_eq!(events[first].session, events[stop].session);
+            assert_ne!(events[first].session, events[next].session);
+            assert_eq!(events[next].state, Playback::Playing);
+        }
+        let mut rows = library.list().unwrap();
+        rows.sort_by_key(|e| (e.season, e.episode));
+        assert_eq!(rows.len(), 3);
+        assert_eq!(
+            rows.iter()
+                .map(|e| (e.viewed_ms, e.playing))
+                .collect::<Vec<_>>(),
+            vec![(2_000, false), (1_000, false), (0, true)]
+        );
+        assert_eq!(library.events(0).unwrap().len(), 3);
     }
 
     #[test]

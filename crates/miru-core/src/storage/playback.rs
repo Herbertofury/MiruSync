@@ -1,3 +1,5 @@
+pub(super) mod anime;
+
 use super::{Library, MAX_SAMPLE_MS, ensure_media, entry, journal, lookup, now};
 use crate::{Action, Entry, Error, Observation, Playback, Result, identity::resolve};
 use rusqlite::{Connection, OptionalExtension, params};

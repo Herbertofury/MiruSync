@@ -72,6 +72,54 @@ def links(page, path):
     return sorted(local)
 
 
+def anime_review(page):
+    # Change only the synthetic match. Coverage, consent and delivery are distinct.
+    requests = []
+
+    def record(request):
+        requests.append(request.url)
+
+    page.on("request", record)
+    text = lambda name: page.locator("#anime-" + name).inner_text()
+    page.locator('#rule-note a[href="#anime"]').press("Enter")
+    page.wait_for_url("**#anime")
+    page.locator("#anime:focus").wait_for()
+    assert text("local") == "Watched" and text("coverage") == "50% viewed · 50% rule"
+    assert text("result") == "Held for review" and "Season 2" in text("reason")
+    for target in [".anime-intro a", ".anime-time a", '#anime-cases input[value="split"]']:
+        page.keyboard.press("Tab")
+        assert page.locator(target + ":focus-visible").count(), target
+    page.keyboard.press("ArrowRight")
+    assert text("result") == "Held for review" and "remake" in text("reason")
+    page.keyboard.press("ArrowRight")
+    assert text("result") == "Episode identified" and "permission" in text("reason")
+    assert page.locator("#viewed").inner_text() == "12:00"
+    page.locator('.anime-time a').press("Enter")
+    page.wait_for_url("**#lab")
+    assert not requests, "The episode demo must not make requests"
+    page.remove_listener("request", record)
+
+
+def check_history_restore(page):
+    # Restored radios/range can arrive after the deferred script read the defaults.
+    page.locator('[data-example="half"]').click()
+    page.locator("#threshold").press("End")
+    page.locator('#anime-cases input[value="exact"]').check()
+    assert page.locator("#anime-result").inner_text() == "Still in progress"
+    page.locator(".anime-demo .caption a").press("Enter")
+    page.locator("#watching-versus-history").wait_for()
+    page.go_back()
+    page.locator("#anime-cases").wait_for()
+    # Engines may restore or reset a form. Either way its controls and results must agree.
+    page.wait_for_function("""() => {
+      const text = id => document.getElementById(id).textContent;
+      const rule = document.getElementById('threshold').valueAsNumber;
+      const exact = document.querySelector('#anime-cases :checked').value === 'exact';
+      return text('rule') === rule + '%' && text('anime-local') === (rule <= 50 ? 'Watched' : 'In progress')
+        && text('anime-result') === (!exact ? 'Held for review' : rule <= 50 ? 'Episode identified' : 'Still in progress');
+    }""")
+
+
 def exercise(page, url, width):
     page.goto(url)
     page.locator("#lab").wait_for(state="visible")
@@ -83,10 +131,14 @@ def exercise(page, url, width):
     assert page.locator("html").get_attribute("data-theme") == "light"
     assert text("percent") == "50%" and text("decision") == "Watched"
     assert text("viewed") == "12:00" and text("position") == "18:00"
+    anime_review(page)
     page.locator("#threshold").press("ArrowRight")
     assert text("decision") == "In progress" and text("reason") == "00:15 more needed"
+    assert text("anime-local") == "In progress" and text("anime-result") == "Still in progress"
+    assert text("anime-coverage") == "50% viewed · 51% rule"
     page.locator("[data-example=skip]").click()
     assert text("viewed") == "04:00" and text("position") == "24:00"
+    assert text("anime-local") == "In progress" and text("anime-result") == "Still in progress"
     page.locator("[data-example=repeat]").click()
     assert text("viewed") == "08:00" and text("rule") == "51%"
     page.locator("#reset").click()
@@ -108,6 +160,10 @@ def exercise(page, url, width):
     page.locator("#editor [type=submit]").click()
     page.locator("#editor").wait_for(state="hidden")
     assert text("viewed") == "1:00:00" and text("percent") == "100%"
+    assert text("anime-local") == "Watched" and text("anime-result") == "Episode identified"
+    page.locator('#anime-cases input[value="split"]').check()
+    assert text("anime-result") == "Held for review" and text("anime-local") == "Watched"
+    assert "Nothing is queued or sent" in page.locator(".anime-demo").inner_text()
     page.locator("#edit").click()
     page.locator("#length").fill("01:00")
     page.keyboard.press("Escape")
@@ -177,6 +233,8 @@ def main():
                 if width == 390:
                     page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
                 exercise(page, url, width)
+                if width in (390, 1024):
+                    check_history_restore(page)
                 handoffs = links(page, path)
                 page.locator('.topics a[href="wiki/Coverage.html"]').click()
                 assert urlsplit(page.url).path.endswith("/wiki/Coverage.html")

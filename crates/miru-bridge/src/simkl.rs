@@ -1,5 +1,6 @@
 //! Wire contract: https://api.simkl.org/guides/mark-as-watched and
 //! https://api.simkl.org/api-reference/simkl/scrobble-start
+//! Native anime numbering: https://api.simkl.org/guides/anime#path-b-anime-native-integration.
 use crate::{Error, Result, State};
 use miru_core::{Action, Entry, Event, MediaKind};
 use serde_json::{Value, json};
@@ -85,7 +86,11 @@ impl Proposal {
                 u128::from(entry.position_ms) * 10_000 / u128::from(entry.duration_ms);
             let mut body = json!({(key):{"ids":ids},"progress":basis_points as f64 / 100.0});
             if let Some((season, episode)) = number {
-                body["episode"] = json!({"season":season,"number":episode});
+                body["episode"] = if entry.kind == MediaKind::Anime {
+                    json!({"number":episode})
+                } else {
+                    json!({"season":season,"number":episode})
+                };
             }
             body
         } else {
@@ -98,6 +103,9 @@ impl Proposal {
             let at = humantime::format_rfc3339_millis(utc).to_string();
             match number {
                 None => json!({"movies":[{"ids":ids, "watched_at":at}]}),
+                Some((_, episode)) if entry.kind == MediaKind::Anime => {
+                    json!({"anime":[{"ids":ids,"episodes":[{"number":episode,"watched_at":at}]}]})
+                }
                 Some((season, episode)) => json!({"shows":[{"ids":ids,"seasons":[
                     {"number":season,"episodes":[{"number":episode,"watched_at":at}]}
                 ]}]}),
@@ -144,9 +152,17 @@ impl Proposal {
                 && value["id"].as_u64().is_some()
                 && value[key]["ids"]["simkl"] == self.simkl_id
                 && value["progress"].as_f64() == self.body["progress"].as_f64()
-                && (self.kind == MediaKind::Movie
-                    || (value["episode"]["season"] == self.body["episode"]["season"]
-                        && value["episode"]["number"] == self.body["episode"]["number"]));
+                && match self.episode {
+                    None => value["episode"].is_null(),
+                    Some((1, number)) if self.kind == MediaKind::Anime => {
+                        value["episode"]["number"] == number
+                            && (value["episode"]["season"].is_null() || value["episode"]["season"] == 1)
+                    }
+                    Some((season, number)) => {
+                        value["episode"]["season"] == season
+                            && value["episode"]["number"] == number
+                    }
+                };
         }
         let added = &value["added"];
         let Some([status]) = added["statuses"].as_array().map(Vec::as_slice) else {
@@ -167,6 +183,9 @@ impl Proposal {
                     .as_array()
                     .is_some_and(Vec::is_empty)
             })
+            && value["not_found"]
+                .get("anime")
+                .is_none_or(|rows| rows.as_array().is_some_and(Vec::is_empty))
             && if self.kind == MediaKind::Movie {
                 added["movies"] == 1
                     && added["shows"] == 0
@@ -189,8 +208,12 @@ impl Proposal {
         match code {
             201 if value.get("error").is_none() && self.accepted(value) => (State::Acknowledged, 1),
             401 | 403 => (State::NeedsAuth, 1),
-            400 if error == Some("RATE_LIMIT") => (State::Deferred, 2),
-            429 if error == Some("rate_limit") => (State::Deferred, 1),
+            400 if error.is_some_and(|s| s.eq_ignore_ascii_case("rate_limit")) => {
+                (State::Deferred, retry_after.unwrap_or(2).max(1))
+            }
+            429 if error == Some("rate_limit") => {
+                (State::Deferred, retry_after.unwrap_or(1).max(1))
+            }
             429 => (
                 State::Deferred,
                 retry_after

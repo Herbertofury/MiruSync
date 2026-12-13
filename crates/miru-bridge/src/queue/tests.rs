@@ -399,7 +399,7 @@ fn rate_and_auth_states_are_account_bound() {
             .unwrap(),
         State::Deferred
     );
-    assert!(bridge.deliveries(5).unwrap()[0].retry_at_ms < now().unwrap() + 2000);
+    assert!(bridge.deliveries(5).unwrap()[0].retry_at_ms >= before + 45_000_000);
     bridge.cancel(1, id).unwrap();
     assert_eq!(bridge.stage(1, &p).unwrap(), State::Cancelled);
     assert!(matches!(bridge.cancel(4, id), Err(Error::NotPending)));
@@ -438,11 +438,10 @@ fn undo_rename_and_unresolved_numbers_block_outbound_history() {
     }
     let anime = watched(&library, "Fixture - 07");
     let p = bridge.preview(anime, 202).unwrap();
-    assert_eq!(p.body()["shows"][0]["seasons"][0]["number"], 1);
-    assert_eq!(
-        p.body()["shows"][0]["seasons"][0]["episodes"][0]["number"],
-        7
-    );
+    assert_eq!(p.body()["anime"][0]["ids"]["simkl"], 202);
+    assert_eq!(p.body()["anime"][0]["episodes"][0]["number"], 7);
+    assert!(p.body().get("shows").is_none());
+    assert!(p.body()["anime"][0].get("seasons").is_none());
 }
 
 #[test]

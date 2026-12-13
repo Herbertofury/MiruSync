@@ -105,7 +105,11 @@
 <li><strong><a href="https://github.com/MALSync/MALSync">MAL-Sync</a>:</strong> use the same browser version and equivalent clean profiles. Include browser workers and content processes. Compare each extension against a separate browser-only control.</li>
 </ul>
 <p>These are publisher descriptions and evaluation criteria, not measured equivalence. See <a href="sources/Comparisons.html">the comparison baseline</a>.</p>
+<h2 id="compare-anime-tracking">Compare anime tracking</h2>
+<p>The three percentages answer different questions. MiruSync defaults to <strong>50%</strong> of <a href="Coverage.html#a-24-minute-episode">distinct local viewing time</a>. <a href="https://simkl.com/apps/windows/">SIMKL TV Tracker</a> advertises <strong>70%</strong> and automatic online reporting for TV and anime, without an offline queue. The separate <a href="https://api.simkl.org/guides/scrobble">SIMKL scrobble API</a> defaults to <strong>80%</strong> on stop. It isn't the Windows app's specification.</p>
+<p>A locally queued completion isn't an automatic upload on reconnect. The <a href="SIMKL.html#opt-in-to-an-anime-queue">review-source anime command</a> follows one approved match in the foreground, not a whole series. Compare the same episode on the same player. Measure correct identification, local completion and confirmed account history separately. A faster popup or a successful offline replay doesn't establish faster sync.</p>
 <h2 id="repeatable-trial">Repeatable trial</h2>
+<p>For the official Windows tracker, use the <a href="sources/Windows-Pair.html">paired test instructions</a>. If the two apps can’t run equivalent workloads, report separate results instead of ranking them.</p>
 <ol type="1">
 <li>Record build identifiers and hashes, Windows image, CPU, RAM, GPU, power mode, player version, media hash and enabled integrations. Keep media and personal data private.</li>
 <li>Capture cold launch, five minutes idle, five minutes active, pause, a forward seek, replay, genuine threshold crossing and the next episode. Repeat after an offline interval, restart and reconnect. Measure window shutdown and the residual background tree separately.</li>
@@ -129,7 +133,7 @@ Unmeasured, unsupported or failed cases:</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-measured-linux-example">A measured Linux example</a><a href="#targets">Targets</a><a href="#fair-comparisons">Fair comparisons</a><a href="#repeatable-trial">Repeatable trial</a><a href="#evidence-template">Evidence template</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-measured-linux-example">A measured Linux example</a><a href="#targets">Targets</a><a href="#fair-comparisons">Fair comparisons</a><a href="#compare-anime-tracking">Compare anime tracking</a><a href="#repeatable-trial">Repeatable trial</a><a href="#evidence-template">Evidence template</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

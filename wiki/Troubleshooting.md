@@ -32,6 +32,12 @@ Check `--db`, `MIRUSYNC_DB` and [the default path](Privacy.md#find-the-database)
 3. If the player is listed but the title is wrong, test a uniquely named file. Record the expected year, season and episode using a synthetic example. Do not merge look-alike titles.
 4. If the episode changes without the window changing, check a second episode separately. Keep ambiguous matches local.
 
+## Wrong anime episode
+
+- **Season 2 became episode 1 or 13:** stop tracking and compare the release year and episode title on the [exact SIMKL entry](SIMKL.md#review-an-anime-episode). Don't relabel TV numbering as anime to force a match.
+- **A range or special won't link:** keep it local. One observation doesn’t prove two watches. An OVA may have its own entry or be listed as a special.
+- **Right number, wrong show:** use **Forget link** in MiruBrowse. This clears a website shortcut only. Check any separate [queued event](SIMKL.md#what-counts-as-success) before attempting a correction.
+
 ## Position changed but watched did not
 
 A jump to the end doesn't count the skipped interval. Replay a continuous stretch without seeking. Check the configured percentage, whether timing is available, and whether the current section was already counted. [See the 24-minute example](Coverage.md#a-24-minute-episode).
@@ -50,7 +56,9 @@ The extension keeps the recording in the selected tab until you save it. A file 
 
 ## Local only
 
-The local walkthrough doesn't transmit anything. Check [the SIMKL boundary](SIMKL.md) before expecting an account change. For an ambiguous remote result, verify the account and episode on the provider before retrying. Do not reconnect a different account or delete history to clear a queue.
+- **No anime commands:** check `miru-bridge --help`. The v0.1.0 manual bridge doesn't include the [review-source opt-in](SIMKL.md#opt-in-to-an-anime-queue). Signing into the site won't add commands.
+- **Watched but not sent:** check the library path and the API account. A local watch, a pending delivery and a provider acknowledgement are different states.
+- **Timeout or unknown result:** [look up the exact episode](SIMKL.md#check-the-exact-episode). Don’t switch accounts, delete the queue or retry to see whether the first attempt worked.
 
 ## Report a problem
 
