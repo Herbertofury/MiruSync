@@ -5,29 +5,96 @@ use super::*;
 use crate::browse::{Action, Target};
 use crate::{Command, Desktop, Edit, Model, bindings};
 use gpui::{AppContext, AsyncApp, WindowBounds, WindowHandle, WindowOptions, px, size};
-use std::{cell::Cell, path::Path, rc::Rc, time::Duration};
+use std::{
+    borrow::Cow,
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
+use wry::{
+    PageLoadEvent,
+    http::{Method, Request, Response},
+};
 
+// Wry 0.58.2 maps this virtual URL to a WebResourceRequested filter on
+// Windows. No server, socket, website, or production navigation exception.
+const SOURCE: &str = "mirutest://localhost/index.html";
+const WINDOWS_URL: &str = "http://mirutest.localhost/index.html";
 const MARK: &str = "MiruSync inline fixture";
 const HTML: &str = r#"<!doctype html><meta http-equiv="Content-Security-Policy"
     content="default-src 'none'"><title>MiruSync inline fixture</title><p>Offline test</p>"#;
 const CLOSED: &str = "Native smoke window closed early";
 
+#[derive(Default, Debug)]
+struct Evidence {
+    served: AtomicBool,
+    started: AtomicBool,
+    finished: AtomicBool,
+    title: AtomicBool,
+}
+
+impl Evidence {
+    fn complete(&self) -> bool {
+        [&self.served, &self.started, &self.finished, &self.title]
+            .into_iter()
+            .all(|v| v.load(Ordering::Relaxed))
+    }
+
+    fn respond(&self, request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
+        if request.method() != Method::GET || request.uri() != SOURCE {
+            return Response::builder()
+                .status(404)
+                .body(Cow::Borrowed(&[][..]))
+                .unwrap();
+        }
+        self.served.store(true, Ordering::Relaxed);
+        println!("MIRUBROWSE_PROBE fixture_response=200");
+        Response::builder()
+            .header("Content-Type", "text/html; charset=utf-8")
+            .header("Cache-Control", "no-store")
+            .body(Cow::Borrowed(HTML.as_bytes()))
+            .unwrap()
+    }
+}
+
 fn fixture(
     window: &Window,
     path: &Path,
     alerts: Sender<&'static str>,
-    loaded: Rc<Cell<bool>>,
+    proof: Arc<Evidence>,
 ) -> Result<Box<dyn Child>, &'static str> {
     let mut profile = WebContext::new(Some(path.to_owned()));
-    // NavigateToString uses about:blank; the public allowlist is *not* widened.
-    let page = child_builder(window, &mut profile, alerts, |url| url == "about:blank")
-        .with_javascript_disabled()
-        .with_document_title_changed_handler(move |title| {
-            if title == MARK {
-                loaded.set(true);
-            }
-        })
-        .with_html(HTML);
+    // Exercise the same Navigate(URL) path as the app. NavigateToString
+    // leaves an about:blank document, not a stable request identity.
+    let handler = proof.clone();
+    let events = proof.clone();
+    let page = child_builder(window, &mut profile, alerts, |url| {
+        let allowed = url == WINDOWS_URL;
+        println!("MIRUBROWSE_PROBE navigation_match={allowed}");
+        allowed
+    })
+    .with_javascript_disabled()
+    .with_custom_protocol("mirutest".into(), move |_, request| {
+        handler.respond(request)
+    })
+    .with_on_page_load_handler(move |event, url| {
+        let (phase, flag) = match event {
+            PageLoadEvent::Started => ("start", &events.started),
+            PageLoadEvent::Finished => ("finish", &events.finished),
+        };
+        let matched = url == WINDOWS_URL;
+        println!("MIRUBROWSE_PROBE load={phase} route_match={matched}");
+        flag.store(matched, Ordering::Relaxed);
+    })
+    .with_document_title_changed_handler(move |title| {
+        let matched = title == MARK;
+        println!("MIRUBROWSE_PROBE title_match={matched}");
+        proof.title.store(matched, Ordering::Relaxed);
+    })
+    .with_url(SOURCE);
     let view = mount(window, page)?;
     let site = Site {
         view,
@@ -45,6 +112,7 @@ fn fixture(
     {
         return Err("Child is empty or obscures the native toolbar");
     }
+    println!("MIRUBROWSE_PROBE bounds_ok=true");
     Ok(Box::new(site))
 }
 
@@ -53,13 +121,18 @@ async fn exercise(
     profile: &Path,
     cx: &mut AsyncApp,
 ) -> Result<(), &'static str> {
+    let before = window
+        .update(cx, |ui, _, _| ui.model.shared_library().list())
+        .map_err(|_| CLOSED)?
+        .map_err(|_| "Cannot read the baseline library")?;
     for pass in 1..=2 {
-        let loaded = Rc::new(Cell::new(false));
+        let proof = Arc::new(Evidence::default());
+        println!("MIRUBROWSE_PROBE pass={pass}");
         window
             .update(cx, |ui, w, cx| {
                 ui.act(Command::OpenBrowse(ui.model.selected), w, cx);
                 ui.browse_with(Action::Open(Target::Home), w, cx, |window, _, alerts| {
-                    fixture(window, profile, alerts, loaded.clone())
+                    fixture(window, profile, alerts, proof.clone())
                 });
                 let pane = ui.browse.pane.as_ref().ok_or("No browser panel")?;
                 if pane.page.is_none() {
@@ -70,16 +143,22 @@ async fn exercise(
             })
             .map_err(|_| CLOSED)??;
         // Keep the STA message pump running while WebView2 delivers callbacks.
-        for _ in 0..300 {
-            if loaded.get() {
-                break;
-            }
+        let start = Instant::now();
+        let mut ticks = 0;
+        while !proof.complete() && start.elapsed() < Duration::from_secs(15) {
             cx.background_executor()
                 .timer(Duration::from_millis(50))
                 .await;
+            ticks += 1;
         }
-        if !loaded.get() {
-            return Err("WebView2 did not load the local document within 15 seconds");
+        println!(
+            "MIRUBROWSE_PROBE ticks={ticks} elapsed_ms={} {proof:?}",
+            start.elapsed().as_millis()
+        );
+        if !proof.complete() {
+            return Err(
+                "WebView2 local response, load and exact title were not all observed within 15 seconds",
+            );
         }
         window
             .update(cx, |ui, w, cx| {
@@ -94,6 +173,12 @@ async fn exercise(
                 ui.act(Command::Browse(Action::Close), w, cx);
                 if ui.browse.pane.is_some()
                     || !ui.browse.links.is_empty()
+                    || ui
+                        .model
+                        .shared_library()
+                        .list()
+                        .map_err(|_| "Cannot read restored library")?
+                        != before
                     || !ui
                         .model
                         .events_since(0)
@@ -122,6 +207,7 @@ fn local_child_smoke() {
     );
     let version = wry::webview_version().expect("WebView2 Runtime is required");
     assert!(!version.trim().is_empty());
+    println!("MIRUBROWSE_PROBE runtime={version}");
     let profile = tempfile::tempdir().unwrap();
     let root = profile.path().join("fixture");
     let path = Path::new(":memory:");
@@ -151,4 +237,35 @@ fn local_child_smoke() {
         .expect("Windows event loop exited without a result")
         .expect("Local WebView2 smoke failed");
     println!("MIRUBROWSE_LOCAL_SMOKE_PASS WebView2 {version}");
+}
+
+#[test]
+fn local_response_is_exact_and_title_or_load_alone_cannot_pass() {
+    let evidence = Evidence::default();
+    for (method, url) in [
+        ("GET", "mirutest://localhost/index.html?x=1"),
+        ("POST", SOURCE),
+        ("GET", "mirutest://localhost/favicon.ico"),
+    ] {
+        let request = Request::builder()
+            .method(method)
+            .uri(url)
+            .body(vec![])
+            .unwrap();
+        assert_eq!(evidence.respond(request).status(), 404);
+        assert!(!evidence.served.load(Ordering::Relaxed));
+    }
+    evidence.title.store(true, Ordering::Relaxed);
+    assert!(!evidence.complete());
+    let response = evidence.respond(Request::get(SOURCE).body(vec![]).unwrap());
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.body().as_ref(), HTML.as_bytes());
+    assert!(!evidence.complete());
+    evidence.started.store(true, Ordering::Relaxed);
+    evidence.finished.store(true, Ordering::Relaxed);
+    assert!(evidence.complete());
+    evidence.title.store(false, Ordering::Relaxed);
+    assert!(!evidence.complete());
+    assert!(!allowed_navigation(WINDOWS_URL));
+    assert!(!allowed_navigation(SOURCE));
 }
