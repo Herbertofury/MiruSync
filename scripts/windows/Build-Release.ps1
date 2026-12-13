@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string] $Version)
+param([Parameter(Mandatory)][string] $Version, [switch] $VerifyUpgradeFrom011)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -51,7 +51,18 @@ if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compiler failed.' }
 $installer = Join-Path $packages.FullName "$prefix-Setup.exe"
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Expected Setup executable was not built.' }
 
-& "$PSScriptRoot/Test-Installer.ps1" -Setup $installer -SourceDir $stage.FullName -Receipt (Join-Path $packages.FullName 'windows-install-evidence.json')
+$smoke = @{
+    Setup = $installer
+    SourceDir = $stage.FullName
+    Receipt = (Join-Path $packages.FullName 'windows-install-evidence.json')
+    CandidateVersion = $Version
+}
+if ($VerifyUpgradeFrom011) {
+    $baseline = Join-Path $innoRoot 'MiruSync-0.1.1-Windows-x64-Setup.exe'
+    Invoke-WebRequest -Uri 'https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Setup.exe' -OutFile $baseline
+    $smoke.BaselineSetup = $baseline
+}
+& "$PSScriptRoot/Test-Installer.ps1" @smoke
 $hashes = foreach ($path in @($installer, $portable)) {
     '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant(),(Split-Path -Leaf $path)
 }

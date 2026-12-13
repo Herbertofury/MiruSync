@@ -1,7 +1,7 @@
 name: Windows development preview
 on:
   push:
-    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview', 'review/mirusync-v0.1.0', 'review/mirusync-anime-sync']
+    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview', 'review/mirusync-v0.1.0', 'review/mirusync-anime-sync', 'review/mirusync-stable-ci']
   pull_request:
   workflow_dispatch:
 
@@ -31,6 +31,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo build --locked --release -p miru-desktop -p miru-tool -p miru-bridge
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check package verifier regressions
+        shell: bash
+        run: python -m unittest discover -s scripts/tests -v
       - name: Check disposable local workflow
         shell: bash
         run: bash scripts/smoke-offline.sh target/release/miru-tool.exe
@@ -68,6 +71,18 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-anime-sync'
         with:
           name: MiruSync-Windows-Release-0.1.1-${{ github.sha }}
+          path: dist-release/assets/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build candidate and verify native upgrade from v0.1.1
+        if: github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-stable-ci'
+        shell: pwsh
+        run: scripts/windows/Build-Release.ps1 -Version '0.1.2' -VerifyUpgradeFrom011
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-stable-ci'
+        with:
+          name: MiruSync-Windows-Candidate-0.1.2-${{ github.sha }}
           path: dist-release/assets/*
           if-no-files-found: error
           retention-days: 30

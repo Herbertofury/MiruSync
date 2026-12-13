@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory)][string] $Setup,
     [Parameter(Mandatory)][string] $SourceDir,
-    [Parameter(Mandatory)][string] $Receipt
+    [Parameter(Mandatory)][string] $Receipt,
+    [string] $BaselineSetup,
+    [string] $CandidateVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,8 +33,41 @@ function Invoke-CheckedProcess {
     } finally { $process.Dispose() }
 }
 
+$tool = Join-Path $install 'miru-tool.exe'
+$app = Join-Path $install 'mirusync.exe'
+$programs = [System.Environment]::GetFolderPath('Programs')
+$shortcutPath = Join-Path $programs 'MiruSync.lnk'
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{1FC9E468-C99C-4C11-BD53-E4B1573FD282}_is1'
+$baselineHash = $null
+
+function Get-CheckedInstalledVersion {
+    if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Missing per-user Installed Apps entry.' }
+    return (Get-ItemProperty -LiteralPath $uninstallKey -Name 'DisplayVersion').DisplayVersion
+}
+
 $installerLog = Join-Path $caseRoot.FullName 'install.log'
-Invoke-CheckedProcess $Setup ('/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /LOG="{1}"' -f $install, $installerLog) 'Installer'
+if ($BaselineSetup) {
+    if ($CandidateVersion -cnotmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or
+        [version]$CandidateVersion -le [version]'0.1.1') { throw 'Upgrade smoke needs a candidate version newer than 0.1.1.' }
+    $baselineHash = (Get-FileHash -LiteralPath $BaselineSetup).Hash.ToLowerInvariant()
+    if ($baselineHash -cne '99ae11a565fafe7dde866b0cae7463611e0673b67b66a0aa1f00b34dd36f5edd') {
+        throw 'Upgrade smoke requires the exact public MiruSync 0.1.1 setup file.'
+    }
+    if ((Test-Path -LiteralPath $uninstallKey) -or (Test-Path -LiteralPath $shortcutPath)) {
+        throw 'Upgrade smoke requires a clean disposable runner.'
+    }
+    Invoke-CheckedProcess $BaselineSetup ('/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /LOG="{1}"' -f $install, (Join-Path $caseRoot.FullName 'baseline.log')) 'Baseline installer'
+    if ((Get-CheckedInstalledVersion) -ne '0.1.1') { throw 'Wrong baseline Installed Apps version.' }
+    & $tool add $database $sample
+    if ($LASTEXITCODE -ne 0) { throw 'Baseline CLI could not create the synthetic library.' }
+    $oldDatabase = (Get-FileHash -LiteralPath $database).Hash
+    # No /DIR for the candidate: the same per-user installer must rediscover its previous location.
+    Invoke-CheckedProcess $Setup ('/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="{0}"' -f $installerLog) 'Upgrade installer'
+    if ((Get-CheckedInstalledVersion) -ne $CandidateVersion) { throw 'Upgrade registered the wrong version.' }
+    if ((Get-FileHash -LiteralPath $database).Hash -ne $oldDatabase) { throw 'Upgrade installer changed the existing synthetic library bytes.' }
+} else {
+    Invoke-CheckedProcess $Setup ('/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /LOG="{1}"' -f $install, $installerLog) 'Installer'
+}
 $packaged = Get-ChildItem -LiteralPath $SourceDir -File
 if (@($packaged).Count -ne 9) { throw 'Unexpected source package member count.' }
 foreach ($asset in $packaged) {
@@ -43,9 +78,6 @@ foreach ($asset in $packaged) {
     }
 }
 
-$programs = [System.Environment]::GetFolderPath('Programs')
-$shortcutPath = Join-Path $programs 'MiruSync.lnk'
-$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{1FC9E468-C99C-4C11-BD53-E4B1573FD282}_is1'
 if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf) -or -not (Test-Path -LiteralPath $uninstallKey)) {
     throw 'The per-user Start menu shortcut and Installed Apps entry are required.'
 }
@@ -53,10 +85,10 @@ $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
 if ($shortcut.TargetPath -ne (Join-Path $install 'mirusync.exe')) { throw 'Start menu shortcut targets the wrong executable.' }
 
 # Exercise the installed files in a synthetic library, never a visitor's default library.
-$tool = Join-Path $install 'miru-tool.exe'
-$app = Join-Path $install 'mirusync.exe'
-& $tool add $database $sample
-if ($LASTEXITCODE -ne 0) { throw 'Installed CLI could not create the synthetic library.' }
+if (-not $BaselineSetup) {
+    & $tool add $database $sample
+    if ($LASTEXITCODE -ne 0) { throw 'Installed CLI could not create the synthetic library.' }
+}
 
 function Test-DesktopWindow {
     param([string] $Phase)
@@ -114,5 +146,8 @@ if ((Get-FileHash -LiteralPath $database).Hash -ne $libraryBefore.Hash -or (Get-
     per_user_shortcut_and_uninstall_entry = $true
     uninstalled_files_and_retained_synthetic_library = $true
     embedded_website_playback_account_tested = $false
+    upgraded_from = $(if ($BaselineSetup) { '0.1.1' } else { $null })
+    baseline_setup_sha256 = $baselineHash
+    upgrade_reused_location_and_retained_synthetic_library = [bool]$BaselineSetup
 } | ConvertTo-Json | Set-Content -LiteralPath $Receipt -Encoding utf8
 Write-Output 'PASS: Windows install in a path with spaces, two native launches, and uninstall preserving synthetic library.'

@@ -78,13 +78,17 @@ def verify_portable(portable, commit, fixture):
     require(json.loads(files["watchlist-review.json"]) == json.loads(fixture.read_bytes()),
             "offline preview fixture does not match source")
     for name in sorted(EXECUTABLES):
-        binary = files[name]
-        require(len(binary) >= 64 and binary[:2] == b"MZ", f"{name}: missing MZ header")
-        offset = struct.unpack_from("<I", binary, 60)[0]
-        require(offset + 26 <= len(binary) and binary[offset:offset + 4] == b"PE\0\0"
-                and struct.unpack_from("<H", binary, offset + 4)[0] == 0x8664
-                and struct.unpack_from("<H", binary, offset + 24)[0] == 0x20B, f"{name}: expected PE32+ x64")
+        require_pe_x64(files[name], name)
     return files
+
+
+def require_pe_x64(binary, name):
+    require(len(binary) >= 64 and binary[:2] == b"MZ", f"{name}: missing MZ header")
+    offset = struct.unpack_from("<I", binary, 60)[0]
+    require(64 <= offset and offset + 26 <= len(binary)
+            and binary[offset:offset + 4] == b"PE\0\0"
+            and struct.unpack_from("<H", binary, offset + 4)[0] == 0x8664
+            and struct.unpack_from("<H", binary, offset + 24)[0] == 0x20B, f"{name}: expected PE32+ x64")
 
 
 def main():
