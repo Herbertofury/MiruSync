@@ -10,7 +10,7 @@
 
 | Source | Current boundary |
 | --- | --- |
-| Windows system media sessions (GSMTC) | Experimental. Select one exact session source with [the Windows walkthrough](Getting-Started.md#check-playback-on-windows). |
+| Windows system media sessions (GSMTC) | Experimental. Select the exact app with [Media players](Windows-Preview.md#try-a-player) or use the [command line](Getting-Started.md#check-playback-on-windows). |
 | VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants | No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. |
 | mpv on Linux | [One selected file](Getting-Started.md#try-one-local-file-on-linux). Headless playback on mpv 0.40.0 reached the default threshold in five synthetic tests. No background discovery or Windows mpv certification. |
 | Windows Media Player and Windows Media Player Legacy | Separate targets. Neither app's session proves support for the other. |
@@ -52,4 +52,4 @@ Opera GX, other Chromium browsers and Firefox require separate extension and per
 
 Record the operating system, exact player/site and browser versions, adapter version, build, synthetic or consented test title and date. Test start, pause, seek, next episode, restart and exit. For a provider, add a redacted readback of the **same** account and media ID.
 
-[See release gates](Readiness.md#release-gates) · [Troubleshoot playback](Troubleshooting.md)
+[Windows checks](Readiness.md#windows-checks) · [See release gates](Readiness.md#release-gates) · [Troubleshoot playback](Troubleshooting.md)

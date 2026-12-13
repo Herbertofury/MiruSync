@@ -21,8 +21,12 @@ evidence that the user watched anything.
   **selected** sessions, including concurrent sessions from the same app.
   No per-process scans and no player transport commands. While playing, check
   the actual timeline at least every five seconds when the service is responsive.
-  A frozen timeline is not extrapolated. Missing/slow metadata, an app that never
-  publishes position, and rapid coalesced changes can leave coverage incomplete.
+  If a selected player starts with a blank title, the same five-second check
+  retries metadata while it is playing, even without a new notification.
+  Pausing, stopping or receiving an excluded title cancels that retry. No
+  history or coverage is inferred for time before identification. A frozen
+  timeline is not extrapolated. Missing positions, slow metadata and rapid
+  coalesced changes can leave coverage incomplete.
 * Source IDs with paths or query strings are excluded. No artwork, URL or
   artist collection. Title screening for trailers/ads is heuristic, not a
   cross-site ad detector or provider match. The engine resolves identity and

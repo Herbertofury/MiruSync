@@ -1,8 +1,8 @@
 //! Windows 10 1809+ System Media Transport Controls, read-only. All WinRT
 //! objects live on a dedicated MTA thread. Event handlers only mark their
 //! own session dirty and wake that thread; they never fetch metadata or block.
-use super::gsmtc_gate::{MEDIA, PLAYBACK, TIMELINE, stale};
-use super::session::{Session, now_ms, timeline, title};
+use super::gsmtc_gate::{MEDIA, PLAYBACK, SlotTitle, TIMELINE, stale};
+use super::session::{Session, now_ms, timeline};
 use super::{Error, Policy, valid_id};
 use miru_core::{Observation, Playback};
 use std::sync::{
@@ -249,7 +249,10 @@ impl Registry {
                     break;
                 }
                 let flags = slot.flags.swap(0, Ordering::AcqRel);
-                if flags != 0 || (due && (slot.session.playing() || slot.retry)) {
+                if slot
+                    .name
+                    .should_sample(flags, due, &slot.session, slot.retry)
+                {
                     match slot.sample(flags & MEDIA != 0 || slot.retry) {
                         Ok(item) => {
                             slot.retry = false;
@@ -271,7 +274,7 @@ impl Registry {
                         }
                     }
                 }
-                active |= slot.session.playing() || slot.retry;
+                active |= slot.name.active(&slot.session, slot.retry);
             }
             if stop.load(Ordering::Acquire) {
                 break;
@@ -293,7 +296,7 @@ impl Registry {
 struct Slot {
     player: Player,
     source: String,
-    name: Option<String>,
+    name: SlotTitle,
     session: Session,
     flags: Arc<AtomicU8>,
     retry: bool,
@@ -344,7 +347,7 @@ impl Slot {
         let mut slot = Self {
             player,
             source: format!("gsmtc:{id}"),
-            name: None,
+            name: SlotTitle::default(),
             session: Session::default(),
             flags: Arc::new(AtomicU8::new(MEDIA)),
             retry: false,
@@ -372,7 +375,7 @@ impl Slot {
 
     fn sample(&mut self, refresh: bool) -> Result<Option<Observation>, Error> {
         if refresh {
-            self.name = None;
+            self.name = SlotTitle::Idle;
         }
         let info = self.player.GetPlaybackInfo()?;
         let mut state = match info.PlaybackStatus()? {
@@ -381,7 +384,7 @@ impl Slot {
             Status::Changing => Playback::Buffering,
             Status::Stopped => Playback::Stopped,
             _ => {
-                self.name = None;
+                self.name = SlotTitle::Idle;
                 return Ok(None);
             }
         };
@@ -389,13 +392,10 @@ impl Slot {
             info.PlaybackType().and_then(|p| p.Value()),
             Ok(MediaType::Music | MediaType::Image)
         ) {
-            self.name = None;
+            self.name = SlotTitle::Idle;
             return Ok(None);
         }
-        if self.name.is_none() {
-            if state != Playback::Playing {
-                return Ok(None);
-            }
+        let Some(name) = self.name.resolve(state, || {
             let props = receive(self.player.TryGetMediaPropertiesAsync()?)?;
             if matches!(
                 props.PlaybackType().and_then(|p| p.Value()),
@@ -403,9 +403,9 @@ impl Slot {
             ) {
                 return Ok(None);
             }
-            self.name = title(&props.Title()?.to_string_lossy());
-        }
-        let Some(name) = self.name.clone() else {
+            Ok(Some(props.Title()?.to_string_lossy()))
+        })?
+        else {
             return Ok(None);
         };
         let (position_ms, duration_ms) = match self.player.GetTimelineProperties() {
@@ -418,7 +418,7 @@ impl Slot {
             Err(_) => (0, 0),
         };
         if state == Playback::Stopped {
-            self.name = None;
+            self.name = SlotTitle::Idle;
             if duration_ms != 0 && position_ms == duration_ms {
                 // Credit only an actual endpoint, under core's continuity
                 // checks. A reset-to-zero stop never implies completion.

@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Try a local library · MiruSync</title>
-  <meta name="description" content="Start without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.">
+  <meta name="description" content="Have a ZIP with mirusync.exe ? Open the Windows preview instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.">
   <link rel="icon" href="../miru.svg" type="image/svg+xml">
   <script src="../theme.js"></script>
   <link rel="stylesheet" href="guide.css">
@@ -30,13 +30,13 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html" aria-current="page">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Getting started</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html" aria-current="page">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Windows-Preview.html">Windows preview</a><a href="Getting-Started.html" aria-current="page">Build from source</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Build from source</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Windows-Preview.html">Windows preview</a><a href="Getting-Started.html" aria-current="page">Build from source</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
-      <div class="label series">Explore <span>/</span> Getting started</div>
+      <div class="label series">Explore <span>/</span> Build from source</div>
       <article><h1 id="try-a-local-library">Try a local library</h1>
-<p>Start without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.</p>
+<p>Have a ZIP with <code>mirusync.exe</code>? <a href="Windows-Preview.html">Open the Windows preview</a> instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.</p>
 <h2 id="before-you-start">Before you start</h2>
 <p>Use the complete development checkout, not just the Wiki or a copy of the project hub. Open a terminal in the folder containing <code>Cargo.toml</code>, <code>Cargo.lock</code> and <code>rust-toolchain.toml</code>. This is a source build. You'll need <a href="https://rustup.rs/">Rust with rustup</a>, a native build toolchain and network access for dependencies on the first build. On Windows use the MSVC C++ build tools and Windows SDK. The graphical app also needs a working desktop session.</p>
 <h2 id="windows-quick-start">Windows quick start</h2>
@@ -71,7 +71,7 @@ cargo run --locked -p miru-tool -- list &quot;$db&quot;</code></pre>
 <li>For a title with previous progress, <strong>Start a rewatch</strong> offers <strong>Cancel</strong> or <strong>Start over</strong>. Starting over resets this pass to zero; earlier history stays in the library. To undo a mistaken completion without starting a new pass, choose <strong>Mark unwatched</strong> instead.</li>
 </ul>
 <h2 id="check-playback-on-windows">Check playback on Windows</h2>
-<p>This is an <strong>experimental</strong> player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test.</p>
+<p>For the desktop controls, see <a href="Windows-Preview.html#try-a-player">Media players</a>. Use one tracker at a time. This is an <strong>experimental</strong> command-line player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test.</p>
 <pre class="powershell"><code>cargo run --locked -p miru-tool -- players
 $player = Read-Host &quot;Exact player ID&quot;
 cargo run --locked -p miru-tool -- watch &quot;$db&quot; &quot;$player&quot;</code></pre>
@@ -92,7 +92,7 @@ bash scripts/smoke-offline.sh</code></pre>
 <p><a href="Coverage.html">Next: How viewing credit works</a> · <a href="Privacy.html">Where the database lives</a></p>
 </article>
       <nav class="pager" aria-label="Related guides">
-        <a href="index.html"><span class="label">← Previous</span>Field guide</a>
+        <a href="Windows-Preview.html"><span class="label">← Previous</span>Windows preview</a>
         <a href="Coverage.html"><span class="label">Next →</span>Viewing credit</a>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>

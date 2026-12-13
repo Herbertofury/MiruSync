@@ -2,6 +2,13 @@
 
 Keep your original database intact. Start with one invented title in a disposable copy, and stop at the first step that fails.
 
+## Portable ZIP
+
+- **No desktop app:** If you see another ZIP, use **Extract All** on it. If you see `Cargo.toml`, you have the source archive. Look for `mirusync.exe` rather than opening a command-line helper.
+- **A file is missing, unfamiliar or changed:** Don’t mix previews, run a partial copy or disable security tools. Check the source revision in `BUILD.md` against the original download details. Extract a trusted copy to a new folder and [check the files again](Windows-Preview.md#check-package).
+- **No Watch history or sample file:** An older preview can have the same ZIP name. Check the source revision before assuming a player broke.
+- **An empty library after restarting:** Double-clicking uses the environment or default path. If you started with `--db .\preview.sqlite`, reopen from the same folder with [the same command](Windows-Preview.md#first-run).
+
 ## Cannot start
 
 - **Cargo cannot find a manifest:** use the workspace folder containing `Cargo.toml`, not the `site` or `wiki` directory. The static hub isn't the application.
@@ -14,7 +21,7 @@ Check `--db`, `MIRUSYNC_DB` and [the default path](Privacy.md#find-the-database)
 
 ## Missing or wrong episode
 
-1. Confirm the clip is playing, not paused on a preview. Run [player discovery](Getting-Started.md#check-playback-on-windows).
+1. Confirm the clip is playing, not paused on a preview. Use [Media players](Windows-Preview.md#try-a-player) or [command-line discovery](Getting-Started.md#check-playback-on-windows).
 2. If no player is listed, don't guess a process name. A player may not publish a usable system session. Check [the player matrix](Support-Matrix.md#players).
 3. If the player is listed but the title is wrong, test a uniquely named file. Record the expected year, season and episode using a synthetic example. Do not merge look-alike titles.
 4. If the episode changes without the window changing, check a second episode separately. Keep ambiguous matches local.

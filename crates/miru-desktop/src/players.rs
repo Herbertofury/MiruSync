@@ -69,6 +69,7 @@ impl Desktop {
                 .unwrap_or(true)
         });
         cx.on_app_quit(|ui, _| {
+            ui.browse.pane = None;
             ui.players.stop();
             let done = ui.players.monitor.as_ref().map(Monitor::completion);
             async move {
@@ -81,6 +82,7 @@ impl Desktop {
     }
 
     fn request_close(&mut self, cx: &mut Context<Self>) -> bool {
+        self.browse.pane = None;
         if !self.players.active() {
             return true;
         }

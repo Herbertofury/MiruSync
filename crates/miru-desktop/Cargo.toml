@@ -25,3 +25,12 @@ gpui_platform = { version = "=0.3.0", features = ["test-support"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 gpui_renderer_wgpu = { version = "=0.3.0", features = ["test-support"] }
+
+# webview2-com-sys links the WebView2 loader statically on MSVC. Do not
+# introduce a mandatory startup DLL on other toolchains; compile the adapter
+# for their tests only, keeping the portable external-browser fallback.
+[target.'cfg(all(windows, target_env = "msvc"))'.dependencies]
+wry = { version = "=0.58.2", default-features = false, features = ["os-webview"] }
+
+[target.'cfg(all(windows, not(target_env = "msvc")))'.dev-dependencies]
+wry = { version = "=0.58.2", default-features = false, features = ["os-webview"] }

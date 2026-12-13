@@ -1,5 +1,6 @@
-//! One native GPUI scene. No remote assets or browser; every control has a local action.
+//! Native GPUI library; the optional website child exists only inside MiruBrowse.
 mod activity;
+mod browse;
 mod players;
 use super::*;
 use crate::model::{kind_name, numbers, remaining_ms};
@@ -23,6 +24,7 @@ const OPEN: &str = "M9 5l7 7-7 7";
 const CLOCK: &str = "M12 2a10 10 0 1 0 .01 0 M12 6v6l4 2";
 const PLAYERS: &str = "M3 4h18v14H3zM8 21h8M10 8v6l5-3z";
 const PLAY: &str = "M7 4v16l13-8Z";
+const GLOBE: &str = "M12 2a10 10 0 1 0 .001 0M2 12h20M12 2q-9 10 0 20M12 2q9 10 0 20";
 const GRID: &str = "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z";
 const FILM: &str = "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4";
 const TV: &str = "M3 5h18v13H3zM8 21h8";
@@ -277,6 +279,21 @@ impl Desktop {
                                 if self.players.active() { MINT } else { BLUE },
                             ))
                             .when(wide, |d| d.child(strong("Media players", 13., TEXT))),
+                    )
+                    .child(
+                        control(
+                            "browse",
+                            "MiruBrowse · SIMKL website",
+                            Command::OpenBrowse(model.selected),
+                            cx,
+                        )
+                        .flex_none()
+                        .w_full()
+                        .h(px(if short { 29. } else { 38. }))
+                        .px(px(10.))
+                        .gap(px(10.))
+                        .child(icon(GLOBE, 17., BLUE))
+                        .when(wide, |d| d.child(strong("MiruBrowse", 13., TEXT))),
                     ),
             )
             .child(
@@ -537,6 +554,8 @@ impl Desktop {
             .bg(gradient(bg, PANEL))
             .child(
                 row()
+                    .gap(px(5.))
+                    .flex_wrap()
                     .child(
                         control(
                             "kind-picker",
@@ -552,6 +571,18 @@ impl Desktop {
                         .child(icon(EDIT, 12., MUTED)),
                     )
                     .child(space())
+                    .child(
+                        control(
+                            "browse-card",
+                            "Open this card in SIMKL",
+                            Command::OpenBrowse(Some(e.id)),
+                            cx,
+                        )
+                        .debug_selector(|| "browse-card".into())
+                        .h(px(31.))
+                        .px(px(7.))
+                        .child(strong("SIMKL", 12., BLUE)),
+                    )
                     .child(
                         control(
                             "favorite",
@@ -925,6 +956,9 @@ impl Render for Desktop {
         let width = window.viewport_size().width;
         let compact = width < px(960.);
         let wide = width >= px(1030.);
+        if let Some(pane) = &self.browse.pane {
+            return self.browse_panel(pane, compact, crate::browse::NATIVE, cx);
+        }
         if self.players.show {
             return self.player_panel(compact, cfg!(windows), cx);
         }
@@ -958,6 +992,7 @@ impl Render for Desktop {
             .text_color(rgb(TEXT))
             .text_size(px(14.))
             .line_height(px(20.))
+            .on_action(cx.listener(|this, _: &OpenBrowse, w, cx| this.open_browse(this.model.selected, w, cx)))
             .on_action(cx.listener(|this, _: &OpenPlayers, w, cx| this.toggle_players(w, cx)))
             .on_action(cx.listener(|this, _: &OpenHistory, w, cx| this.open_history(w, cx)))
             .on_action(cx.listener(|this, _: &NewTitle, w, cx| this.begin(Edit::Add, w, cx)))

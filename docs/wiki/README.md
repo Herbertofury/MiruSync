@@ -37,3 +37,17 @@ python3 docs/wiki/build.py --export-wiki ../MiruSync-wiki-candidate
 This writes only to a **new** directory. By default, referenced source documents accompany the native Wiki under `Reference-*.md`. To point the native Wiki to an already published source commit instead, supply its SHA via `--ref`. It expands repository-relative links into [full Wiki URLs](https://docs.github.com/en/communities/documenting-your-project-with-wikis/editing-wiki-content) and includes [the sidebar and footer](https://docs.github.com/en/communities/documenting-your-project-with-wikis/creating-a-footer-or-sidebar-for-your-wiki). It does not clone, replace a checkout, commit or push anything. GitHub renders its own layout; custom search and themes are features of the static guide only.
 
 The source preserves the original greeting from GitHub Wiki `14dbe32bf4ff73eb1691bf082c3b36bc92357b43`. Compare the candidate against the **current** [separate Wiki repository](https://docs.github.com/en/communities/documenting-your-project-with-wikis/adding-or-editing-wiki-pages) before any authorized publication. Keep newer edits and unrelated files. Before calling it live, verify the linked project ref exists, then read back each hosted page and its navigation.
+
+## Check a Windows tracking candidate
+
+[The Windows preview guide](../../wiki/Windows-Preview.md) has a local consistency check on the static site. Open `site/wiki/Windows-Preview.html#check-package` and select the **nine original files**, not a ZIP or user library. Only the expected names are read. The browser reads the manifest, hashes each member, then shows the source revision in the verified `BUILD.md`. No files are run or transmitted. The Markdown and no-script instructions also describe a separate comparison with a trusted ZIP hash.
+
+The checker covers the flat tracking-preview layout in [the workflow](../../.github/workflows/windows-preview.yml). A prior or different build may not have these members. A manifest supplied with the files cannot authenticate the publisher or attest to Windows launch, playback, account delivery or release status.
+
+The Chromium test uses inert fixture bytes for LF/CRLF manifests, tampering, missing, unexpected and duplicate members, invalid metadata and clearing a pending check. To also exercise the real package, extract only its original files to a clean directory. Never point this at a library or general Downloads folder.
+
+```sh
+python3 docs/wiki/check_browser.py --package-only --package /path/to/freshly-extracted-preview
+```
+
+Compare the printed build label to the approved commit and verify the ZIP separately. Omit `--package-only` and pass `--axe`, `--screenshots` and `--chromium` as above for the full visual checks. Keep the package inputs in `check-package.js` and the independent test fixture in `check_package.py` in sync with intentional packaging changes.

@@ -1,6 +1,6 @@
 # Try a local library
 
-Start without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.
+Have a ZIP with `mirusync.exe`? [Open the Windows preview](Windows-Preview.md) instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.
 
 ## Before you start
 
@@ -49,7 +49,7 @@ These controls belong to the updated native source preview. A prior package may 
 
 ## Check playback on Windows
 
-This is an **experimental** player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test.
+For the desktop controls, see [Media players](Windows-Preview.md#try-a-player). Use one tracker at a time. This is an **experimental** command-line player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test.
 
 ```powershell
 cargo run --locked -p miru-tool -- players

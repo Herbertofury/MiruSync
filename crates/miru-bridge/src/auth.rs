@@ -234,6 +234,7 @@ struct Access {
     token: Zeroizing<String>,
     write: bool,
     expires: Instant,
+    last_get: Instant,
 }
 
 impl Access {
@@ -276,6 +277,7 @@ impl Access {
             token,
             write: scopes("media:write"),
             expires,
+            last_get: Instant::now(),
         })
     }
 }
@@ -305,6 +307,30 @@ impl Session {
     pub fn can_write(&self) -> bool {
         self.access.write && self.access.expires > Instant::now()
     }
+    /// Explicit read-only sessions only. The expected account is the numeric
+    /// API account, never an identity inferred from a website or a fixture.
+    pub(crate) fn watchlist_get(&mut self, account: i64, path: &str) -> Result<Response> {
+        if self.account != account || self.access.write || self.access.expires <= Instant::now() {
+            return Err(Error::Account);
+        }
+        // SIMKL: at most ten GETs per second, sequentially. This includes
+        // /users/settings. Space starts, including after split requests.
+        let interval = Duration::from_millis(101);
+        if let Some(wait) = interval.checked_sub(self.access.last_get.elapsed()) {
+            std::thread::sleep(wait);
+        }
+        self.access.last_get = Instant::now();
+        if self.access.expires <= self.access.last_get {
+            return Err(Error::Account);
+        }
+        let response = self.api.get(path, &self.access.token)?;
+        if matches!(response.status, 401 | 403) {
+            self.access.expires = Instant::now();
+            return Err(Error::Account);
+        }
+        Ok(response)
+    }
+
     pub(crate) fn write(&self, current: &Proposal) -> Result<Response> {
         if !self.can_write() {
             return Err(Error::Account);

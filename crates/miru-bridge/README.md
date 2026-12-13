@@ -1,8 +1,9 @@
 # MiruBridge · SIMKL
 
-A **manual, one-event** bridge from MiruCore's journal to SIMKL. Merely
-playing a video, opening the app, inspecting the queue or staging a match
-does **not** contact SIMKL. No default account. No account tokens in files.
+Read your SIMKL watchlist or transfer **one reviewed event** from MiruCore.
+Both are manual. Playing a video, opening the app, inspecting the queue
+or staging a match does **not** contact SIMKL. No default account. No
+account tokens in files.
 
 ## Review without an account
 
@@ -40,6 +41,51 @@ This only changes the local match for one account. It requires **Pending**
 with **zero attempts**, an unchanged local title and event, and the expected
 old ID. If someone changed the match first, check `status` again. It never
 reopens a cancelled event or retargets a delivery that may have reached SIMKL.
+
+## Read your SIMKL watchlist without importing it
+
+Use a [V2 desktop registration](https://api.simkl.org/api-reference/auth-v2)
+with the loopback redirect `http://127.0.0.1/auth/simkl`. Use the **public
+client ID**, not a secret or a token. Run these commands in an interactive
+terminal. For the second command, replace `42` with the numeric API account
+from the first command.
+
+```sh
+cargo run --locked -p miru-bridge -- account PUBLIC_CLIENT_ID
+cargo run --locked -p miru-bridge -- watchlist-preview 42 PUBLIC_CLIENT_ID
+```
+
+1. Open each command's temporary link in your system browser on this
+   computer. Approve **read only**. This is SIMKL API authorization, not
+   sign-in to the SIMKL website in MiruBrowse. Neither the website's account
+   nor the profile name can authorize access to the watchlist.
+2. If [the API account](https://api.simkl.org/api-reference/simkl/get-user-settings)
+   matches, the second command reads shows, movies and anime in order.
+   Review your **private titles** in the terminal. The preview never opens
+   your on-disk library or sends media changes.
+3. Type `refresh` to check for changes. Press Enter to finish, discard the
+   in-memory preview and request revocation of this one grant. If authorization
+   expires during a read, type `reconnect` to retry from the last good
+   watermark with a new read-only grant for the same account. No polling,
+   background refresh, retained credentials or persistent import. Do not run
+   the command on a timer: each new process starts with a fresh baseline.
+
+The [sync sequence](https://api.simkl.org/guides/sync) reads activities
+first. Manual refreshes fetch only changed watchlist rows using the previous
+watermark, or audit IDs after removals. A missing ID is flagged, never
+deleted. Oversized list responses (`400 max_items` or above the 32 MiB
+per-response memory guard) are split by type and then status. Nothing is
+silently truncated. If even one bucket is too large or a read otherwise
+fails, the command stops without showing a partial result. Respect any
+[cooldown](https://api.simkl.org/resources/rate-limits) before restarting.
+
+For native callers, `miru_bridge::import::Watchlist::new(&library, account)`
+performs no network access. Call `refresh(&mut session)` on a worker with an
+explicit read-only session. On a failed refresh, `view()` still holds the
+last complete result. After authorization fails, disconnect and pass a fresh
+grant for the same API account to that same watchlist. A write-capable or
+mismatched grant is rejected before any list reads. These summaries do not
+establish individual episode watches, ratings, rewatches or playback.
 
 ## Optional one-shot transfer
 

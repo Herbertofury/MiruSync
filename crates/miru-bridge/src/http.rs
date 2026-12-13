@@ -69,12 +69,16 @@ impl Api {
         )
     }
 
-    pub fn get(&self, path: &'static str, token: &str) -> Result<Response> {
-        read(
+    pub fn get(&self, path: &str, token: &str) -> Result<Response> {
+        // A full watchlist can be much larger than a grant or receipt. Never
+        // truncate rows: ask for narrower lists if a response exceeds budget.
+        let list = path.starts_with("/sync/all-items");
+        read_sized(
             self.agent
                 .get(self.url(path))
                 .header("Authorization", bearer(token)?)
                 .call(),
+            list,
         )
     }
 
@@ -99,6 +103,13 @@ fn bearer(token: &str) -> Result<ureq::http::HeaderValue> {
 fn read(
     res: std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>,
 ) -> Result<Response> {
+    read_sized(res, false)
+}
+
+fn read_sized(
+    res: std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    list: bool,
+) -> Result<Response> {
     let mut res = res.map_err(|_| Error::Network)?;
     let status = res.status().as_u16();
     let retry_after = res
@@ -108,9 +119,14 @@ fn read(
     let bytes = res
         .body_mut()
         .with_config()
-        .limit(1 << 20)
+        .limit(if list { 32 << 20 } else { 1 << 20 })
         .read_to_vec()
-        .map_err(|_| Error::Network)?;
+        .map_err(|e| match e {
+            ureq::Error::BodyExceedsLimit(_) if list && status == 200 => {
+                Error::Watchlist(crate::import::ImportError::SplitRequired)
+            }
+            _ => Error::Network,
+        })?;
     Ok(Response {
         status,
         retry_after,

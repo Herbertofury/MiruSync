@@ -6,9 +6,13 @@ from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import sync_playwright, expect
 
+from check_package import verify_package
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--site', type=Path, default=Path(__file__).resolve().parents[2] / 'site')
 parser.add_argument('--screenshots', type=Path)
+parser.add_argument('--package', type=Path, help='Optional clean folder of nine extracted preview files')
+parser.add_argument('--package-only', action='store_true', help='Only test the local Windows checker')
 parser.add_argument('--axe', type=Path, help='Optional trusted local axe-core JS for WCAG checks')
 parser.add_argument("--chromium", help="Optional path to a local Chromium executable")
 args = parser.parse_args()
@@ -27,6 +31,12 @@ def verify(browser):
     page.on('pageerror', lambda e: issues.append(str(e)))
     page.on('console', lambda event: issues.append(event.text) if event.type == 'error' else None)
     page.on('request', lambda req: issues.append(req.url) if not req.url.startswith('file:') else None)
+    if args.package_only:
+        page.goto((root / 'Windows-Preview.html').as_uri() + '#check-package')
+        verify_package(page, args.package)
+        context.close()
+        assert not issues, issues
+        return
     register = json.loads((root / 'sources/compatibility.json').read_text(encoding='utf-8'))
     n = sum(len(group['entries']) for group in register['groups'])
     checked = 0
@@ -59,11 +69,17 @@ def verify(browser):
                 if violations:
                     issues.append((str(path.relative_to(root)), width, violations))
                 scanned += 1
-            if args.screenshots and path.stem in {'index', 'Getting-Started', 'Support-Matrix', 'Compatibility'}:
+            if args.screenshots and path.stem in {'index', 'Getting-Started', 'Support-Matrix', 'Compatibility', 'Windows-Preview'}:
                 page.screenshot(path=args.screenshots / f'{path.stem}-{width}.png')
-            if path.stem == 'Compatibility':
+            if path.stem == 'Windows-Preview':
+                expect(page.locator('#package-check')).to_be_visible()
+                if args.screenshots:
+                    page.evaluate("document.querySelector('#check-package').scrollIntoView()")
+                    page.screenshot(path=args.screenshots / f'Package-{width}.png')
+            if path.stem in {'Compatibility', 'Readiness', 'SIMKL'}:
                 assert page.locator('.table').evaluate_all(
-                    'tables => tables.every(t => t.scrollWidth <= t.clientWidth)'), width
+                    'tables => tables.every(t => t.scrollWidth <= t.clientWidth)'), (path, width)
+            if path.stem == 'Compatibility':
                 if args.screenshots:
                     page.locator('#filters').scroll_into_view_if_needed()
                     page.evaluate("document.querySelector('#filters').scrollIntoView();scrollBy(0, -88)")
@@ -81,6 +97,15 @@ def verify(browser):
                     assert f'id="{url.fragment}"' in target.read_text(encoding='utf-8'), href
                 checked += 1
     page.goto((root / 'index.html').as_uri())
+    destinations = page.evaluate("window.miruGuide.map(([href]) => href)")
+    assert len(set(destinations)) == len(destinations), 'Duplicate search result destination'
+    for href in destinations:
+        target, _, fragment = href.partition('#')
+        path = (root / target).resolve()
+        assert path in pages, href
+        if fragment:
+            assert f'id="{fragment}"' in path.read_text(encoding='utf-8'), href
+    print(f'Search: {len(destinations)} unique local destinations')
     page.locator('.mobile summary').click()
     page.locator('.mobile a[href="Privacy.html"]').click()
     expect(page.locator('h1')).to_have_text('Keep your library private')
@@ -112,6 +137,18 @@ def verify(browser):
     expect(page.locator('#results a').first).to_be_focused()
     page.keyboard.press('Enter')
     expect(page).to_have_url((root / 'Support-Matrix.html').as_uri() + '#players')
+    for terms, expected in [
+        ('unzip', 'Windows-Preview.html#unzip-the-preview'),
+        ('three separate states', 'SIMKL.html#three-separate-states'),
+        ('windows checks', 'Readiness.html#windows-checks'),
+        ('check package', 'Windows-Preview.html#check-package'),
+    ]:
+        page.keyboard.press('/')
+        query.fill(terms)
+        page.keyboard.press('Enter')
+        expect(page).to_have_url(root.as_uri() + '/' + expected)
+        expect(page.locator('h2:target')).to_be_in_viewport()
+    verify_package(page, args.package)
     page.goto((root / 'Getting-Started.html').as_uri())
     page.locator('.copy').first.click()
     expect(page.locator('.copy').first).not_to_have_text('Copy')
@@ -151,6 +188,10 @@ def verify(browser):
     plain.goto((root / 'index.html').as_uri())
     expect(plain.locator('#search')).not_to_be_visible()
     plain.locator('.paths a').first.click()
+    expect(plain.locator('h1')).to_have_text('Open MiruSync on Windows')
+    expect(plain.locator('#package-check')).not_to_be_visible()
+    expect(plain.locator('article')).to_contain_text('Get-FileHash')
+    plain.locator('article a[href="Getting-Started.html"]').click()
     expect(plain.locator('h1')).to_have_text('Try a local library')
     plain.goto((root / 'Compatibility.html').as_uri())
     expect(plain.locator('#filters')).not_to_be_visible()

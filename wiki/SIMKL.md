@@ -2,9 +2,19 @@
 
 Seeing **Watched** in MiruSync isn't a receipt from SIMKL. The offline walkthrough never signs in or changes your account. The command-line bridge handles one explicitly selected event at a time. Live authorization and delivery still need account verification.
 
+## Three separate states
+
+| What to check | What it tells you |
+| --- | --- |
+| **Local tracking** | **Watched** and **Watch history** describe this local library. The [offline sample](Windows-Preview.md#preview-a-watchlist) is a separate file review, not an import. Neither means you’re signed in. |
+| **SIMKL API** | No account is connected by default. A read-only identity check is not permission to write. The bridge requires fresh authorization for an online command and separate confirmation to send an event. Live delivery is unverified. |
+| **SIMKL website** | The tracking ZIP does not include MiruBrowse. Later review source adds a public-page panel and a Windows WebView2 adapter pending native tests. Sign-in uses your system browser and does not connect the API or change its queue. |
+
+A signed-out website and an authorized API can coexist. If the website shows a different account, don’t send or retry anything. Confirm the intended account and exact episode first. [MiruSync Connect](Connect.md) records browser video observations. It is not the SIMKL website or a login method.
+
 ## Inspect local events
 
-Use the separate test database from [Getting started](Getting-Started.md). Mark one test title watched in the native app, close it, then run:
+From the source checkout, use the separate test database from [Getting started](Getting-Started.md#windows-quick-start). Mark one test title watched in the native app, close it, then run:
 
 ```powershell
 cargo run --locked -p miru-bridge -- events "$db"

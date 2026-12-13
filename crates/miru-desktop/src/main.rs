@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod browse;
 mod changes;
 mod history;
 mod input;
@@ -35,6 +36,7 @@ actions!(
         NewTitle,
         OpenFiles,
         OpenHistory,
+        OpenBrowse,
         OpenPlayers,
         Search,
         Refresh,
@@ -47,6 +49,8 @@ actions!(
 fn bindings(cx: &mut App) {
     input::bindings(cx);
     cx.bind_keys([
+        KeyBinding::new("ctrl-b", OpenBrowse, None),
+        KeyBinding::new("cmd-b", OpenBrowse, None),
         KeyBinding::new("ctrl-p", OpenPlayers, None),
         KeyBinding::new("cmd-p", OpenPlayers, None),
         KeyBinding::new("ctrl-h", OpenHistory, None),
@@ -68,6 +72,8 @@ fn bindings(cx: &mut App) {
 
 #[derive(Copy, Clone)]
 enum Command {
+    OpenBrowse(Option<i64>),
+    Browse(browse::Action),
     Pick(i64),
     Filter(Filter),
     Sort,
@@ -104,6 +110,7 @@ enum Command {
 
 struct Desktop {
     model: Model,
+    browse: browse::Browse,
     focus: FocusHandle,
     search: Entity<TextInput>,
     field: Entity<TextInput>,
@@ -181,6 +188,7 @@ impl Desktop {
             kind_picker: None,
             review: None,
             history: None,
+            browse: browse::Browse::default(),
             players: Players::default(),
             picker_pending: false,
         };
@@ -500,9 +508,16 @@ impl Desktop {
         cx.notify();
     }
     fn act(&mut self, cmd: Command, window: &mut Window, cx: &mut Context<Self>) {
-        self.error = None;
-        self.notice = None;
+        if self.browse.pane.is_some() && !matches!(cmd, Command::Browse(_)) {
+            return;
+        }
+        if !matches!(cmd, Command::OpenBrowse(_) | Command::Browse(_)) {
+            self.error = None;
+            self.notice = None;
+        }
         let result = match cmd {
+            Command::OpenBrowse(id) => return self.open_browse(id, window, cx),
+            Command::Browse(action) => return self.browse_action(action, window, cx),
             Command::Players => return self.toggle_players(window, cx),
             Command::FindPlayers => return self.find_players(cx),
             Command::ChoosePlayer(index) => return self.player_choice(index, cx),
@@ -634,6 +649,9 @@ impl Desktop {
     }
 
     fn key(&mut self, event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.browse.pane.is_some() {
+            return self.browse_key(&event.keystroke, window, cx);
+        }
         if self.players.show {
             if event.keystroke.key.as_str() == "escape" {
                 self.toggle_players(window, cx);

@@ -1,7 +1,10 @@
-//! Offline, review-only SIMKL watchlist planning. Nothing here can authenticate,
-//! fetch a URL, mark a watch, send a delivery or delete a library item.
+//! Review-only SIMKL watchlist planning. Preview and Batch are always offline.
+//! Only an explicit Watchlist::refresh uses the separate API session.
 //! Shape references: https://api.simkl.org/guides/sync and
 //! https://api.simkl.org/api-reference/simkl/get-activities.
+mod live;
+pub use live::Watchlist;
+
 use miru_core::Library;
 use serde_json::Value;
 use std::{

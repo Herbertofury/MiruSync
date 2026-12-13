@@ -89,3 +89,28 @@ fn correct_an_unsent_match_without_contacting_the_provider() {
     assert!(status.contains("SIMKL #101  Pending  attempts=0"));
     assert_eq!(status.lines().count(), 1);
 }
+
+#[test]
+fn api_watchlist_never_runs_from_a_pipeline_or_creates_a_sidecar() {
+    let dir = tempdir().unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_miru-bridge"))
+            .current_dir(dir.path())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let help = cli(&["--help"]);
+    assert!(
+        String::from_utf8(help.stdout)
+            .unwrap()
+            .contains("watchlist-preview ACCOUNT PUBLIC_CLIENT_ID")
+    );
+    for (account, expected) in [("0", "positive numeric ID"), ("42", "interactive terminal")] {
+        let out = cli(&["watchlist-preview", account, "public-fixture"]);
+        assert!(!out.status.success());
+        assert!(out.stdout.is_empty());
+        assert!(String::from_utf8(out.stderr).unwrap().contains(expected));
+    }
+    assert_eq!(dir.path().read_dir().unwrap().count(), 0);
+}

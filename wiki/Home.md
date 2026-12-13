@@ -6,9 +6,11 @@ Welcome to the MiruSync wiki! Track what you actually watched. A jump to the cre
 
 ## Pick a starting point
 
-- [Try a local library](Getting-Started.md) · Add a title, reopen it and check the saved state.
+- [Open the Windows ZIP](Windows-Preview.md) · Check the extracted files and save your first episode.
+- [Build from source](Getting-Started.md) · Start a separate library from the repository.
 - [Understand the 50% rule](Coverage.md) · See what pauses, rewinds and seeks count toward an episode.
 - [Check a player or service](Support-Matrix.md) · Find out where a live test is still needed.
+- [Understand SIMKL](SIMKL.md#three-separate-states) · Check what stays local and what needs an account.
 - [Diagnose a missing update](Troubleshooting.md) · Separate detection, playback, storage and account problems.
 
 For one video in a browser, try [Connect's opt-in recording and replay](Connect.md). It saves an observation file, not the video itself.

@@ -194,3 +194,5 @@ fn ephemeral_tls_callback_to_exact_event_ack_and_revoke() {
     assert!(revoke.starts_with("POST /oauth2/revoke HTTP/1.1"));
     assert!(revoke.ends_with("token=fixture-only"));
 }
+
+mod watchlist;

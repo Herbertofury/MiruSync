@@ -1,9 +1,67 @@
-//! Validate an asynchronous GSMTC result before publishing it to the session.
+//! Portable GSMTC scheduling and delivery rules.
+use super::Error;
+use crate::session::{Session, title};
+use miru_core::Playback;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 pub(super) const MEDIA: u8 = 1;
 pub(super) const PLAYBACK: u8 = 2;
 pub(super) const TIMELINE: u8 = 4;
+
+/// A title belongs to one selected Windows player, not its application.
+#[derive(Default)]
+pub(super) enum SlotTitle {
+    #[default]
+    Idle,
+    // The selected player is playing but has not published a title yet.
+    Pending,
+    Known(String),
+}
+
+impl SlotTitle {
+    pub(super) fn active(&self, session: &Session, retry: bool) -> bool {
+        // Do not depend on a second notification: a blank initial result
+        // means there is not yet a playing Session to keep the timer alive.
+        session.playing() || retry || matches!(self, Self::Pending)
+    }
+
+    pub(super) fn should_sample(
+        &self,
+        flags: u8,
+        due: bool,
+        session: &Session,
+        retry: bool,
+    ) -> bool {
+        flags != 0 || (due && self.active(session, retry))
+    }
+
+    /// None from the provider means an explicitly excluded media type.
+    pub(super) fn resolve(
+        &mut self,
+        state: Playback,
+        fetch: impl FnOnce() -> Result<Option<String>, Error>,
+    ) -> Result<Option<String>, Error> {
+        if let Self::Known(name) = self {
+            return Ok(Some(name.clone()));
+        }
+        *self = Self::Idle;
+        if state != Playback::Playing {
+            return Ok(None);
+        }
+        let Some(raw) = fetch()? else {
+            return Ok(None);
+        };
+        if raw.trim().is_empty() {
+            *self = Self::Pending;
+            return Ok(None);
+        }
+        let name = title(&raw);
+        if let Some(name) = &name {
+            *self = Self::Known(name.clone());
+        }
+        Ok(name)
+    }
+}
 
 pub(super) fn stale(flags: &AtomicU8, stop: &AtomicBool) -> bool {
     // The worker fetched playback state before awaiting metadata. A status
@@ -16,9 +74,127 @@ pub(super) fn stale(flags: &AtomicU8, stop: &AtomicBool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::Session;
-    use miru_core::{Observation, Playback};
+    use miru_core::{Action, Library, Observation};
     use std::sync::mpsc::sync_channel;
+
+    #[test]
+    fn playing_before_title_is_ready_recovers_without_another_callback() {
+        let db = Library::memory().unwrap();
+        let mut slot = SlotTitle::default();
+        let mut session = Session::default();
+        let mut emit = |o: Observation| {
+            db.observe(&o).unwrap();
+        };
+        for (at, flags, raw) in [
+            (0, MEDIA, ""),
+            (5_000, 0, "   "),
+            (10_000, 0, "Train S01E01"),
+        ] {
+            let due = at != 0;
+            assert!(
+                slot.should_sample(flags, due, &session, false),
+                "sample at {at}"
+            );
+            let name = slot
+                .resolve(Playback::Playing, || Ok(Some(raw.into())))
+                .unwrap();
+            if let Some(title) = name {
+                session.push(
+                    Observation {
+                        title,
+                        source: "gsmtc:Fixture".into(),
+                        state: Playback::Playing,
+                        at_ms: at,
+                        position_ms: at as u64,
+                        duration_ms: 20_000,
+                        ..Observation::default()
+                    },
+                    &mut emit,
+                );
+            } else {
+                session.stop(at, &mut emit);
+                assert!(db.list().unwrap().is_empty());
+                assert!(!session.playing());
+                assert!(
+                    slot.active(&session, false),
+                    "lost the only confirmation timer"
+                );
+                assert!(!slot.should_sample(0, false, &session, false));
+            }
+        }
+        let rows = db.list().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].playing);
+        assert_eq!(
+            rows[0].viewed_ms, 0,
+            "unidentified playback is not credited"
+        );
+        assert_eq!(
+            db.events(0)
+                .unwrap()
+                .iter()
+                .map(|event| event.action)
+                .collect::<Vec<_>>(),
+            vec![Action::Watching]
+        );
+    }
+
+    #[test]
+    fn pending_lookup_wakes_on_events_but_pauses_and_stops_cancel_it() {
+        let session = Session::default();
+        for state in [Playback::Paused, Playback::Buffering, Playback::Stopped] {
+            let mut slot = SlotTitle::Idle;
+            assert!(
+                slot.resolve(Playback::Playing, || Ok(Some(String::new())))
+                    .unwrap()
+                    .is_none()
+            );
+            for flags in [MEDIA, PLAYBACK, TIMELINE] {
+                assert!(slot.should_sample(flags, false, &session, false));
+            }
+            assert_eq!(slot.resolve(state, || panic!("not playing")).unwrap(), None);
+            assert!(!slot.active(&session, false));
+            assert!(!slot.should_sample(0, true, &session, false));
+        }
+    }
+
+    #[test]
+    fn a_failed_lookup_still_retries_and_known_titles_are_reused() {
+        let mut slot = SlotTitle::Idle;
+        assert_eq!(
+            slot.resolve(Playback::Playing, || Err(Error::Timeout)),
+            Err(Error::Timeout)
+        );
+        assert!(slot.should_sample(0, true, &Session::default(), true));
+        let expected = Some("Train S01E01.mkv".to_owned());
+        let title = slot
+            .resolve(Playback::Playing, || {
+                Ok(Some("/private/Train S01E01.mkv".into()))
+            })
+            .unwrap();
+        assert_eq!(title, expected);
+        for state in [Playback::Playing, Playback::Paused, Playback::Stopped] {
+            assert_eq!(
+                slot.resolve(state, || panic!("already identified"))
+                    .unwrap(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn screened_metadata_never_arms_a_title_retry() {
+        let session = Session::default();
+        for raw in [None, Some("Trailer"), Some("https://invalid/?private")] {
+            let mut slot = SlotTitle::Pending;
+            let name = slot
+                .resolve(Playback::Playing, || Ok(raw.map(str::to_owned)))
+                .unwrap();
+            assert_eq!(name, None);
+            assert!(!slot.active(&session, false));
+            assert!(!slot.should_sample(0, true, &session, false));
+        }
+    }
 
     // A callback can run after GetPlaybackInfo says "Playing", while the
     // WinRT metadata operation is outstanding. Two rendezvous channels fix

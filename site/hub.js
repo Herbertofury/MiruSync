@@ -59,16 +59,24 @@
     });
   }
 
-  async function copyCommand() {
-    const command = id('command');
+  // A late clipboard reply must not select an old command over the latest one.
+  let lastCopy = 0;
+  async function copyCommand(name) {
+    const attempt = ++lastCopy;
+    for (const status of document.querySelectorAll('.terminal [role="status"]')) {
+      status.textContent = '';
+    }
+    const command = id(name);
     const value = command.textContent;
-    const live = id('copy-state');
+    const fromSource = name === 'command';
+    const live = id(fromSource ? 'copy-state' : name + '-state');
     try {
       await navigator.clipboard.writeText(value);
-      if (command.textContent !== value) return;
-      live.textContent = 'Copied. Run it in the project root.';
+      if (attempt !== lastCopy || command.textContent !== value) return;
+      live.textContent = fromSource ? 'Copied. Run it in the project root.' :
+        'Copied. Run it in the extracted folder.';
     } catch {
-      if (command.textContent !== value) return;
+      if (attempt !== lastCopy || command.textContent !== value) return;
       const range = document.createRange();
       range.selectNodeContents(command);
       const selection = window.getSelection();
@@ -77,8 +85,10 @@
       live.textContent = 'Command selected. Use Ctrl+C or ⌘C to copy it.';
     }
   }
-  id('copy').hidden = false;
-  id('copy').addEventListener('click', copyCommand);
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => copyCommand(button.dataset.copy));
+  }
 
   function filter() {
     const words = search.value.trim().toLowerCase().split(/\s+/);

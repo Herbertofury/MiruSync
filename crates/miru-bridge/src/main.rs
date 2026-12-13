@@ -3,6 +3,7 @@
 
 mod snapshot;
 
+use miru_bridge::import::Watchlist;
 use miru_bridge::{Authorization, Bridge, Proposal, Readback, Session, State};
 use miru_core::{Action, Library};
 use std::{
@@ -24,11 +25,13 @@ Local only:
 
 Online, in an interactive terminal only:
   miru-bridge account PUBLIC_CLIENT_ID
+  miru-bridge watchlist-preview ACCOUNT PUBLIC_CLIENT_ID
   miru-bridge send LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
   miru-bridge verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
 
 Snapshot preview reads only the chosen fixture and prints review-only JSON.
 LIBRARY is an existing MiruCore database. Use numeric SIMKL IDs, never tokens.
+Watchlist preview reads private titles through the API, separate from website sign-in.
 For sign-in use a SIMKL V2 desktop client with http://127.0.0.1/auth/simkl.
 Check the exact title, episode and account before confirming. Stage never sends.
 A send requires a fresh one-session grant and explicit final confirmation.";
@@ -54,28 +57,93 @@ fn id(value: &str) -> Result<i64> {
         .ok_or("Expected a positive numeric ID.".into())
 }
 
-fn with_session(
+fn with_session<T>(
     client: &str,
     write: bool,
-    work: impl FnOnce(&Session) -> Result<()>,
-) -> Result<()> {
+    work: impl FnOnce(&mut Session) -> Result<T>,
+) -> Result<T> {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("Online commands require an interactive terminal.".into());
     }
     let auth = Authorization::begin(client, write)?;
+    let permission = if write { "read + write" } else { "read only" };
+    println!("SIMKL API · {permission}. Separate from the MiruBrowse website session.");
     println!(
         "Open {} in your system browser on this computer. Link expires in five minutes.",
         auth.local_url()
     );
     println!("MiruBridge requests revocation of this temporary grant when done.");
-    let session = auth.finish()?;
-    let result = work(&session);
+    let mut session = auth.finish()?;
+    let result = work(&mut session);
     if session.disconnect().is_err() {
         eprintln!(
             "Could not submit sign-out. Review Connected Apps at https://simkl.com/settings/connected-apps/"
         );
     }
     result
+}
+
+fn prompt(command: &str, action: &str) -> Result<bool> {
+    print!("Type {command} to {action}, or Enter to finish: ");
+    io::stdout().flush()?;
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer)?;
+    Ok(answer.trim() == command)
+}
+
+fn watchlist(client: &str, account: i64) -> Result<()> {
+    // No on-disk library, sidecar, or bridge writer in this command.
+    let library = Library::memory()?;
+    let mut list = Watchlist::new(&library, account)?;
+    loop {
+        let reconnect = with_session(client, false, |session| {
+            if session.account_id() != account {
+                return Err("Different API account signed in. No watchlist requested.".into());
+            }
+            loop {
+                let view = match list.refresh(session) {
+                    Ok(view) => view,
+                    Err(miru_bridge::Error::Account) => return Ok(true),
+                    Err(err) => return Err(err.into()),
+                };
+                println!("SIMKL API account {account} · read-only · no local import");
+                if view.items().is_empty() && view.missing_details().is_empty() {
+                    println!("No watchlist items.");
+                }
+                for (key, item) in view.items() {
+                    let flag = if view.possible_removals().contains(key) {
+                        " [possibly removed; retained for review]"
+                    } else {
+                        ""
+                    };
+                    println!(
+                        "{} #{}  {}  {:?}{flag}",
+                        key.catalog.name(),
+                        key.simkl_id,
+                        item.status,
+                        item.title
+                    );
+                }
+                for key in view.missing_details() {
+                    println!(
+                        "{} #{}  [details missing]",
+                        key.catalog.name(),
+                        key.simkl_id
+                    );
+                }
+                if !prompt("refresh", "check for changes")? {
+                    return Ok(false);
+                }
+            }
+        })?;
+        if !reconnect {
+            return Ok(());
+        }
+        eprintln!("SIMKL API authorization ended. No partial results were applied.");
+        if !prompt("reconnect", "authorize the same account again")? {
+            return Err("Preview stopped before the read finished.".into());
+        }
+    }
 }
 
 fn show(proposal: &Proposal) {
@@ -109,6 +177,10 @@ fn run(args: &[&str]) -> Result<()> {
             let report = snapshot::report(Path::new(fixture))?;
             io::stdout().lock().write_all(&report)?;
             return Ok(());
+        }
+        ["watchlist-preview", account, client] => {
+            let account = id(account)?;
+            return watchlist(client, account);
         }
         ["account", client] => {
             return with_session(client, false, |session| {

@@ -9,7 +9,7 @@ window.miruGuide = [
     "index.html#pick-a-starting-point",
     "Field guide",
     "Pick a starting point",
-    "Try a local library · Add a title, reopen it and check the saved state. Understand the 50% rule · See what pauses, rewinds and seeks count toward an episode. Check a player or service · Find out where a live test is still needed. Diagnose a missing update · Separate detection, playback, storage and account problems. For one video in a browser, try Connect's opt-in recording and replay . It saves an observation file, not the video itself. For a specific player, account or website, look up the evidence . Check the exact platform and test conditions."
+    "Open the Windows ZIP · Check the extracted files and save your first episode. Build from source · Start a separate library from the repository. Understand the 50% rule · See what pauses, rewinds and seeks count toward an episode. Check a player or service · Find out where a live test is still needed. Understand SIMKL · Check what stays local and what needs an account. Diagnose a missing update · Separate detection, playback, storage and account problems. For one video in a browser, try Connect's opt-in recording and replay . It saves an observation file, not the video itself. For a specific player, account or website, look up the evidence . Check the exact platform and test conditions."
   ],
   [
     "index.html#trust-and-privacy",
@@ -24,50 +24,86 @@ window.miruGuide = [
     "Follow an observation from a player to the local database. See how benchmarks work and what still blocks a release . MiruSync · Watch Anywhere. Sync Everywhere. · Source repository"
   ],
   [
+    "Windows-Preview.html",
+    "Windows preview",
+    "Open MiruSync on Windows",
+    "Have the portable ZIP? Extract it, open mirusync.exe and try a local episode. You don’t need Rust, a player or a SIMKL account. Windows x64 · unsigned tracking preview. This is not an installer. Only use a package from a source you trust. If Windows blocks it, stop and check the build with the distributor. Don’t turn off protection."
+  ],
+  [
+    "Windows-Preview.html#unzip-the-preview",
+    "Windows preview",
+    "Unzip the preview",
+    "In File Explorer, right-click MiruSync-Windows-x64-preview.zip and choose Extract All . Use a new, private folder you can write to. If your GitHub Actions download holds another ZIP, extract that outer file first. Open the extracted folder. You should see mirusync.exe , miru-tool.exe and miru-bridge.exe together with the build notes and checksums. Keep them together. The tool and bridge are command-line helpers, not the desktop app. Open BUILD.md as text. Compare Source commit with the exact revision supplied with your download. Two different previews can share the same ZIP name. If you see Cargo.toml instead of the app, you have source code , not a Windows package."
+  ],
+  [
+    "Windows-Preview.html#check-package",
+    "Windows preview",
+    "Check package",
+    "The tracking preview contains the three programs above, BUILD.md , README.md , STATUS.md , LICENSE-GPUI , watchlist-review.json and SHA256SUMS . The last file lists the SHA-256 hashes for the other eight. A match checks consistency only . A modified package could include a modified manifest. Verify the ZIP against a separately trusted digest when provided. In PowerShell in the download folder: Get-FileHash -Algorithm SHA256 -LiteralPath \".\\MiruSync-Windows-x64-preview.zip\" | Format-List Hash Compare the entire hash for the same ZIP , not the outer Actions download. Stop on any mismatch. For missing files or an older preview, check the package before launching."
+  ],
+  [
+    "Windows-Preview.html#first-run",
+    "Windows preview",
+    "First run",
+    "First time on this PC? Double-click mirusync.exe in the extracted folder to open the default local library . It lives outside the ZIP. Unpacking another preview does not isolate your library. Already have a library, or just testing? Instead, open PowerShell in the newly extracted folder and run the command below. Use a new filename if preview.sqlite already exists. Keep using this exact command and folder to reopen the same test library. .\\mirusync.exe --db .\\preview.sqlite Choose Add media (Ctrl+N). Type Aerial River S01E03 . Check the suggested episode, then select Add to library . Expect Not watched . Select the pencil by Playback position , enter 7:05 and select Save . Actually viewed should stay at zero. A bookmark isn’t viewing credit. Choose Mark watched . Open Watch history (Ctrl+H) and find Marked watched for that episode. Open its row to return to the title. Quit with Ctrl+Q. Reopen using the same method. Search for Aerial River with Ctrl+F. Look for episode 3, the bookmark and the watched flag. Choose Mark unwatched to reverse the flag without erasing the history. To try filenames instead, choose Files (Ctrl+O), select one or more test videos and review the matches. Uncheck incorrect ones before Add selected to library , or choose Cancel . Importing a filename doesn’t play it."
+  ],
+  [
+    "Windows-Preview.html#try-a-player",
+    "Windows preview",
+    "Try a player",
+    "Experimental on Windows. Use a non-private test clip in a standalone player, not your browser. App-level tracking can include private tabs. Don’t run a second tracker during this test. Start playback. Open Media players (Ctrl+P) and choose Find players . This lists app IDs, not titles. If nothing appears, try Find again . Not every player supplies timing . Select only the intended app. Choose Track selected apps , then Back to library . If paused, first choose Resume tracking . Returning to the library does not stop tracking. Check Playing now , the episode and the viewed time. Pause, then skip forward. The skipped interval should not count. If the wrong title appears, stop rather than correcting a different episode. Press Ctrl+P, choose Stop tracking and wait for Desktop tracking off . Check the local record in Watch history . An independent command-line listener needs its own Ctrl+C."
+  ],
+  [
+    "Windows-Preview.html#preview-a-watchlist",
+    "Windows preview",
+    "Preview a watchlist",
+    "This optional PowerShell example runs in the extracted tracking preview folder. It reads the included synthetic file, not your library. .\\miru-bridge.exe snapshot-preview .\\watchlist-review.json Look for offline_review , Synthetic Series and Synthetic Film . A possible removal is a review item, not a deletion. This does not sign in, contact SIMKL or change your list. Local tracking, API access and the website are separate. What still needs Windows testing · Prepare a redacted report"
+  ],
+  [
     "Getting-Started.html",
-    "Getting started",
+    "Build from source",
     "Try a local library",
-    "Start without an account or a media player. Put your first title in a separate database so you can check that it survives a restart."
+    "Have a ZIP with mirusync.exe ? Open the Windows preview instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart."
   ],
   [
     "Getting-Started.html#before-you-start",
-    "Getting started",
+    "Build from source",
     "Before you start",
     "Use the complete development checkout, not just the Wiki or a copy of the project hub. Open a terminal in the folder containing Cargo.toml , Cargo.lock and rust-toolchain.toml . This is a source build. You'll need Rust with rustup , a native build toolchain and network access for dependencies on the first build. On Windows use the MSVC C++ build tools and Windows SDK. The graphical app also needs a working desktop session."
   ],
   [
     "Getting-Started.html#windows-quick-start",
-    "Getting started",
+    "Build from source",
     "Windows quick start",
     "In PowerShell , create a unique test folder and add one invented title. Keep this terminal open for the following commands. $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())) $db = Join-Path $work.FullName \"library.sqlite3\" cargo run --locked -p miru-tool -- add \"$db\" \"Aerial River S01E03\" cargo run --locked -p miru-tool -- list \"$db\" Look for your title with no viewing credit. Adding a title shouldn't mark it watched. Keep the value of $db if you want to return to this test later."
   ],
   [
     "Getting-Started.html#open-the-native-app",
-    "Getting started",
+    "Build from source",
     "Open the native app",
     "Use the same database to inspect the title. The listing runs after the desktop closes. cargo run --locked -p miru-desktop -- --db \"$db\" cargo run --locked -p miru-tool -- list \"$db\" Try these checks before you close the window: Press Ctrl+F , search for Aerial River and select the result. Make sure the season and episode are correct before you move on. Choose the pencil beside Playback position . Enter 7:05 and save it. You should see the new bookmark without gaining seven minutes of viewing credit. Select the star, open Favorites , and check that the same title appears. Mark watched changes the local flag. Mark unwatched reverses it without deleting provider history. Use Ctrl+N to add a second title such as Harbor Light (2025) . To fix a match, choose Correct identification and keep the intended year or episode in the revised name. Use Ctrl+R to refresh. Close the app with Ctrl+Q . After the listing command completes, reopen it with the same --db path and check the star and bookmark. If the window won't open, try the command-line example alone. It doesn't require a graphical session. Find the failing step ."
   ],
   [
     "Getting-Started.html#correct-a-title-or-start-a-rewatch",
-    "Getting started",
+    "Build from source",
     "Correct a title or start a rewatch",
     "These controls belong to the updated native source preview. A prior package may not include them. Select a title with the arrow keys. Use Home or End to jump to the first or last item. Playing now is live playback, not the whole list of unfinished titles. If the title is right but its category is wrong, select the category in its details and choose Movie , TV , Anime or Unclassified . To correct the title or episode instead, use Correct identification . To pause observation of just this title, choose Exclude from tracking . Reverse it with Allow title tracking . That doesn't remove your old history. For a title with previous progress, Start a rewatch offers Cancel or Start over . Starting over resets this pass to zero; earlier history stays in the library. To undo a mistaken completion without starting a new pass, choose Mark unwatched instead."
   ],
   [
     "Getting-Started.html#check-playback-on-windows",
-    "Getting started",
+    "Build from source",
     "Check playback on Windows",
-    "This is an experimental player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test. cargo run --locked -p miru-tool -- players $player = Read-Host \"Exact player ID\" cargo run --locked -p miru-tool -- watch \"$db\" \"$player\" Press Ctrl+C in the tracker terminal to stop the listener. Closing the desktop alone does not stop it. Run the earlier list command to check the title, position and viewed percentage. An ID alone doesn't prove that the player reports timing or even the correct episode. Check support ."
+    "For the desktop controls, see Media players . Use one tracker at a time. This is an experimental command-line player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test. cargo run --locked -p miru-tool -- players $player = Read-Host \"Exact player ID\" cargo run --locked -p miru-tool -- watch \"$db\" \"$player\" Press Ctrl+C in the tracker terminal to stop the listener. Closing the desktop alone does not stop it. Run the earlier list command to check the title, position and viewed percentage. An ID alone doesn't prove that the player reports timing or even the correct episode. Check support ."
   ],
   [
     "Getting-Started.html#try-one-local-file-on-linux",
-    "Getting started",
+    "Build from source",
     "Try one local file on Linux",
     "Use the Unix mpv adapter with one selected clip. Install mpv, FFmpeg and ffprobe first. From Bash in a desktop session, create the synthetic 16-second video, play it and inspect the local result: work=$(mktemp -d) clip=\"$work/MiruSync.fixture.S01E01.mp4\" bash scripts/make-playback-fixture.sh \"$clip\" cargo run --locked -p miru-tool -- mpv \"$work/library.sqlite3\" \"$clip\" cargo run --locked -p miru-tool -- list \"$work/library.sqlite3\" Let the clip play without seeking. Look for an episode marked watched. This launches a separate mpv instance with an isolated configuration. It doesn't attach to your existing player, listen for other files or update a provider. For a host without a display, use the headless tests in the adapter guide ."
   ],
   [
     "Getting-Started.html#reproduce-the-offline-check",
-    "Getting started",
+    "Build from source",
     "Reproduce the offline check",
     "With Bash on a supported source-build host, run this from the workspace root: cargo build --locked -p miru-tool bash scripts/smoke-offline.sh The script creates a disposable database and plays back synthetic observations . It checks the 50% boundary, persistence across commands and duplicate playback. It doesn't drive a media player or contact a provider. Next: How viewing credit works · Where the database lives"
   ],
@@ -141,7 +177,7 @@ window.miruGuide = [
     "Support-Matrix.html#players",
     "Compatibility",
     "Players",
-    "Experimental means an adapter exists but this exact combination still needs live playback evidence. Planned means don't rely on it in this preview. Source Current boundary Windows system media sessions (GSMTC) Experimental. Select one exact session source with the Windows walkthrough . VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. mpv on Linux One selected file . Headless playback on mpv 0.40.0 reached the default threshold in five synthetic tests. No background discovery or Windows mpv certification. Windows Media Player and Windows Media Player Legacy Separate targets. Neither app's session proves support for the other. Kodi, Plex, Jellyfin, Emby, Stremio Dedicated playback or server adapters are planned. A local player reporting a title isn't a server integration. Local and network files A player can expose metadata. No requirement to scan folders, mount shares or import your media for the offline test. Linux MPRIS and macOS media sessions Not certified here. A working library on an OS doesn't imply working detection. Check title, episode, paused status, seek handling and timing against what you see. If any field is wrong, isolate the failure before attempting provider sync."
+    "Experimental means an adapter exists but this exact combination still needs live playback evidence. Planned means don't rely on it in this preview. Source Current boundary Windows system media sessions (GSMTC) Experimental. Select the exact app with Media players or use the command line . VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. mpv on Linux One selected file . Headless playback on mpv 0.40.0 reached the default threshold in five synthetic tests. No background discovery or Windows mpv certification. Windows Media Player and Windows Media Player Legacy Separate targets. Neither app's session proves support for the other. Kodi, Plex, Jellyfin, Emby, Stremio Dedicated playback or server adapters are planned. A local player reporting a title isn't a server integration. Local and network files A player can expose metadata. No requirement to scan folders, mount shares or import your media for the offline test. Linux MPRIS and macOS media sessions Not certified here. A working library on an OS doesn't imply working detection. Check title, episode, paused status, seek handling and timing against what you see. If any field is wrong, isolate the failure before attempting provider sync."
   ],
   [
     "Support-Matrix.html#tracking-services",
@@ -159,7 +195,7 @@ window.miruGuide = [
     "Support-Matrix.html#how-to-qualify-a-row",
     "Compatibility",
     "How to qualify a row",
-    "Record the operating system, exact player/site and browser versions, adapter version, build, synthetic or consented test title and date. Test start, pause, seek, next episode, restart and exit. For a provider, add a redacted readback of the same account and media ID. See release gates · Troubleshoot playback"
+    "Record the operating system, exact player/site and browser versions, adapter version, build, synthetic or consented test title and date. Test start, pause, seek, next episode, restart and exit. For a provider, add a redacted readback of the same account and media ID. Windows checks · See release gates · Troubleshoot playback"
   ],
   [
     "Compatibility.html",
@@ -240,10 +276,16 @@ window.miruGuide = [
     "Seeing Watched in MiruSync isn't a receipt from SIMKL. The offline walkthrough never signs in or changes your account. The command-line bridge handles one explicitly selected event at a time. Live authorization and delivery still need account verification."
   ],
   [
+    "SIMKL.html#three-separate-states",
+    "SIMKL sync",
+    "Three separate states",
+    "What to check What it tells you Local tracking Watched and Watch history describe this local library. The offline sample is a separate file review, not an import. Neither means you’re signed in. SIMKL API No account is connected by default. A read-only identity check is not permission to write. The bridge requires fresh authorization for an online command and separate confirmation to send an event. Live delivery is unverified. SIMKL website The tracking ZIP does not include MiruBrowse. Later review source adds a public-page panel and a Windows WebView2 adapter pending native tests. Sign-in uses your system browser and does not connect the API or change its queue. A signed-out website and an authorized API can coexist. If the website shows a different account, don’t send or retry anything. Confirm the intended account and exact episode first. MiruSync Connect records browser video observations. It is not the SIMKL website or a login method."
+  ],
+  [
     "SIMKL.html#inspect-local-events",
     "SIMKL sync",
     "Inspect local events",
-    "Use the separate test database from Getting started . Mark one test title watched in the native app, close it, then run: cargo run --locked -p miru-bridge -- events \"$db\" Look for the event number, action and intended episode. The listing can reveal private titles. An empty list is normal if you only added a title without starting playback or changing its watched state. For real items, the bridge guide covers previewing the proposed request, staging one confirmed ID, reviewing the queue by account and cancelling a pending item. These steps do not send the event. Never send synthetic test events to a live account. The interactive account and send commands are separate online actions."
+    "From the source checkout, use the separate test database from Getting started . Mark one test title watched in the native app, close it, then run: cargo run --locked -p miru-bridge -- events \"$db\" Look for the event number, action and intended episode. The listing can reveal private titles. An empty list is normal if you only added a title without starting playback or changing its watched state. For real items, the bridge guide covers previewing the proposed request, staging one confirmed ID, reviewing the queue by account and cancelling a pending item. These steps do not send the event. Never send synthetic test events to a live account. The interactive account and send commands are separate online actions."
   ],
   [
     "SIMKL.html#what-counts-as-success",
@@ -300,6 +342,12 @@ window.miruGuide = [
     "Keep your original database intact. Start with one invented title in a disposable copy, and stop at the first step that fails."
   ],
   [
+    "Troubleshooting.html#portable-zip",
+    "Troubleshooting",
+    "Portable ZIP",
+    "No desktop app: If you see another ZIP, use Extract All on it. If you see Cargo.toml , you have the source archive. Look for mirusync.exe rather than opening a command-line helper. A file is missing, unfamiliar or changed: Don’t mix previews, run a partial copy or disable security tools. Check the source revision in BUILD.md against the original download details. Extract a trusted copy to a new folder and check the files again . No Watch history or sample file: An older preview can have the same ZIP name. Check the source revision before assuming a player broke. An empty library after restarting: Double-clicking uses the environment or default path. If you started with --db .\\preview.sqlite , reopen from the same folder with the same command ."
+  ],
+  [
     "Troubleshooting.html#cannot-start",
     "Troubleshooting",
     "Cannot start",
@@ -315,7 +363,7 @@ window.miruGuide = [
     "Troubleshooting.html#missing-or-wrong-episode",
     "Troubleshooting",
     "Missing or wrong episode",
-    "Confirm the clip is playing, not paused on a preview. Run player discovery . If no player is listed, don't guess a process name. A player may not publish a usable system session. Check the player matrix . If the player is listed but the title is wrong, test a uniquely named file. Record the expected year, season and episode using a synthetic example. Do not merge look-alike titles. If the episode changes without the window changing, check a second episode separately. Keep ambiguous matches local."
+    "Confirm the clip is playing, not paused on a preview. Use Media players or command-line discovery . If no player is listed, don't guess a process name. A player may not publish a usable system session. Check the player matrix . If the player is listed but the title is wrong, test a uniquely named file. Record the expected year, season and episode using a synthetic example. Do not merge look-alike titles. If the episode changes without the window changing, check a second episode separately. Keep ambiguous matches local."
   ],
   [
     "Troubleshooting.html#position-changed-but-watched-did-not",
@@ -424,6 +472,12 @@ window.miruGuide = [
     "Readiness",
     "Evidence",
     "The acceptance ledger is the authority for the current build. The original scope keeps every requirement. This index groups those IDs by question, not by completion percentage. Question Scope What has been compared, and on what hardware? T001–T008, T074–T082, T118–T119 What runs in the background, and how much does it cost? T009–T018 Which players and filenames are understood? T019–T024, T121 Can I connect SIMKL or use an actual provider website? T025–T036, T124 Which desktop controls and playback indicators work? T037–T042, T073 Which other accounts can I use independently? T043–T047, T086–T091, T122 How are privacy, recovery and updates handled? T048–T053, T116–T117 What was built, tested and packaged? T054–T062 Is a watch counted at the right time and only once? T063–T072, T083–T085 Which browsers and streaming sites work end to end? T092–T102, T120, T123 Can I discover releases or manage a large library? T103–T115, T125"
+  ],
+  [
+    "Readiness.html#windows-checks",
+    "Readiness",
+    "Windows checks",
+    "These are tests to run , not passing results. Start with the Windows tracking preview , an isolated test library and a non-private clip. Record the source commit, ZIP digest, OS build and exact app versions with each result. A CI build or file hash does not demonstrate interactive playback. Path What would count as a pass Launch and save On a clean Windows desktop, check the package, launch the app, add an invented episode and bookmark it. Reopen the same library. Confirm the bookmark, zero viewing credit and retained local edits. Verify backup and restore into a separate file. Player and history Identify the exact player and episode. Compare play, pause, seek and rewind to actual time viewed. Check one completion per pass, switch episodes, stop, restart and confirm no further capture without opt-in. Repeat with two active players, only one selected. Browser playback Install Connect in a test profile, select one eligible video, save observations and replay into a fresh library. Verify only the chosen title gained valid credit. Test every browser and site separately. SIMKL API On an explicitly approved test account, confirm identity in the system browser. Only with separate write approval, send one reviewed event and verify the exact movie or episode remotely. Test cancellation, expiration, offline retry and uncertain delivery without duplicates. SIMKL website In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Treat website sign-in and session restoration as separate, unverified requirements. Account separation With the website signed out or using a different authorized test account, API identity, queue ownership and pending operations must not change. Website login is not API authorization. Keep each result separate: not run , blocked , failed or passed for this build . Record the first mismatch and redact the report . Only an explicit evidence entry qualifies a particular combination."
   ],
   [
     "Readiness.html#release-gates",

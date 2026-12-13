@@ -55,6 +55,8 @@ pub enum Error {
     Account,
     #[error("SIMKL unreachable or invalid response; no verified result")]
     Network,
+    #[error(transparent)]
+    Watchlist(#[from] import::ImportError),
     #[error("check system date and time")]
     Clock,
 }

@@ -185,3 +185,31 @@ figcaption { margin-top: .6rem; font-size: .9rem; color: var(--muted); }
   .filters label:first-child { flex-basis: 100%; }
 }
 @media print { .filters { display: none; } }
+
+/* Windows portable guide: local checksum comparison, never a trust badge. */
+#package-check {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
+  padding: 1rem; margin: 1.2rem 0; border-radius: .9rem;
+  background: var(--panel); border: 1px solid var(--line);
+}
+#package-label { color: var(--ink); font-weight: 650; }
+#package-help { margin: 0; font-size: .92rem; }
+#package-files { flex: 1 1 14rem; min-width: 0; max-width: 100%; font-size: .88rem; }
+#package-files::file-selector-button {
+  color: var(--ink); background: var(--glint); border: 1px solid var(--sky); border-radius: .6rem;
+  min-height: 2.75rem; padding: .45rem .75rem; margin-right: .6rem; cursor: pointer; font: inherit;
+}
+#package-clear { min-height: 2.75rem; border-color: var(--muted); }
+#package-status { flex: 1 0 100%; font-size: .9rem; }
+#package-status:not(:empty) { color: var(--ink); border-left: .22rem solid var(--sky); padding-left: .75rem; }
+#package-status[data-state=match] { border-color: var(--mint); }
+#package-status[data-state=error] { border-color: #cf724d; }
+.Windows-Preview article ol { list-style: decimal-leading-zero; padding-left: 2rem; }
+.Windows-Preview article ol > li { padding-left: .3rem; }
+.Windows-Preview article ol > li::marker { font: 600 .87rem var(--mono); }
+.Readiness .table td:first-child, .SIMKL .table td:first-child { width: 29%; overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .Readiness .table table, .SIMKL .table table { table-layout: fixed; overflow-wrap: anywhere; }
+  .Readiness .table th:first-child, .SIMKL .table th:first-child { width: 33%; }
+}
+@media print { #package-check { display: none; } }

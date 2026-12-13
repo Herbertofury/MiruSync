@@ -30,13 +30,20 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html" aria-current="page">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Troubleshooting</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html" aria-current="page">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Windows-Preview.html">Windows preview</a><a href="Getting-Started.html">Build from source</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html" aria-current="page">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Troubleshooting</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Windows-Preview.html">Windows preview</a><a href="Getting-Started.html">Build from source</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html" aria-current="page">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Manage <span>/</span> Troubleshooting</div>
       <article><h1 id="find-the-failing-step">Find the failing step</h1>
 <p>Keep your original database intact. Start with one invented title in a disposable copy, and stop at the first step that fails.</p>
+<h2 id="portable-zip">Portable ZIP</h2>
+<ul>
+<li><strong>No desktop app:</strong> If you see another ZIP, use <strong>Extract All</strong> on it. If you see <code>Cargo.toml</code>, you have the source archive. Look for <code>mirusync.exe</code> rather than opening a command-line helper.</li>
+<li><strong>A file is missing, unfamiliar or changed:</strong> Don’t mix previews, run a partial copy or disable security tools. Check the source revision in <code>BUILD.md</code> against the original download details. Extract a trusted copy to a new folder and <a href="Windows-Preview.html#check-package">check the files again</a>.</li>
+<li><strong>No Watch history or sample file:</strong> An older preview can have the same ZIP name. Check the source revision before assuming a player broke.</li>
+<li><strong>An empty library after restarting:</strong> Double-clicking uses the environment or default path. If you started with <code>--db .\preview.sqlite</code>, reopen from the same folder with <a href="Windows-Preview.html#first-run">the same command</a>.</li>
+</ul>
 <h2 id="cannot-start">Cannot start</h2>
 <ul>
 <li><strong>Cargo cannot find a manifest:</strong> use the workspace folder containing <code>Cargo.toml</code>, not the <code>site</code> or <code>wiki</code> directory. The static hub isn't the application.</li>
@@ -47,7 +54,7 @@
 <p>Check <code>--db</code>, <code>MIRUSYNC_DB</code> and <a href="Privacy.html#find-the-database">the default path</a>. A new path can lead to a different, empty library. If the database is busy, stop the listener and close other instances before retrying. If it is unsupported, preserve the file and check which build created it. Don't force a migration.</p>
 <h2 id="missing-or-wrong-episode">Missing or wrong episode</h2>
 <ol type="1">
-<li>Confirm the clip is playing, not paused on a preview. Run <a href="Getting-Started.html#check-playback-on-windows">player discovery</a>.</li>
+<li>Confirm the clip is playing, not paused on a preview. Use <a href="Windows-Preview.html#try-a-player">Media players</a> or <a href="Getting-Started.html#check-playback-on-windows">command-line discovery</a>.</li>
 <li>If no player is listed, don't guess a process name. A player may not publish a usable system session. Check <a href="Support-Matrix.html#players">the player matrix</a>.</li>
 <li>If the player is listed but the title is wrong, test a uniquely named file. Record the expected year, season and episode using a synthetic example. Do not merge look-alike titles.</li>
 <li>If the episode changes without the window changing, check a second episode separately. Keep ambiguous matches local.</li>
@@ -73,7 +80,7 @@ Where it failed: detection / identity / local save / account</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#cannot-start">Cannot start</a><a href="#empty-library">Empty library</a><a href="#missing-or-wrong-episode">Missing or wrong episode</a><a href="#position-changed-but-watched-did-not">Position changed but watched did not</a><a href="#my-browser-export-is-missing">My browser export is missing</a><a href="#local-only">Local only</a><a href="#report-a-problem">Report a problem</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#portable-zip">Portable ZIP</a><a href="#cannot-start">Cannot start</a><a href="#empty-library">Empty library</a><a href="#missing-or-wrong-episode">Missing or wrong episode</a><a href="#position-changed-but-watched-did-not">Position changed but watched did not</a><a href="#my-browser-export-is-missing">My browser export is missing</a><a href="#local-only">Local only</a><a href="#report-a-problem">Report a problem</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

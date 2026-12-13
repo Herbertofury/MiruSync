@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>MiruSync · Watch Anywhere. Sync Everywhere.</title>
-  <meta name="description" content="Explore MiruSync, a native Rust media tracker in development. Try the watch coverage calculator, start from source and check the integration guides.">
+  <meta name="description" content="Try the MiruSync Windows preview with a local library, calculate watch coverage and check what works with your player or SIMKL.">
   <link rel="icon" href="miru.svg" type="image/svg+xml">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -32,6 +32,8 @@
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v7q0 6 8 10 8-4 8-10V5zM8 12l3 3 5-6"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zm-10 10 10 5 10-5M2 17l10 5 10-5"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10-1h8"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></symbol>
+    <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></symbol>
     <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
     <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/></symbol>
   </svg>
@@ -42,7 +44,7 @@
       <a class="brand" href="#top"><img width="37" height="37" src="miru.svg" alt="">MiruSync</a>
       <nav aria-label="Primary">
         <a href="#start">Get started</a>
-        <a href="#desktop">Preview</a>
+        <a href="#desktop">Desktop</a>
         <a href="#guides">Guides</a>
         <a href="wiki/Readiness.html">Status</a>
         <a class="repo" href="https://github.com/Herbertofury/MiruSync">GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></a>
@@ -59,12 +61,12 @@
         <div class="intro">
           <a class="eyebrow status" href="wiki/Readiness.html#release-gates">In development <span></span> Windows 11 target <svg aria-hidden="true"><use href="#i-out"/></svg></a>
           <h1>Watch Anywhere.<br><em>Sync Everywhere.</em></h1>
-          <p>A native Rust tracker for anime, TV and movies. MiruSync counts the parts you watch, not the parts you skip.</p>
+          <p>Track anime, TV and movies in a local library. MiruSync counts the parts you watch, not the parts you skip.</p>
           <div class="actions">
-            <a class="primary" href="#start">Get started <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="primary" href="#start">Windows preview <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="secondary" href="wiki/index.html"><svg aria-hidden="true"><use href="#i-book"/></svg>Open wiki</a>
           </div>
-          <p class="caption">Source preview. <a href="wiki/Support-Matrix.html">See player and provider support</a>.</p>
+          <p class="caption">No SIMKL account needed. <a href="#source">Build from source</a> or <a href="wiki/Support-Matrix.html">check player support</a>.</p>
         </div>
 
         <noscript><p>The coverage calculator needs JavaScript. You can still <a href="wiki/Coverage.html">read how viewing time is counted</a>.</p></noscript>
@@ -121,17 +123,76 @@
       </div>
     </div>
 
-    <section class="wrap start" id="start" aria-labelledby="start-heading">
+    <section class="wrap first-run" id="start" aria-labelledby="start-heading" tabindex="-1">
+      <div class="guide-head">
+        <div>
+          <p class="eyebrow">01 &nbsp; / &nbsp; Windows 11 · x64</p>
+          <h2 id="start-heading">Try the portable preview</h2>
+        </div>
+        <a id="build" class="primary" href="https://github.com/Herbertofury/MiruSync/actions/runs/49127948973">Check Windows build <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+      </div>
+      <div class="setup">
+        <ol class="steps">
+          <li>
+            <h3>Find the build on GitHub</h3>
+            <p>Check <strong>Artifacts</strong> for <code>MiruSync-Windows-x64-d1c45fa…</code> after a successful run. Sign in to GitHub to download. If it’s not there or has expired, <a href="#source">build from source</a>.</p>
+          </li>
+          <li>
+            <h3>Extract both ZIPs if nested</h3>
+            <p>Extract <code>MiruSync-Windows-x64-preview.zip</code> into a new folder. <a href="wiki/Windows-Preview.html#check-package">Check the package</a> before opening this unsigned test build. It’s not an installer.</p>
+          </li>
+          <li>
+            <h3>Start a test library</h3>
+            <p>In the folder with <code>mirusync.exe</code>, run the <a href="#launch">PowerShell command</a>. Choose <strong>Add media</strong>, enter <strong>Aerial River S01E03</strong> and select <strong>Add to library</strong>.</p>
+          </li>
+        </ol>
+        <div class="terminal portable" id="launch" tabindex="-1">
+          <div class="terminal-head">
+            <h3><svg aria-hidden="true"><use href="#i-terminal"/></svg>Launch in PowerShell</h3>
+            <button data-copy="portable-command" class="edit" type="button" aria-label="Copy launch command" hidden><svg aria-hidden="true"><use href="#i-copy-icon"/></svg>Copy</button>
+          </div>
+          <pre><code id="portable-command">.\mirusync.exe --db .\preview.sqlite</code></pre>
+          <p class="caption">Close the app and run this again from the same folder. Look for the saved episode with no time watched.</p>
+          <p class="caption" id="portable-command-state" role="status"></p>
+          <div class="terminal-head">
+            <h3><svg aria-hidden="true"><use href="#i-layers"/></svg>Optional watchlist sample</h3>
+            <button data-copy="sample-command" class="edit" type="button" aria-label="Copy sample command" hidden><svg aria-hidden="true"><use href="#i-copy-icon"/></svg>Copy</button>
+          </div>
+          <pre><code id="sample-command">.\miru-bridge.exe snapshot-preview .\watchlist-review.json</code></pre>
+          <p class="caption"><a href="wiki/Windows-Preview.html#preview-a-watchlist">Look for <code>offline_review</code></a> and two sample titles. Nothing is imported or sent to SIMKL.</p>
+          <p class="caption" id="sample-command-state" role="status"></p>
+        </div>
+      </div>
+      <div class="paths" id="paths">
+        <a href="wiki/Windows-Preview.html#first-run">
+          <span><svg aria-hidden="true"><use href="#i-desktop"/></svg>Local library</span>
+          <p>Try a bookmark or favorite without signing in. Windows player tracking is experimental.</p>
+          <span class="link">Try local edits <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </a>
+        <a href="wiki/SIMKL.html#what-counts-as-success">
+          <span><svg aria-hidden="true"><use href="#i-branch"/></svg>SIMKL API</span>
+          <p>The bridge can review sample data offline. Live account updates are unverified.</p>
+          <span class="link">Check sync states <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </a>
+        <a href="wiki/Compatibility.html#provider-websites">
+          <span><svg aria-hidden="true"><use href="#i-window"/></svg>SIMKL website</span>
+          <p>The embedded SIMKL website is not included in this Windows preview. Website sign-in is separate from API sync.</p>
+          <span class="link">Check website support <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="wrap start" id="source" aria-labelledby="source-heading" tabindex="-1">
       <div>
-        <p class="eyebrow">01 &nbsp; / &nbsp; Quick start</p>
-        <h2 id="start-heading">Run from source</h2>
-        <p>Install the pinned Rust toolchain and platform dependencies. Run these commands from the project root, using a test library separate from your own.</p>
+        <p class="eyebrow">02 &nbsp; / &nbsp; Developer setup</p>
+        <h2 id="source-heading">Run from source</h2>
+        <p><a id="source-zip" href="https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip">Download ZIP · d1c45fa</a> (source only, not a runnable Windows build). Extract it and install the pinned Rust toolchain and platform dependencies. Run from the project root with a separate test library.</p>
         <a class="link" href="wiki/Getting-Started.html">Read the setup guide <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="terminal">
         <div class="terminal-head">
           <span><svg aria-hidden="true"><use href="#i-terminal"/></svg>Local commands</span>
-          <button id="copy" class="edit" type="button" hidden><svg aria-hidden="true"><use href="#i-copy-icon"/></svg><span>Copy command</span></button>
+          <button id="copy" data-copy="command" class="edit" type="button" hidden><svg aria-hidden="true"><use href="#i-copy-icon"/></svg><span>Copy command</span></button>
         </div>
         <div class="presets" id="commands" role="group" aria-label="Choose a local command" hidden>
           <button type="button" data-task="desktop" aria-pressed="true">Desktop</button>
@@ -147,7 +208,7 @@
     <section class="wrap preview" id="desktop" aria-labelledby="desktop-heading">
       <div class="guide-head">
         <div>
-          <p class="eyebrow">02 &nbsp; / &nbsp; Native desktop</p>
+          <p class="eyebrow">03 &nbsp; / &nbsp; Native desktop</p>
           <h2 id="desktop-heading">Inside the library</h2>
         </div>
         <p>Native GPUI preview with sample data. The selected episode shows 16:48 viewed out of 42 minutes. Select to enlarge.</p>
@@ -161,7 +222,7 @@
     <section class="wrap guides" id="guides" aria-labelledby="guides-heading">
       <div class="guide-head">
         <div>
-          <p class="eyebrow">03 &nbsp; / &nbsp; Project wiki</p>
+          <p class="eyebrow">04 &nbsp; / &nbsp; Project wiki</p>
           <h2 id="guides-heading">Find a guide</h2>
         </div>
         <label class="search" hidden>
@@ -172,6 +233,12 @@
       </div>
       <p role="status" id="results" class="caption" hidden></p>
       <div class="topics">
+        <a href="#start" data-keywords="download GitHub actions zip artifact x64 unsigned build install PowerShell exe launch portable setup">
+          <svg aria-hidden="true"><use href="#i-desktop"/></svg><div><h3>Windows preview</h3><p>Find the build and start a separate test library.</p></div>
+        </a>
+        <a href="wiki/Windows-Preview.html" data-keywords="windows portable zip artifact checksum sha256 powershell player session offline first run">
+          <svg aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Windows walkthrough</h3><p>Check the package, add an episode and try a player.</p></div>
+        </a>
         <a href="wiki/Getting-Started.html" data-keywords="install setup Rust Cargo Windows Linux first run desktop">
           <svg aria-hidden="true"><use href="#i-terminal"/></svg><div><h3>Getting started</h3><p>Prepare your machine and launch the app.</p></div>
         </a>
@@ -184,8 +251,14 @@
         <a href="wiki/Connect.html" data-keywords="browser extension chromium opera video export JSONL replay recording capture">
           <svg aria-hidden="true"><use href="#i-branch"/></svg><div><h3>MiruSync Connect</h3><p>Export one video’s playback events for local replay.</p></div>
         </a>
-        <a href="wiki/SIMKL.html" data-keywords="sync bridge queue pending failed offline online provider accounts">
+        <a href="wiki/SIMKL.html" data-keywords="sync API bridge queue pending failed offline online provider accounts watchlist snapshot sample">
           <svg aria-hidden="true"><use href="#i-out"/></svg><div><h3>SIMKL status</h3><p>Tell local progress apart from confirmed sync.</p></div>
+        </a>
+        <a href="wiki/SIMKL.html#three-separate-states" data-keywords="website in-app MiruBrowse bridge SIMKL login local library sign-in sync account authentication">
+          <svg aria-hidden="true"><use href="#i-branch"/></svg><div><h3>Local, API or website?</h3><p>See why signing in doesn’t sync a library.</p></div>
+        </a>
+        <a href="wiki/Compatibility.html" data-keywords="SIMKL website in-app embedded browser MiruBrowse login sessions integration API players target">
+          <svg aria-hidden="true"><use href="#i-window"/></svg><div><h3>Compatibility lookup</h3><p>Filter players, accounts and websites by test evidence.</p></div>
         </a>
         <a href="wiki/Privacy.html" data-keywords="security secrets credentials local data tokens online access SQLite">
           <svg aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Privacy</h3><p>Understand local storage and account access.</p></div>

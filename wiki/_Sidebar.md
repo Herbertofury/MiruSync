@@ -2,7 +2,8 @@
 
 **Watch**
 
-- [Getting started](Getting-Started.md)
+- [Windows preview](Windows-Preview.md)
+- [Build from source](Getting-Started.md)
 - [Viewing credit](Coverage.md)
 - [Browser video](Connect.md)
 - [Compatibility](Support-Matrix.md)

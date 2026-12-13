@@ -20,7 +20,8 @@ WIKI = ROOT / 'wiki'
 SITE = ROOT / 'site' / 'wiki'
 REPO = 'https://github.com/Herbertofury/MiruSync'
 NAV = {
-    'Explore': {'Home': 'Field guide', 'Getting-Started': 'Getting started',
+    'Explore': {'Home': 'Field guide', 'Windows-Preview': 'Windows preview',
+                'Getting-Started': 'Build from source',
                 'Coverage': 'Viewing credit', 'Connect': 'Browser video', 'Support-Matrix': 'Compatibility',
                 'Compatibility': 'Evidence lookup'},
     'Manage': {'SIMKL': 'SIMKL sync', 'Privacy': 'Privacy and data',
@@ -225,6 +226,19 @@ def sheet(slug, text, index):
         if i:
             toc += f'<a href="#{h[2]}">{h[3]}</a>'
     result = tables(result)
+    if slug == 'Windows-Preview':
+        marker = '<h2 id="check-package">Check package</h2>'
+        require(marker in result, 'Windows package checker anchor missing')
+        section = result.index('</p>', result.index(marker)) + len('</p>')
+        result = result[:section] + """
+<section id="package-check" aria-labelledby="package-label" hidden>
+  <label id="package-label" for="package-files">Compare the nine extracted files</label>
+  <p id="package-help">Select all nine at once. No ZIP, database or personal files. This check runs here, without uploading or running the files.</p>
+  <input type="file" id="package-files" aria-describedby="package-help" multiple>
+  <button type="button" id="package-clear">Reset check</button>
+  <output id="package-status" for="package-files" aria-live="polite" aria-atomic="true"></output>
+</section>
+<script src="check-package.js" defer></script>""" + result[section:]
     if slug == 'Getting-Started':
         marker = '<h2 id="open-the-native-app">Open the native app</h2>'
         require(marker in result, 'Desktop capture anchor missing')

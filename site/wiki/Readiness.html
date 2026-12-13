@@ -30,8 +30,8 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html" aria-current="page">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Readiness</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html" aria-current="page">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Windows-Preview.html">Windows preview</a><a href="Getting-Started.html">Build from source</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html" aria-current="page">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Readiness</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Windows-Preview.html">Windows preview</a><a href="Getting-Started.html">Build from source</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html" aria-current="page">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Build <span>/</span> Readiness</div>
@@ -93,6 +93,43 @@
 </tr>
 </tbody>
 </table></div>
+<h2 id="windows-checks">Windows checks</h2>
+<p>These are <strong>tests to run</strong>, not passing results. Start with the <a href="Windows-Preview.html">Windows tracking preview</a>, an isolated test library and a non-private clip. Record the source commit, ZIP digest, OS build and exact app versions with each result. A CI build or file hash does not demonstrate interactive playback.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>What would count as a pass</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Launch and save</strong></td>
+<td>On a clean Windows desktop, check the package, launch the app, add an invented episode and bookmark it. Reopen the same library. Confirm the bookmark, zero viewing credit and retained local edits. Verify backup and restore into a separate file.</td>
+</tr>
+<tr class="even">
+<td><strong>Player and history</strong></td>
+<td>Identify the exact player and episode. Compare play, pause, seek and rewind to actual time viewed. Check one completion per pass, switch episodes, stop, restart and confirm no further capture without opt-in. Repeat with two active players, only one selected.</td>
+</tr>
+<tr class="odd">
+<td><strong>Browser playback</strong></td>
+<td>Install Connect in a test profile, select one eligible video, save observations and replay into a fresh library. Verify only the chosen title gained valid credit. Test every browser and site separately.</td>
+</tr>
+<tr class="even">
+<td><strong>SIMKL API</strong></td>
+<td>On an explicitly approved test account, confirm identity in the system browser. Only with separate write approval, send one reviewed event and verify the exact movie or episode remotely. Test cancellation, expiration, offline retry and uncertain delivery without duplicates.</td>
+</tr>
+<tr class="odd">
+<td><strong>SIMKL website</strong></td>
+<td>In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Treat website sign-in and session restoration as separate, unverified requirements.</td>
+</tr>
+<tr class="even">
+<td><strong>Account separation</strong></td>
+<td>With the website signed out or using a different authorized test account, API identity, queue ownership and pending operations must not change. Website login is not API authorization.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep each result separate: <strong>not run</strong>, <strong>blocked</strong>, <strong>failed</strong> or <strong>passed for this build</strong>. Record the first mismatch and <a href="Privacy.html#what-never-goes-in-a-report">redact the report</a>. Only an explicit <a href="Compatibility.html">evidence entry</a> qualifies a particular combination.</p>
 <h2 id="release-gates">Release gates</h2>
 <p><strong>G001 is open.</strong> A development checkout, a binary that compiles, a screenshot and a successful fixture are all different from a tested release.</p>
 <ul>
@@ -110,7 +147,7 @@
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#evidence">Evidence</a><a href="#release-gates">Release gates</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#evidence">Evidence</a><a href="#windows-checks">Windows checks</a><a href="#release-gates">Release gates</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

@@ -50,7 +50,11 @@ def links(page, path):
     for href in anchors:
         url = urlsplit(href)
         if url.scheme:
-            assert href == "https://github.com/Herbertofury/MiruSync", href
+            assert href in {
+                "https://github.com/Herbertofury/MiruSync",
+                "https://github.com/Herbertofury/MiruSync/actions/runs/49127948973",
+                "https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip",
+            }, href
         elif not url.path:
             assert url.fragment in ids, href
         else:
@@ -141,7 +145,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--chromium")
     parser.add_argument("--wiki", type=Path, help="Overlay a separate static wiki build for integration checks")
+    parser.add_argument("--timeout-ms", type=int, default=5000, help="Per-action timeout for busy runners")
     args = parser.parse_args()
+    if args.timeout_ms < 1:
+        parser.error("--timeout-ms must be positive")
     with temp_site(args.wiki) as (path, base), sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
         try:
@@ -161,7 +168,7 @@ def main():
                         route.abort()
 
                 page = context.new_page()
-                page.set_default_timeout(5000)
+                page.set_default_timeout(args.timeout_ms)
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
                 page.route("**/*", guard)

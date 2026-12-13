@@ -1,7 +1,7 @@
 name: Windows development preview
 on:
   push:
-    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview']
+    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview']
   pull_request:
   workflow_dispatch:
 
@@ -19,6 +19,10 @@ jobs:
       - name: Verify locked native workspace
         run: |
           rustup show active-toolchain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (rustc -vV | Select-String '^host: x86_64-pc-windows-msvc$')) {
+            throw 'This preview must build on Windows x64 MSVC so it includes the WebView2 adapter.'
+          }
           cargo fmt --all -- --check
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --locked --workspace --all-targets
@@ -43,7 +47,7 @@ jobs:
           @(
             "Source commit: $env:GITHUB_SHA"
             "Target: Windows x64 (GitHub-hosted Windows runner)"
-            'Unsigned development candidate; does not certify native playback, UI, or account integration.'
+            'Unsigned development candidate; this build does not certify interactive Windows playback, WebView2, or account integration.'
           ) | Set-Content -Encoding utf8 "$root/BUILD.md"
           Get-ChildItem -File $root | Sort-Object Name | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant(),$_.Name
