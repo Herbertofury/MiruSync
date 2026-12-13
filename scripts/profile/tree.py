@@ -146,8 +146,11 @@ def summarize(frames):
     return result
 
 
-def capture(args):
+def capture(args, *, label_roots=False):
     roots = [psutil.Process(pid) for pid in dict.fromkeys(args.pid)]
+    # Preserve caller order even if one selected root is another's child.
+    # Keep PID and creation time private; only expose anonymous aliases.
+    keys = [(p.pid, p.create_time()) for p in roots] if label_roots else []
     observer = Observer(roots)
     frames = []
     started = datetime.now(timezone.utc).isoformat()
@@ -169,7 +172,7 @@ def capture(args):
     stable = (len(frames) == args.samples
               and all(f["complete"] for f in frames)
               and summary["cpu_pct_one_core"]["missing"] == 0)
-    return {
+    receipt = {
         "schema": "mirusync.process-tree.v1",
         "started_utc": started,
         "os": platform.system(),
@@ -186,6 +189,9 @@ def capture(args):
         "summary": summary,
         "frames": frames,
     }
+    if label_roots:
+        receipt["selected_root_aliases"] = [observer.aliases.get(key) for key in keys]
+    return receipt
 
 
 def cli(argv=None):

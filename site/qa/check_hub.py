@@ -52,6 +52,7 @@ def links(page, path):
         if url.scheme:
             assert href in {
                 "https://github.com/Herbertofury/MiruSync",
+                "https://github.com/Herbertofury/MiruSync/releases",
                 "https://github.com/Herbertofury/MiruSync/actions/runs/49127948973",
                 "https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip",
             }, href

@@ -73,7 +73,8 @@
     try {
       await navigator.clipboard.writeText(value);
       if (attempt !== lastCopy || command.textContent !== value) return;
-      live.textContent = fromSource ? 'Copied. Run it in the project root.' :
+      live.textContent = name === 'hash-command' ? 'Copied. Paste it in PowerShell to check a file.' :
+        fromSource ? 'Copied. Run it in the project root.' :
         'Copied. Run it in the extracted folder.';
     } catch {
       if (attempt !== lastCopy || command.textContent !== value) return;

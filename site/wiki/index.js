@@ -3,19 +3,19 @@ window.miruGuide = [
     "index.html",
     "Field guide",
     "MiruSync field guide",
-    "Welcome to the MiruSync wiki! Track what you actually watched. A jump to the credits moves your bookmark, not your watch history. Development preview. Start with a disposable local library. No provider login is needed for the walkthrough. A Windows release and live account sync still need independent verification."
+    "Welcome to the MiruSync wiki! Track what you actually watched. A jump to the credits moves your bookmark, not your watch history. Development preview. Start with a disposable local library. No provider login is needed for the walkthrough. Windows playback and live account sync need separate verification."
   ],
   [
     "index.html#pick-a-starting-point",
     "Field guide",
     "Pick a starting point",
-    "Open the Windows ZIP · Check the extracted files and save your first episode. Build from source · Start a separate library from the repository. Understand the 50% rule · See what pauses, rewinds and seeks count toward an episode. Check a player or service · Find out where a live test is still needed. Understand SIMKL · Check what stays local and what needs an account. Diagnose a missing update · Separate detection, playback, storage and account problems. For one video in a browser, try Connect's opt-in recording and replay . It saves an observation file, not the video itself. For a specific player, account or website, look up the evidence . Check the exact platform and test conditions."
+    "Start on Windows · Choose Setup or Portable, check the file and save your first episode. Build from source · Start a separate library from the repository. Understand the 50% rule · See what pauses, rewinds and seeks count toward an episode. Check a player or service · Find out where a live test is still needed. Understand SIMKL · Check what stays local and what needs an account. Fix a problem · Check startup, a missing episode or the wrong library. For one video in a browser, try Connect's opt-in recording and replay . It saves an observation file, not the video itself. For a specific player, account or website, look up the evidence . Check the exact platform and test conditions."
   ],
   [
     "index.html#trust-and-privacy",
     "Field guide",
     "Trust and privacy",
-    "A local Watched label tells you about one movie or episode. It does not confirm a remote update or complete an entire series. How SIMKL differs · Protect your library"
+    "A local Watched label tells you about one movie or episode. It does not confirm a remote update or complete an entire series. How SIMKL differs · Protect your library Switching versions? Back up first , then uninstall or go back without removing your data."
   ],
   [
     "index.html#under-the-hood",
@@ -27,25 +27,37 @@ window.miruGuide = [
     "Windows-Preview.html",
     "Windows preview",
     "Open MiruSync on Windows",
-    "Have the portable ZIP? Extract it, open mirusync.exe and try a local episode. You don’t need Rust, a player or a SIMKL account. Windows x64 · unsigned tracking preview. This is not an installer. Only use a package from a source you trust. If Windows blocks it, stop and check the build with the distributor. Don’t turn off protection."
+    "Choose Setup for a Start menu shortcut or Portable to run from a folder. Your first episode needs no account, media player or Rust installation. Windows 11 x64 is the target. These are preview instructions, not a claim of stable support. Use only files supplied with the build you chose. If Windows blocks one, stop and check its origin. Don’t disable protection."
+  ],
+  [
+    "Windows-Preview.html#choose-a-download",
+    "Windows preview",
+    "Choose a download",
+    "For v0.1.0, look for one of these files when available: Install MiruSync · MiruSync-0.1.0-Windows-x64-Setup.exe Run without installing · MiruSync-0.1.0-Windows-x64-Portable.zip Already use MiruSync? Stop tracking, quit the app and back up the library before changing versions. Setup and Portable normally use the same library for your Windows account. To check a download, open the folder in File Explorer, type powershell in the address bar and press Enter. Run this command, then enter the exact filename, including the extension, without quotes: Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host \"Downloaded filename\") | Select-Object -ExpandProperty Hash Compare all 64 characters with the SHA-256 supplied through a trusted channel for that file . Setup and Portable have different hashes. Don’t run a mismatched file or use a checksum from another build."
+  ],
+  [
+    "Windows-Preview.html#install-mirusync",
+    "Windows preview",
+    "Install MiruSync",
+    "Open the Setup.exe file for your version. Setup is designed for the current user, without administrator rights. If asked to elevate, stop and verify the package. Keep the default program location, %LOCALAPPDATA%\\Programs\\MiruSync . Don’t choose your library folder. Finish setup. For a new library, open Start → MiruSync . To protect an existing library, skip automatic launch if offered and use the separate test path below."
   ],
   [
     "Windows-Preview.html#unzip-the-preview",
     "Windows preview",
     "Unzip the preview",
-    "In File Explorer, right-click MiruSync-Windows-x64-preview.zip and choose Extract All . Use a new, private folder you can write to. If your GitHub Actions download holds another ZIP, extract that outer file first. Open the extracted folder. You should see mirusync.exe , miru-tool.exe and miru-bridge.exe together with the build notes and checksums. Keep them together. The tool and bridge are command-line helpers, not the desktop app. Open BUILD.md as text. Compare Source commit with the exact revision supplied with your download. Two different previews can share the same ZIP name. If you see Cargo.toml instead of the app, you have source code , not a Windows package."
+    "Right-click the portable ZIP and choose Extract All . Use a new, private folder you can write to. For older GitHub Actions downloads, extract the outer archive first if it contains another ZIP. Open the extracted folder. Keep mirusync.exe , miru-tool.exe , miru-bridge.exe and the supporting files together. Only mirusync.exe opens the desktop. If you see Cargo.toml instead, you have source code . If supplied, open BUILD.md as text and compare Source commit with your download details. The earlier unsigned MiruSync-Windows-x64-preview.zip can have different contents under the same name. Don’t mix files from different builds."
   ],
   [
     "Windows-Preview.html#check-package",
     "Windows preview",
     "Check package",
-    "The tracking preview contains the three programs above, BUILD.md , README.md , STATUS.md , LICENSE-GPUI , watchlist-review.json and SHA256SUMS . The last file lists the SHA-256 hashes for the other eight. A match checks consistency only . A modified package could include a modified manifest. Verify the ZIP against a separately trusted digest when provided. In PowerShell in the download folder: Get-FileHash -Algorithm SHA256 -LiteralPath \".\\MiruSync-Windows-x64-preview.zip\" | Format-List Hash Compare the entire hash for the same ZIP , not the outer Actions download. Stop on any mismatch. For missing files or an older preview, check the package before launching."
+    "Nine-file portable previews only. The three programs above come with BUILD.md , README.md , STATUS.md , LICENSE-GPUI , watchlist-review.json and SHA256SUMS . The last file lists the hashes of the other eight. This check does not apply to an installer or a different file layout. A match checks internal consistency, not the publisher. A modified package could include a modified manifest. Check the original download separately. For missing or changed files, stop before opening ."
   ],
   [
     "Windows-Preview.html#first-run",
     "Windows preview",
     "First run",
-    "First time on this PC? Double-click mirusync.exe in the extracted folder to open the default local library . It lives outside the ZIP. Unpacking another preview does not isolate your library. Already have a library, or just testing? Instead, open PowerShell in the newly extracted folder and run the command below. Use a new filename if preview.sqlite already exists. Keep using this exact command and folder to reopen the same test library. .\\mirusync.exe --db .\\preview.sqlite Choose Add media (Ctrl+N). Type Aerial River S01E03 . Check the suggested episode, then select Add to library . Expect Not watched . Select the pencil by Playback position , enter 7:05 and select Save . Actually viewed should stay at zero. A bookmark isn’t viewing credit. Choose Mark watched . Open Watch history (Ctrl+H) and find Marked watched for that episode. Open its row to return to the title. Quit with Ctrl+Q. Reopen using the same method. Search for Aerial River with Ctrl+F. Look for episode 3, the bookmark and the watched flag. Choose Mark unwatched to reverse the flag without erasing the history. To try filenames instead, choose Files (Ctrl+O), select one or more test videos and review the matches. Uncheck incorrect ones before Add selected to library , or choose Cancel . Importing a filename doesn’t play it."
+    "New to MiruSync? Launch from Start after Setup, or double-click mirusync.exe in the extracted portable folder. By default, your library lives in %LOCALAPPDATA%\\MiruSync , not beside the program. Already have a library, or just testing? Instead, open PowerShell in the folder containing mirusync.exe . This example makes a fresh database outside the program folder. Keep the terminal open. To reopen that same test, repeat only the last line. $db = Join-Path $env:LOCALAPPDATA (\"MiruSync-test-\" + [guid]::NewGuid() + \".sqlite3\") $db .\\mirusync.exe --db \"$db\" If you started an older preview with .\\mirusync.exe --db .\\preview.sqlite , run that exact command from the original folder to reopen it. Don’t create a new database to recover a missing title. Choose Add media (Ctrl+N). Type Aerial River S01E03 . Check the suggested episode, then select Add to library . Expect Not watched . Select the pencil by Playback position , enter 7:05 and select Save . Actually viewed should stay at zero. A bookmark isn’t viewing credit. Choose Mark watched . Open Watch history (Ctrl+H) and find Marked watched for that episode. Open its row to return to the title. Quit with Ctrl+Q. Reopen using the same method. Search for Aerial River with Ctrl+F. Look for episode 3, the bookmark and the watched flag. Choose Mark unwatched to reverse the flag without erasing the history. To try filenames instead, choose Files (Ctrl+O), select one or more test videos and review the matches. Uncheck incorrect ones before Add selected to library , or choose Cancel . Importing a filename doesn’t play it."
   ],
   [
     "Windows-Preview.html#try-a-player",
@@ -54,16 +66,28 @@ window.miruGuide = [
     "Experimental on Windows. Use a non-private test clip in a standalone player, not your browser. App-level tracking can include private tabs. Don’t run a second tracker during this test. Start playback. Open Media players (Ctrl+P) and choose Find players . This lists app IDs, not titles. If nothing appears, try Find again . Not every player supplies timing . Select only the intended app. Choose Track selected apps , then Back to library . If paused, first choose Resume tracking . Returning to the library does not stop tracking. Check Playing now , the episode and the viewed time. Pause, then skip forward. The skipped interval should not count. If the wrong title appears, stop rather than correcting a different episode. Press Ctrl+P, choose Stop tracking and wait for Desktop tracking off . Check the local record in Watch history . An independent command-line listener needs its own Ctrl+C."
   ],
   [
+    "Windows-Preview.html#browse-simkl",
+    "Windows preview",
+    "Browse SIMKL",
+    "In builds with MiruBrowse , select a title and press Ctrl+B. Open a public page or use your system browser. Neither action authorizes account sync. The earlier d1c45fa ZIP has no MiruBrowse panel."
+  ],
+  [
     "Windows-Preview.html#preview-a-watchlist",
     "Windows preview",
     "Preview a watchlist",
-    "This optional PowerShell example runs in the extracted tracking preview folder. It reads the included synthetic file, not your library. .\\miru-bridge.exe snapshot-preview .\\watchlist-review.json Look for offline_review , Synthetic Series and Synthetic Film . A possible removal is a review item, not a deletion. This does not sign in, contact SIMKL or change your list. Local tracking, API access and the website are separate. What still needs Windows testing · Prepare a redacted report"
+    "In a portable build with watchlist-review.json , run this optional example in PowerShell from the extracted folder. It reads the included synthetic file, not your library. .\\miru-bridge.exe snapshot-preview .\\watchlist-review.json Look for offline_review , Synthetic Series and Synthetic Film . A possible removal is a review item, not a deletion. This does not sign in, contact SIMKL or change your list. Local tracking, API access and the website are separate."
+  ],
+  [
+    "Windows-Preview.html#uninstall-or-go-back",
+    "Windows preview",
+    "Uninstall or go back",
+    "Stop tracking, quit MiruSync and close any separate listeners. Save a private backup , including any custom database and adjacent queue. Keep the pre-upgrade backup separate. Installed: In Windows Settings , open Apps → Installed apps → MiruSync → … → Uninstall . Setup is intended to remove program files and shortcuts, not your library . Verify your data remains. Never delete %LOCALAPPDATA%\\MiruSync to uninstall. Portable: No uninstaller is needed. Set the extracted folder aside. It may contain preview.sqlite or another custom database. Don’t discard it until you’ve checked your backup. Going back: Use a trusted earlier build with a separate copy of its matching pre-upgrade library . Open that copy with --db , check a known bookmark and history, and leave the newer library untouched. If the database version is unsupported, stop. Don’t force a downgrade or send queued changes from both copies. What still needs Windows testing · Prepare a redacted report"
   ],
   [
     "Getting-Started.html",
     "Build from source",
     "Try a local library",
-    "Have a ZIP with mirusync.exe ? Open the Windows preview instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart."
+    "Have a Windows installer or portable ZIP? Start on Windows instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart."
   ],
   [
     "Getting-Started.html#before-you-start",
@@ -171,7 +195,7 @@ window.miruGuide = [
     "Support-Matrix.html",
     "Compatibility",
     "Check compatibility",
-    "Windows 11 is the target. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation. Look up a specific player, site or account to see exactly what was tested and what still needs proof."
+    "Windows 11 x64 is the primary target. These instructions do not qualify Windows 10, ARM64 or 32-bit builds. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation. Look up a specific player, site or account to see exactly what was tested and what still needs proof."
   ],
   [
     "Support-Matrix.html#players",
@@ -183,7 +207,7 @@ window.miruGuide = [
     "Support-Matrix.html#tracking-services",
     "Compatibility",
     "Tracking services",
-    "Account Native account updates In-app website SIMKL Manual, one-event CLI bridge. Live account delivery unverified. Planned Trakt, AniList, MyAnimeList Planned per provider Planned Kitsu, Anime-Planet, AniDB, Shikimori Capability review and integration pending Planned A service supporting a feature on its website does not prove an API supports it. Treat watch history, ratings, lists, favorites, notes, rewatch counts and account preferences as separate capabilities. No bulk account edits or history imports are part of this walkthrough."
+    "Account Native account updates In-app website SIMKL Manual bridge. Live account delivery and watchlist reads are unverified. Public pages in MiruBrowse builds only. Windows WebView2 runtime behavior unverified. No embedded sign-in. Trakt, AniList, MyAnimeList Planned per provider Planned Kitsu, Anime-Planet, AniDB, Shikimori Capability review and integration pending Planned A service supporting a feature on its website does not prove an API supports it. Treat watch history, ratings, lists, favorites, notes, rewatch counts and account preferences as separate capabilities. No bulk account edits or history imports are part of this walkthrough."
   ],
   [
     "Support-Matrix.html#streaming-sites",
@@ -279,7 +303,19 @@ window.miruGuide = [
     "SIMKL.html#three-separate-states",
     "SIMKL sync",
     "Three separate states",
-    "What to check What it tells you Local tracking Watched and Watch history describe this local library. The offline sample is a separate file review, not an import. Neither means you’re signed in. SIMKL API No account is connected by default. A read-only identity check is not permission to write. The bridge requires fresh authorization for an online command and separate confirmation to send an event. Live delivery is unverified. SIMKL website The tracking ZIP does not include MiruBrowse. Later review source adds a public-page panel and a Windows WebView2 adapter pending native tests. Sign-in uses your system browser and does not connect the API or change its queue. A signed-out website and an authorized API can coexist. If the website shows a different account, don’t send or retry anything. Confirm the intended account and exact episode first. MiruSync Connect records browser video observations. It is not the SIMKL website or a login method."
+    "What to check What it tells you Local tracking Watched and Watch history describe this local library. The offline sample is a separate file review, not an import. Neither means you’re signed in. SIMKL API No account is connected by default. A read-only identity check is not permission to write. The bridge requires fresh authorization for an online command and separate confirmation to send an event. Live delivery is unverified. SIMKL website The earlier d1c45fa ZIP has no MiruBrowse panel. Builds with MiruBrowse can request public media pages. Website sign-in belongs in your system browser. It does not connect the API or change its queue. A signed-out website and an authorized API can coexist. If the website shows a different account, don’t send or retry anything. Confirm the intended account and exact episode first. MiruSync Connect records browser video observations. It is not the SIMKL website or a login method."
+  ],
+  [
+    "SIMKL.html#open-a-public-page",
+    "SIMKL sync",
+    "Open a public page",
+    "MiruBrowse is an experimental way to visit public SIMKL pages, not an embedded account login. A network connection and the Microsoft Edge WebView2 Runtime are needed for in-app browsing on supported Windows builds. Local library edits don’t need either. Select one title or episode. Choose SIMKL on its card or press Ctrl+B to open MiruBrowse . Paste the public https://simkl.com/ link for the movie, anime or TV series, without tracking parameters, fragments or sign-in codes. Alternatively, choose Visit in MiruBrowse under SIMKL home , navigate to the right title and select Use page . Check the destination before continuing. A series link uses the card’s episode number. A valid address does not prove it is the right show. Check remakes, numbering and specials yourself. Use one episode, not a range. Choose Open in MiruBrowse or Open in system browser . Use Back to library (or Library in a narrow window) to return. Forget link clears the card link. Links are remembered only until you quit. If WebView2 is unavailable, choose the system browser yourself. Check the runtime if needed. Don’t paste a private login redirect into MiruBrowse. Opening a public page is not a watch event, a list import or evidence of live sync."
+  ],
+  [
+    "SIMKL.html#two-watchlist-previews",
+    "SIMKL sync",
+    "Two watchlist previews",
+    "snapshot-preview reads the included synthetic JSON file offline. Try the example . No login is needed. watchlist-preview , where included, is an online, read-only command. It needs a registered public client, separate system-browser approval and the matching numeric API account. It is designed to display a temporary list, not import it or send changes. Local tests don’t verify a live account. See MiruBridge before using real data."
   ],
   [
     "SIMKL.html#inspect-local-events",
@@ -318,6 +354,12 @@ window.miruGuide = [
     "The desktop's explicit --db path is the simplest way to choose a test file. Otherwise check MIRUSYNC_DB , then the default for your OS. The command-line tool takes a database path directly for library commands. Platform Default desktop path Windows %LOCALAPPDATA%\\MiruSync\\library.sqlite3 Linux $XDG_DATA_HOME/MiruSync/library.sqlite3 or ~/.local/share/MiruSync/library.sqlite3 macOS ~/Library/Application Support/MiruSync/library.sqlite3 These are storage locations, not a statement that the desktop or player adapters have been tested on all three systems. Keep the file on a private local volume. Don't assume it has application-level encryption."
   ],
   [
+    "Privacy.html#program-files-and-personal-data",
+    "Privacy and data",
+    "Program files and personal data",
+    "On Windows, Setup is designed to put the program in %LOCALAPPDATA%\\Programs\\MiruSync . The data normally lives in %LOCALAPPDATA%\\MiruSync . These are different folders. Two installations can open the same database. A custom --db path, including a test file in a portable folder, may be somewhere else entirely. A MiruBrowse build can also create a separate website profile under %LOCALAPPDATA%\\MiruSync\\MiruBrowse\\SIMKL . That profile is not a library backup or a SIMKL API grant. Keep it out of support attachments. Before removing or changing builds , identify the actual library path and keep a private copy."
+  ],
+  [
     "Privacy.html#test-a-backup-and-restore",
     "Privacy and data",
     "Test a backup and restore",
@@ -327,7 +369,7 @@ window.miruGuide = [
     "Privacy.html#keep-a-separate-archive",
     "Privacy and data",
     "Keep a separate archive",
-    "Stop the player listener with Ctrl+C , close the desktop and stop any other process using that database. Copy the database, its adjacent .simkl.sqlite3 queue if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library. Check the copy with miru-tool list using the copy's path . Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy. This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See SQLite's guidance on copying databases ."
+    "Choose Stop tracking if active and quit MiruSync. Use Ctrl+C for any independent command-line listener. Close other processes using that database. Copy the database, its adjacent .simkl.sqlite3 queue if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library. Check a second copy with miru-tool list using the copy's path . Keep one untouched backup. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy. This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See SQLite's guidance on copying databases ."
   ],
   [
     "Privacy.html#what-never-goes-in-a-report",
@@ -340,6 +382,12 @@ window.miruGuide = [
     "Troubleshooting",
     "Find the failing step",
     "Keep your original database intact. Start with one invented title in a disposable copy, and stop at the first step that fails."
+  ],
+  [
+    "Troubleshooting.html#setup",
+    "Troubleshooting",
+    "Setup",
+    "Windows blocks the file or asks for administrator access: Stop. Check the exact package and hash . Don’t bypass a warning. MiruSync Setup is intended for your own Windows account. No desktop shortcut: Search for MiruSync in Start. For a portable ZIP, open the extracted mirusync.exe instead. After an update: Don’t uninstall or delete the data folder to fix a missing library. Check the database path before going back ."
   ],
   [
     "Troubleshooting.html#portable-zip",
@@ -372,6 +420,12 @@ window.miruGuide = [
     "A jump to the end doesn't count the skipped interval. Replay a continuous stretch without seeking. Check the configured percentage, whether timing is available, and whether the current section was already counted. See the 24-minute example ."
   ],
   [
+    "Troubleshooting.html#webview2",
+    "Troubleshooting",
+    "WebView2",
+    "No MiruBrowse button? Check the build first. The earlier d1c45fa ZIP doesn’t include this feature. Installing the runtime won’t add it to that build. “WebView2 could not start” affects the embedded site. Try Open in system browser for the selected link or Visit in system browser for SIMKL home. To use the embedded view, check the Microsoft Edge WebView2 Runtime and restart MiruSync. On a managed PC, ask your administrator about a missing runtime. Page blocked or wrong episode? Use a public media link , not a sign-in page or redirect. Confirm the show and episode. Sign-in, downloads and other sites don’t belong in this panel. A failed page load doesn’t mean your local history was lost."
+  ],
+  [
     "Troubleshooting.html#my-browser-export-is-missing",
     "Troubleshooting",
     "My browser export is missing",
@@ -387,7 +441,7 @@ window.miruGuide = [
     "Troubleshooting.html#report-a-problem",
     "Troubleshooting",
     "Report a problem",
-    "Copy the outline below and replace private names with synthetic ones. Include the first failing step, not your whole log. Build / OS / player version: Test input (invented title + duration): Actions (including pause, seek, episode switch): Expected vs actual state after reopening: Where it failed: detection / identity / local save / account What to redact · Start a clean test"
+    "Copy the outline below and replace private names with synthetic ones. Include the first failing step, not your whole log. Version or build / Setup or Portable / Windows version: First failing step and exact error (remove private details): Expected result vs what happened after reopening: If relevant: player or WebView2 version, invented title and duration: What to redact · Start a clean test"
   ],
   [
     "Architecture.html",
@@ -477,7 +531,7 @@ window.miruGuide = [
     "Readiness.html#windows-checks",
     "Readiness",
     "Windows checks",
-    "These are tests to run , not passing results. Start with the Windows tracking preview , an isolated test library and a non-private clip. Record the source commit, ZIP digest, OS build and exact app versions with each result. A CI build or file hash does not demonstrate interactive playback. Path What would count as a pass Launch and save On a clean Windows desktop, check the package, launch the app, add an invented episode and bookmark it. Reopen the same library. Confirm the bookmark, zero viewing credit and retained local edits. Verify backup and restore into a separate file. Player and history Identify the exact player and episode. Compare play, pause, seek and rewind to actual time viewed. Check one completion per pass, switch episodes, stop, restart and confirm no further capture without opt-in. Repeat with two active players, only one selected. Browser playback Install Connect in a test profile, select one eligible video, save observations and replay into a fresh library. Verify only the chosen title gained valid credit. Test every browser and site separately. SIMKL API On an explicitly approved test account, confirm identity in the system browser. Only with separate write approval, send one reviewed event and verify the exact movie or episode remotely. Test cancellation, expiration, offline retry and uncertain delivery without duplicates. SIMKL website In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Treat website sign-in and session restoration as separate, unverified requirements. Account separation With the website signed out or using a different authorized test account, API identity, queue ownership and pending operations must not change. Website login is not API authorization. Keep each result separate: not run , blocked , failed or passed for this build . Record the first mismatch and redact the report . Only an explicit evidence entry qualifies a particular combination."
+    "These are tests to run , not passing results. Test Setup and Portable separately, with an isolated library and a non-private clip. Record the source commit, exact filename, SHA-256, OS build and app versions with each result. A CI build or file hash does not demonstrate interactive playback. Path What would count as a pass Setup and removal With a standard Windows user, install without elevation, launch from Start, upgrade and uninstall. Check program files and shortcuts separately from the user library, queue and custom data. Verify that data survives. Test rollback with a separate copy. Portable Extract into a fresh writable folder. Run without Setup. Check the normal and custom database paths, restart from a different folder and confirm which library reopens. Launch and save On a clean Windows desktop, check the package, launch the app, add an invented episode and bookmark it. Reopen the same library. Confirm the bookmark, zero viewing credit and retained local edits. Verify backup and restore into a separate file. Player and history Identify the exact player and episode. Compare play, pause, seek and rewind to actual time viewed. Check one completion per pass, switch episodes, stop, restart and confirm no further capture without opt-in. Repeat with two active players, only one selected. Browser playback Install Connect in a test profile, select one eligible video, save observations and replay into a fresh library. Verify only the chosen title gained valid credit. Test every browser and site separately. SIMKL API On an explicitly approved test account, confirm identity in the system browser. Only with separate write approval, send one reviewed event and verify the exact movie or episode remotely. Test cancellation, expiration, offline retry and uncertain delivery without duplicates. SIMKL website In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Check the explicit system-browser option with WebView2 missing. Embedded sign-in and session restoration are not certified. Account separation With the website signed out or using a different authorized test account, API identity, queue ownership and pending operations must not change. Website login is not API authorization. Keep each result separate: not run , blocked , failed or passed for this build . Record the first mismatch and redact the report . Only an explicit evidence entry qualifies a particular combination."
   ],
   [
     "Readiness.html#release-gates",

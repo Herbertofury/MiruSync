@@ -1,6 +1,6 @@
 # Try a local library
 
-Have a ZIP with `mirusync.exe`? [Open the Windows preview](Windows-Preview.md) instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.
+Have a Windows installer or portable ZIP? [Start on Windows](Windows-Preview.md) instead. The steps below build from source without an account or a media player. Put your first title in a separate database so you can check that it survives a restart.
 
 ## Before you start
 

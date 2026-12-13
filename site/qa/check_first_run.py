@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 from check_hub import links, temp_site
 
 BUILD = "https://github.com/Herbertofury/MiruSync/actions/runs/49127948973"
+RELEASES = "https://github.com/Herbertofury/MiruSync/releases"
 COMMANDS = {
     "portable-command": r".\mirusync.exe --db .\preview.sqlite",
     "sample-command": r".\miru-bridge.exe snapshot-preview .\watchlist-review.json",
@@ -17,7 +18,7 @@ COMMANDS = {
 def layout(page, width):
     overflow = page.evaluate("""() => {
       const overflowing = Array.from(document.querySelectorAll(
-        '#start, #start a, #start pre, #start .steps, #source, #source pre'
+        '#downloads, #downloads a, #downloads pre, .packages, #start, #start a, #start pre, #start .steps, #source, #source pre'
       )).filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
       return [document.documentElement.scrollWidth, overflowing.map(el => el.outerHTML.slice(0, 80))];
     }""")
@@ -27,6 +28,22 @@ def layout(page, width):
 def keyboard(page, fallback):
     page.locator(".intro .primary").focus()
     page.keyboard.press("Enter")
+    assert urlsplit(page.url).fragment == "downloads"
+    assert page.locator("#downloads:focus").count()
+    for control in ["#installer", "#portable", "#review-link", "#backup", "#windows-guide", ".verification summary"]:
+        page.keyboard.press("Tab")
+        assert page.locator(control + ":focus-visible").count(), control
+    page.keyboard.press("Space")
+    assert page.locator(".verification[open]").count()
+    page.keyboard.press("Tab")
+    assert page.locator('[data-copy="hash-command"]:focus-visible').count()
+    page.keyboard.press("Enter")
+    page.wait_for_function("() => document.getElementById('hash-command-state').textContent")
+    copied = page.evaluate("getSelection().toString()" if fallback else "navigator.clipboard.readText()")
+    assert copied == page.locator("#hash-command").inner_text()
+    assert "Get-FileHash -Algorithm SHA256 -LiteralPath" in copied
+    assert "extracted folder" not in page.locator("#hash-command-state").inner_text()
+    page.locator("#review-link").press("Enter")
     assert urlsplit(page.url).fragment == "start"
     assert page.locator("#start:focus").count()
     page.keyboard.press("Tab")
@@ -42,10 +59,15 @@ def keyboard(page, fallback):
         else:
             assert "extracted folder" in state and page.evaluate("navigator.clipboard.readText()") == command
     assert not page.locator("#portable-command-state").inner_text()
+    assert not page.locator("#hash-command-state").inner_text()
     assert not page.locator("#copy-state").inner_text()
     page.keyboard.press("/")
     for query, href in [
-        ("windows zip", "#start"),
+        ("windows zip", "#downloads"),
+        ("windows installer", "#downloads"),
+        ("portable releases", "#downloads"),
+        ("windows preview", "#start"),
+        ("review d1c45fa", "#start"),
         ("SIMKL website", "wiki/SIMKL.html#three-separate-states"),
         ("windows checksum", "wiki/Windows-Preview.html"),
         ("compatibility lookup", "wiki/Compatibility.html"),
@@ -84,6 +106,18 @@ def check(browser, path, base, width, scripts, axe):
         if scripts and offline:
             page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
         page.goto(url)
+        assert page.locator("nav a").first.get_attribute("href") == "#downloads"
+        assert page.locator(".packages a").count() == 2
+        for target, heading in [("#installer", "Windows installer"), ("#portable", "Portable ZIP")]:
+            card = page.locator(target)
+            assert card.is_visible() and card.get_attribute("href") == RELEASES
+            assert card.get_attribute("download") is None
+            assert card.locator("h3").inner_text() == heading
+        assert page.locator("#review-link").get_attribute("href") == "#start"
+        assert "Source code" in page.locator("#downloads").inner_text()
+        assert "unsigned" in page.locator(".availability").first.inner_text()
+        assert page.locator("#backup").get_attribute("href") == "wiki/Privacy.html#keep-a-separate-archive"
+        assert page.locator("#windows-guide").get_attribute("href") == "wiki/Windows-Preview.html"
         assert page.locator("#build").get_attribute("href") == BUILD
         assert page.locator("#source-zip").get_attribute("href").endswith(
             "/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip"
@@ -115,6 +149,11 @@ def check(browser, path, base, width, scripts, axe):
         else:
             assert not page.locator("[data-copy]:visible").count()
             page.locator(".intro .primary").click()
+            assert urlsplit(page.url).fragment == "downloads"
+            page.locator(".verification summary").click()
+            assert page.locator("#hash-command").is_visible()
+            layout(page, width)
+            page.locator("#review-link").click()
             assert urlsplit(page.url).fragment == "start"
         if scripts and width in (390, 768):
             # Follow the actual keyboard handoff, both offline and from a subpath.

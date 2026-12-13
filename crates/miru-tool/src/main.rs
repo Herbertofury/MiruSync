@@ -13,7 +13,11 @@ use std::{
 
 type Failure = Box<dyn Error>;
 
+const VERSION: &str = concat!(env!("CARGO_PKG_NAME"), " ", env!("CARGO_PKG_VERSION"));
+
 const HELP: &str = "MiruSync offline diagnostics\n\
+    miru-tool --version (-V)\n\
+    miru-tool --help (-h)\n\
     miru-tool list <database>\n\
     miru-tool add <database> <title>\n\
     miru-tool threshold <database> <1-100>\n\
@@ -29,6 +33,7 @@ fn run(args: Vec<String>, mut out: impl Write) -> Result<(), Failure> {
     match args.as_slice() {
         [] => writeln!(out, "{HELP}")?,
         [help] if help == "--help" || help == "-h" => writeln!(out, "{HELP}")?,
+        [flag] if flag == "--version" || flag == "-V" => writeln!(out, "{VERSION}")?,
         [command, path] if command == "list" => list(Path::new(path), &mut out)?,
         [command] if command == "players" => {
             for id in miru_detection::players()? {

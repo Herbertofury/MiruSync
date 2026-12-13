@@ -2,6 +2,12 @@
 
 Keep your original database intact. Start with one invented title in a disposable copy, and stop at the first step that fails.
 
+## Setup
+
+- **Windows blocks the file or asks for administrator access:** Stop. Check the [exact package and hash](Windows-Preview.md#choose-a-download). Don’t bypass a warning. MiruSync Setup is intended for your own Windows account.
+- **No desktop shortcut:** Search for **MiruSync** in Start. For a portable ZIP, open the extracted `mirusync.exe` instead.
+- **After an update:** Don’t uninstall or delete the data folder to fix a missing library. [Check the database path](Privacy.md#find-the-database) before [going back](Windows-Preview.md#uninstall-or-go-back).
+
 ## Portable ZIP
 
 - **No desktop app:** If you see another ZIP, use **Extract All** on it. If you see `Cargo.toml`, you have the source archive. Look for `mirusync.exe` rather than opening a command-line helper.
@@ -30,6 +36,14 @@ Check `--db`, `MIRUSYNC_DB` and [the default path](Privacy.md#find-the-database)
 
 A jump to the end doesn't count the skipped interval. Replay a continuous stretch without seeking. Check the configured percentage, whether timing is available, and whether the current section was already counted. [See the 24-minute example](Coverage.md#a-24-minute-episode).
 
+## WebView2
+
+**No MiruBrowse button?** Check the build first. The earlier `d1c45fa` ZIP doesn’t include this feature. Installing the runtime won’t add it to that build.
+
+**“WebView2 could not start”** affects the embedded site. Try **Open in system browser** for the selected link or **Visit in system browser** for SIMKL home. To use the embedded view, check the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) and restart MiruSync. On a managed PC, ask your administrator about a missing runtime.
+
+**Page blocked or wrong episode?** Use a [public media link](SIMKL.md#open-a-public-page), not a sign-in page or redirect. Confirm the show and episode. Sign-in, downloads and other sites don’t belong in this panel. A failed page load doesn’t mean your local history was lost.
+
 ## My browser export is missing
 
 The extension keeps the recording in the selected tab until you save it. A file download request is not proof of a completed download. [Check the recording and export](Connect.md#if-something-looks-wrong) before navigating away.
@@ -43,11 +57,10 @@ The local walkthrough doesn't transmit anything. Check [the SIMKL boundary](SIMK
 Copy the outline below and replace private names with synthetic ones. Include the first failing step, not your whole log.
 
 ```text
-Build / OS / player version:
-Test input (invented title + duration):
-Actions (including pause, seek, episode switch):
-Expected vs actual state after reopening:
-Where it failed: detection / identity / local save / account
+Version or build / Setup or Portable / Windows version:
+First failing step and exact error (remove private details):
+Expected result vs what happened after reopening:
+If relevant: player or WebView2 version, invented title and duration:
 ```
 
 [What to redact](Privacy.md#what-never-goes-in-a-report) · [Start a clean test](Getting-Started.md)

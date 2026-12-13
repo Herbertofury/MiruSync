@@ -1,6 +1,6 @@
 # Check compatibility
 
-**Windows 11 is the target.** The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.
+**Windows 11 x64 is the primary target.** These instructions do not qualify Windows 10, ARM64 or 32-bit builds. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.
 
 [Look up a specific player, site or account](Compatibility.md) to see exactly what was tested and what still needs proof.
 
@@ -24,7 +24,7 @@ Check title, episode, paused status, seek handling and timing against what you s
 
 | Account | Native account updates | In-app website |
 | --- | --- | --- |
-| [SIMKL](SIMKL.md) | Manual, one-event CLI bridge. Live account delivery unverified. | Planned |
+| [SIMKL](SIMKL.md) | Manual bridge. Live account delivery and watchlist reads are unverified. | [Public pages](SIMKL.md#open-a-public-page) in MiruBrowse builds only. Windows WebView2 runtime behavior unverified. No embedded sign-in. |
 | Trakt, AniList, MyAnimeList | Planned per provider | Planned |
 | Kitsu, Anime-Planet, AniDB, Shikimori | Capability review and integration pending | Planned |
 

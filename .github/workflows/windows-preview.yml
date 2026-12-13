@@ -1,7 +1,7 @@
 name: Windows development preview
 on:
   push:
-    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview']
+    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview', 'review/mirusync-v0.1.0']
   pull_request:
   workflow_dispatch:
 
@@ -59,3 +59,15 @@ jobs:
           path: dist/MiruSync-Windows-x64-preview.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build and test the normal Windows installer and portable package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-v0.1.0'
+        shell: pwsh
+        run: scripts/windows/Build-Release.ps1 -Version '0.1.0'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-v0.1.0'
+        with:
+          name: MiruSync-Windows-Release-0.1.0-${{ github.sha }}
+          path: dist-release/assets/*
+          if-no-files-found: error
+          retention-days: 30

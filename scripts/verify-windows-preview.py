@@ -58,6 +58,11 @@ def verify(outer, digest, commit, fixture):
     outer_data = outer.read_bytes()
     require(sha256(outer_data) == digest, "GitHub artifact checksum mismatch")
     portable = read_package(outer_data, {PORTABLE_NAME})[PORTABLE_NAME]
+    verify_portable(portable, commit, fixture)
+    return portable
+
+
+def verify_portable(portable, commit, fixture):
     files = read_package(portable, PACKAGE_FILES)
     checks = {}
     for line in files["SHA256SUMS"].decode("ascii").splitlines():
@@ -79,7 +84,7 @@ def verify(outer, digest, commit, fixture):
         require(offset + 26 <= len(binary) and binary[offset:offset + 4] == b"PE\0\0"
                 and struct.unpack_from("<H", binary, offset + 4)[0] == 0x8664
                 and struct.unpack_from("<H", binary, offset + 24)[0] == 0x20B, f"{name}: expected PE32+ x64")
-    return portable
+    return files
 
 
 def main():

@@ -37,6 +37,12 @@
       <div class="label series">Manage <span>/</span> Troubleshooting</div>
       <article><h1 id="find-the-failing-step">Find the failing step</h1>
 <p>Keep your original database intact. Start with one invented title in a disposable copy, and stop at the first step that fails.</p>
+<h2 id="setup">Setup</h2>
+<ul>
+<li><strong>Windows blocks the file or asks for administrator access:</strong> Stop. Check the <a href="Windows-Preview.html#choose-a-download">exact package and hash</a>. Don’t bypass a warning. MiruSync Setup is intended for your own Windows account.</li>
+<li><strong>No desktop shortcut:</strong> Search for <strong>MiruSync</strong> in Start. For a portable ZIP, open the extracted <code>mirusync.exe</code> instead.</li>
+<li><strong>After an update:</strong> Don’t uninstall or delete the data folder to fix a missing library. <a href="Privacy.html#find-the-database">Check the database path</a> before <a href="Windows-Preview.html#uninstall-or-go-back">going back</a>.</li>
+</ul>
 <h2 id="portable-zip">Portable ZIP</h2>
 <ul>
 <li><strong>No desktop app:</strong> If you see another ZIP, use <strong>Extract All</strong> on it. If you see <code>Cargo.toml</code>, you have the source archive. Look for <code>mirusync.exe</code> rather than opening a command-line helper.</li>
@@ -61,17 +67,20 @@
 </ol>
 <h2 id="position-changed-but-watched-did-not">Position changed but watched did not</h2>
 <p>A jump to the end doesn't count the skipped interval. Replay a continuous stretch without seeking. Check the configured percentage, whether timing is available, and whether the current section was already counted. <a href="Coverage.html#a-24-minute-episode">See the 24-minute example</a>.</p>
+<h2 id="webview2">WebView2</h2>
+<p><strong>No MiruBrowse button?</strong> Check the build first. The earlier <code>d1c45fa</code> ZIP doesn’t include this feature. Installing the runtime won’t add it to that build.</p>
+<p><strong>“WebView2 could not start”</strong> affects the embedded site. Try <strong>Open in system browser</strong> for the selected link or <strong>Visit in system browser</strong> for SIMKL home. To use the embedded view, check the <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/">Microsoft Edge WebView2 Runtime</a> and restart MiruSync. On a managed PC, ask your administrator about a missing runtime.</p>
+<p><strong>Page blocked or wrong episode?</strong> Use a <a href="SIMKL.html#open-a-public-page">public media link</a>, not a sign-in page or redirect. Confirm the show and episode. Sign-in, downloads and other sites don’t belong in this panel. A failed page load doesn’t mean your local history was lost.</p>
 <h2 id="my-browser-export-is-missing">My browser export is missing</h2>
 <p>The extension keeps the recording in the selected tab until you save it. A file download request is not proof of a completed download. <a href="Connect.html#if-something-looks-wrong">Check the recording and export</a> before navigating away.</p>
 <h2 id="local-only">Local only</h2>
 <p>The local walkthrough doesn't transmit anything. Check <a href="SIMKL.html">the SIMKL boundary</a> before expecting an account change. For an ambiguous remote result, verify the account and episode on the provider before retrying. Do not reconnect a different account or delete history to clear a queue.</p>
 <h2 id="report-a-problem">Report a problem</h2>
 <p>Copy the outline below and replace private names with synthetic ones. Include the first failing step, not your whole log.</p>
-<pre class="text"><code>Build / OS / player version:
-Test input (invented title + duration):
-Actions (including pause, seek, episode switch):
-Expected vs actual state after reopening:
-Where it failed: detection / identity / local save / account</code></pre>
+<pre class="text"><code>Version or build / Setup or Portable / Windows version:
+First failing step and exact error (remove private details):
+Expected result vs what happened after reopening:
+If relevant: player or WebView2 version, invented title and duration:</code></pre>
 <p><a href="Privacy.html#what-never-goes-in-a-report">What to redact</a> · <a href="Getting-Started.html">Start a clean test</a></p>
 </article>
       <nav class="pager" aria-label="Related guides">
@@ -80,7 +89,7 @@ Where it failed: detection / identity / local save / account</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#portable-zip">Portable ZIP</a><a href="#cannot-start">Cannot start</a><a href="#empty-library">Empty library</a><a href="#missing-or-wrong-episode">Missing or wrong episode</a><a href="#position-changed-but-watched-did-not">Position changed but watched did not</a><a href="#my-browser-export-is-missing">My browser export is missing</a><a href="#local-only">Local only</a><a href="#report-a-problem">Report a problem</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#setup">Setup</a><a href="#portable-zip">Portable ZIP</a><a href="#cannot-start">Cannot start</a><a href="#empty-library">Empty library</a><a href="#missing-or-wrong-episode">Missing or wrong episode</a><a href="#position-changed-but-watched-did-not">Position changed but watched did not</a><a href="#webview2">WebView2</a><a href="#my-browser-export-is-missing">My browser export is missing</a><a href="#local-only">Local only</a><a href="#report-a-problem">Report a problem</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

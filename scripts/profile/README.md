@@ -2,6 +2,10 @@
 
 An optional **maintainer tool**, not a service or a dependency of MiruSync. It samples one explicitly selected test workload plus observable descendants and writes a new local JSON receipt. Use a dedicated test machine or isolated user session. Never attach to unrelated personal processes.
 
+For a direct **MiruSync vs official SIMKL TV Tracker** comparison, use the
+[matched Windows protocol](Windows-Pair.md). The single-workload sampler
+below cannot establish a head-to-head result on its own.
+
 ## Set up
 
 Use Python 3.10+ in a separate development environment with [psutil](https://psutil.io/api/) 7.2.2. Run these commands from the repository root:

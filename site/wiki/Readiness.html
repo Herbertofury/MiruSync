@@ -94,7 +94,7 @@
 </tbody>
 </table></div>
 <h2 id="windows-checks">Windows checks</h2>
-<p>These are <strong>tests to run</strong>, not passing results. Start with the <a href="Windows-Preview.html">Windows tracking preview</a>, an isolated test library and a non-private clip. Record the source commit, ZIP digest, OS build and exact app versions with each result. A CI build or file hash does not demonstrate interactive playback.</p>
+<p>These are <strong>tests to run</strong>, not passing results. Test <a href="Windows-Preview.html#choose-a-download">Setup and Portable</a> separately, with an isolated library and a non-private clip. Record the source commit, exact filename, SHA-256, OS build and app versions with each result. A CI build or file hash does not demonstrate interactive playback.</p>
 <div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr class="header">
@@ -103,6 +103,14 @@
 </tr>
 </thead>
 <tbody>
+<tr class="odd">
+<td><strong>Setup and removal</strong></td>
+<td>With a standard Windows user, install without elevation, launch from Start, upgrade and uninstall. Check program files and shortcuts separately from the user library, queue and custom data. Verify that data survives. Test <a href="Windows-Preview.html#uninstall-or-go-back">rollback</a> with a separate copy.</td>
+</tr>
+<tr class="even">
+<td><strong>Portable</strong></td>
+<td>Extract into a fresh writable folder. Run without Setup. Check the normal and custom database paths, restart from a different folder and confirm which library reopens.</td>
+</tr>
 <tr class="odd">
 <td><strong>Launch and save</strong></td>
 <td>On a clean Windows desktop, check the package, launch the app, add an invented episode and bookmark it. Reopen the same library. Confirm the bookmark, zero viewing credit and retained local edits. Verify backup and restore into a separate file.</td>
@@ -121,7 +129,7 @@
 </tr>
 <tr class="odd">
 <td><strong>SIMKL website</strong></td>
-<td>In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Treat website sign-in and session restoration as separate, unverified requirements.</td>
+<td>In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Check the explicit system-browser option with WebView2 missing. Embedded sign-in and session restoration are not certified.</td>
 </tr>
 <tr class="even">
 <td><strong>Account separation</strong></td>

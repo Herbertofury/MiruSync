@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>MiruSync · Watch Anywhere. Sync Everywhere.</title>
-  <meta name="description" content="Try the MiruSync Windows preview with a local library, calculate watch coverage and check what works with your player or SIMKL.">
+  <meta name="description" content="Compare MiruSync Windows installer and portable options, check GitHub Releases, or try the separate tracking preview with a local library.">
   <link rel="icon" href="miru.svg" type="image/svg+xml">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -34,6 +34,8 @@
     <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10-1h8"/></symbol>
     <symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></symbol>
     <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5q0 1 1 1h16q1 0 1-1v-5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></symbol>
     <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
     <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/></symbol>
   </svg>
@@ -43,7 +45,7 @@
     <div class="wrap bar">
       <a class="brand" href="#top"><img width="37" height="37" src="miru.svg" alt="">MiruSync</a>
       <nav aria-label="Primary">
-        <a href="#start">Get started</a>
+        <a href="#downloads">Downloads</a>
         <a href="#desktop">Desktop</a>
         <a href="#guides">Guides</a>
         <a href="wiki/Readiness.html">Status</a>
@@ -63,10 +65,10 @@
           <h1>Watch Anywhere.<br><em>Sync Everywhere.</em></h1>
           <p>Track anime, TV and movies in a local library. MiruSync counts the parts you watch, not the parts you skip.</p>
           <div class="actions">
-            <a class="primary" href="#start">Windows preview <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="primary" href="#downloads">Windows downloads <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="secondary" href="wiki/index.html"><svg aria-hidden="true"><use href="#i-book"/></svg>Open wiki</a>
           </div>
-          <p class="caption">No SIMKL account needed. <a href="#source">Build from source</a> or <a href="wiki/Support-Matrix.html">check player support</a>.</p>
+          <p class="caption"><span>No SIMKL account needed.</span> <a href="#start">Tracking preview</a> · <a href="#source">Build from source</a> · <a href="wiki/Support-Matrix.html">Player support</a></p>
         </div>
 
         <noscript><p>The coverage calculator needs JavaScript. You can still <a href="wiki/Coverage.html">read how viewing time is counted</a>.</p></noscript>
@@ -123,18 +125,51 @@
       </div>
     </div>
 
+    <section class="wrap downloads" id="downloads" aria-labelledby="downloads-heading" tabindex="-1">
+      <p class="eyebrow">01 &nbsp; / &nbsp; Windows 11 · x64</p>
+      <h2 id="downloads-heading">Windows downloads</h2>
+      <p>Both options open GitHub Releases. Under <strong>Assets</strong>, choose a Windows file for your version, not <strong>Source code</strong>.</p>
+      <div class="packages">
+        <a id="installer" href="https://github.com/Herbertofury/MiruSync/releases">
+          <h3><svg aria-hidden="true"><use href="#i-install"/></svg>Windows installer</h3>
+          <p>For everyday use. Look for the setup file to install MiruSync and launch it from the Start menu.</p>
+          <span class="link">Find installer on GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></span>
+        </a>
+        <a id="portable" href="https://github.com/Herbertofury/MiruSync/releases">
+          <h3><svg aria-hidden="true"><use href="#i-folder"/></svg>Portable ZIP</h3>
+          <p>No setup wizard. Extract the entire Windows ZIP into a new folder, then open <code>mirusync.exe</code>.</p>
+          <span class="link">Find portable ZIP on GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></span>
+        </a>
+      </div>
+      <p class="availability">No matching file listed? The <a id="review-link" href="#start">earlier review build</a> is a separate unsigned test package.</p>
+      <p class="availability">Both options use the same library by default. <a id="backup" href="wiki/Privacy.html#keep-a-separate-archive">Back up before switching</a>. <a id="windows-guide" href="wiki/Windows-Preview.html">Read the Windows guide</a>.</p>
+      <details class="verification">
+        <summary>Verify your download (SHA-256)</summary>
+        <p>Compare the full SHA-256 hash with the one published for that exact file and version. If it differs or Windows blocks the file, stop. Don’t disable protection.</p>
+        <div class="terminal">
+          <div class="terminal-head">
+            <span><svg aria-hidden="true"><use href="#i-shield"/></svg>PowerShell · SHA-256</span>
+            <button data-copy="hash-command" class="edit" type="button" aria-label="Copy hash command" hidden><svg aria-hidden="true"><use href="#i-copy-icon"/></svg>Copy</button>
+          </div>
+          <pre><code id="hash-command">Get-FileHash -Algorithm SHA256 -LiteralPath ((Read-Host 'Path to downloaded file').Trim('"')) | Format-List Hash</code></pre>
+          <p class="caption">Paste the full path to your installer or ZIP when prompted. This reads the file without running it. A hash alone doesn’t prove who published it.</p>
+          <p class="caption" id="hash-command-state" role="status"></p>
+        </div>
+      </details>
+    </section>
+
     <section class="wrap first-run" id="start" aria-labelledby="start-heading" tabindex="-1">
       <div class="guide-head">
         <div>
-          <p class="eyebrow">01 &nbsp; / &nbsp; Windows 11 · x64</p>
-          <h2 id="start-heading">Try the portable preview</h2>
+          <p class="eyebrow">Review build &nbsp; / &nbsp; d1c45fa · Windows x64</p>
+          <h2 id="start-heading">Earlier tracking preview</h2>
         </div>
-        <a id="build" class="primary" href="https://github.com/Herbertofury/MiruSync/actions/runs/49127948973">Check Windows build <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a id="build" class="secondary" href="https://github.com/Herbertofury/MiruSync/actions/runs/49127948973">Check preview build <svg aria-hidden="true"><use href="#i-out"/></svg></a>
       </div>
       <div class="setup">
         <ol class="steps">
           <li>
-            <h3>Find the build on GitHub</h3>
+            <h3>Find the preview in GitHub Actions</h3>
             <p>Check <strong>Artifacts</strong> for <code>MiruSync-Windows-x64-d1c45fa…</code> after a successful run. Sign in to GitHub to download. If it’s not there or has expired, <a href="#source">build from source</a>.</p>
           </li>
           <li>
@@ -233,7 +268,10 @@
       </div>
       <p role="status" id="results" class="caption" hidden></p>
       <div class="topics">
-        <a href="#start" data-keywords="download GitHub actions zip artifact x64 unsigned build install PowerShell exe launch portable setup">
+        <a href="#downloads" data-keywords="download windows GitHub releases assets setup installer portable zip x64 SHA256 hash">
+          <svg aria-hidden="true"><use href="#i-install"/></svg><div><h3>Windows downloads</h3><p>Choose an installer or a portable ZIP in Releases.</p></div>
+        </a>
+        <a href="#start" data-keywords="download GitHub actions zip artifact x64 unsigned build install PowerShell exe launch portable setup review d1c45fa">
           <svg aria-hidden="true"><use href="#i-desktop"/></svg><div><h3>Windows preview</h3><p>Find the build and start a separate test library.</p></div>
         </a>
         <a href="wiki/Windows-Preview.html" data-keywords="windows portable zip artifact checksum sha256 powershell player session offline first run">

@@ -1,0 +1,61 @@
+"""Positive and negative source/receipt fixtures for public release verification."""
+from importlib.util import module_from_spec, spec_from_file_location
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from test_windows_preview import BUILD, digest, pe, zipped
+
+spec = spec_from_file_location("verify_release", Path(__file__).resolve().parents[1] / "windows" / "verify-release.py")
+release = module_from_spec(spec)
+spec.loader.exec_module(release)
+
+
+class WindowsReleaseVerification(unittest.TestCase):
+    def test_enforces_exact_package_and_installer_receipts(self):
+        for mode in (
+            "good", "bad-digest", "wrong-installed-file", "wrong-commit",
+            "wrong-version", "no-launch", "no-preservation", "extra-profile",
+            "wrong-arch", "wrong-fixture",
+        ):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                fixture = root / "fixture.json"
+                fixture.write_bytes(b'{"entries":[]}')
+                prefix = "MiruSync-0.1.0-Windows-x64"
+                portable = {
+                    "BUILD.md": f"Source commit: {BUILD}\nVersion: {'3.0.0' if mode == 'wrong-version' else '0.1.0'}\n".encode(),
+                    "LICENSE-GPUI": b"stub", "README.md": b"stub", "STATUS.md": b"stub",
+                    "watchlist-review.json": b"{}" if mode == "wrong-fixture" else fixture.read_bytes(),
+                    "mirusync.exe": pe(), "miru-bridge.exe": pe(), "miru-tool.exe": pe(),
+                }
+                portable[release.MANIFEST] = "".join(f"{digest(v)}  {k}\n" for k, v in portable.items()).encode()
+                setup = pe()
+                receipt = {
+                    "source_commit": "0" * 40 if mode == "wrong-commit" else BUILD,
+                    "installer_sha256": "0" * 64 if mode == "wrong-installed-file" else digest(setup),
+                    "architecture": "Arm64" if mode == "wrong-arch" else "X64",
+                    "installed_files_match": True,
+                    "native_window_open_close_reopen": mode != "no-launch",
+                    "per_user_shortcut_and_uninstall_entry": True,
+                    "uninstalled_files_and_retained_synthetic_library": mode != "no-preservation",
+                    "embedded_website_playback_account_tested": False,
+                }
+                outer = {f"{prefix}-Setup.exe": setup, f"{prefix}-Portable.zip": zipped(portable)}
+                outer[release.MANIFEST] = "".join(f"{digest(v)}  {k}\n" for k, v in outer.items()).encode()
+                outer[release.RECEIPT] = json.dumps(receipt).encode()
+                if mode == "extra-profile":
+                    outer["session.sqlite-wal"] = b"reject any extra path or private data"
+                data = zipped(outer)
+                archive = root / "actions.zip"
+                archive.write_bytes(data)
+                sha = "0" * 64 if mode == "bad-digest" else digest(data)
+                if mode == "good":
+                    files, hashes, checked = release.verified_assets(archive, sha, BUILD, "0.1.0", fixture)
+                    self.assertEqual(files, outer)
+                    self.assertEqual(hashes[f"{prefix}-Setup.exe"], digest(setup))
+                    self.assertEqual(checked, receipt)
+                else:
+                    with self.assertRaises(release.preview.VerificationError):
+                        release.verified_assets(archive, sha, BUILD, "0.1.0", fixture)

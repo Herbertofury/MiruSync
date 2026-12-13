@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Check compatibility · MiruSync</title>
-  <meta name="description" content="Windows 11 is the target. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation. Look up a specific player, site or account to see exactly what was tested and what still needs proof.">
+  <meta name="description" content="Windows 11 x64 is the primary target. These instructions do not qualify Windows 10, ARM64 or 32-bit builds. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation. Look up a specific player, site or account to see exactly what was tested and what still needs proof.">
   <link rel="icon" href="../miru.svg" type="image/svg+xml">
   <script src="../theme.js"></script>
   <link rel="stylesheet" href="guide.css">
@@ -36,7 +36,7 @@
     <main id="guide" tabindex="-1">
       <div class="label series">Explore <span>/</span> Compatibility</div>
       <article><h1 id="check-compatibility">Check compatibility</h1>
-<p><strong>Windows 11 is the target.</strong> The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.</p>
+<p><strong>Windows 11 x64 is the primary target.</strong> These instructions do not qualify Windows 10, ARM64 or 32-bit builds. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.</p>
 <p><a href="Compatibility.html">Look up a specific player, site or account</a> to see exactly what was tested and what still needs proof.</p>
 <h2 id="players">Players</h2>
 <p><strong>Experimental</strong> means an adapter exists but this exact combination still needs live playback evidence. <strong>Planned</strong> means don't rely on it in this preview.</p>
@@ -91,8 +91,8 @@
 <tbody>
 <tr class="odd">
 <td><a href="SIMKL.html">SIMKL</a></td>
-<td>Manual, one-event CLI bridge. Live account delivery unverified.</td>
-<td>Planned</td>
+<td>Manual bridge. Live account delivery and watchlist reads are unverified.</td>
+<td><a href="SIMKL.html#open-a-public-page">Public pages</a> in MiruBrowse builds only. Windows WebView2 runtime behavior unverified. No embedded sign-in.</td>
 </tr>
 <tr class="even">
 <td>Trakt, AniList, MyAnimeList</td>

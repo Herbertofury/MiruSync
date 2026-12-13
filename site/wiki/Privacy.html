@@ -62,6 +62,9 @@
 </tbody>
 </table></div>
 <p>These are storage locations, not a statement that the desktop or player adapters have been tested on all three systems. Keep the file on a private local volume. Don't assume it has application-level encryption.</p>
+<h2 id="program-files-and-personal-data">Program files and personal data</h2>
+<p>On Windows, Setup is designed to put the <strong>program</strong> in <code>%LOCALAPPDATA%\Programs\MiruSync</code>. The <strong>data</strong> normally lives in <code>%LOCALAPPDATA%\MiruSync</code>. These are different folders. Two installations can open the same database. A custom <code>--db</code> path, including a test file in a portable folder, may be somewhere else entirely.</p>
+<p>A MiruBrowse build can also create a separate website profile under <code>%LOCALAPPDATA%\MiruSync\MiruBrowse\SIMKL</code>. That profile is not a library backup or a SIMKL API grant. Keep it out of support attachments. <a href="Windows-Preview.html#uninstall-or-go-back">Before removing or changing builds</a>, identify the actual library path and keep a private copy.</p>
 <h2 id="test-a-backup-and-restore">Test a backup and restore</h2>
 <p>In PowerShell with the <a href="Getting-Started.html#windows-quick-start">disposable library</a>, choose two <strong>unused</strong> destinations. These commands are for a build whose <code>miru-tool --help</code> lists <code>backup</code> and <code>restore</code>.</p>
 <pre class="powershell"><code>$snapshot = Join-Path $work.FullName &quot;saved.sqlite3&quot;
@@ -72,9 +75,9 @@ cargo run --locked -p miru-tool -- list &quot;$restored&quot;</code></pre>
 <p>Compare a known item with the original. Open the copy using <code>--db "$restored"</code> to check bookmarks and favorites without replacing your current library. If a destination or its SQLite journal already exists, pick a completely new path. The snapshot includes the local library and history, <strong>not</strong> live player sessions, credentials or the provider queue. Keep it private. The snapshot retains the local library ID. Never send provider updates from both the original library and its restored copy.</p>
 <h2 id="keep-a-separate-archive">Keep a separate archive</h2>
 <ol type="1">
-<li>Stop the player listener with <strong>Ctrl+C</strong>, close the desktop and stop any other process using that database.</li>
+<li>Choose <strong>Stop tracking</strong> if active and quit MiruSync. Use <strong>Ctrl+C</strong> for any independent command-line listener. Close other processes using that database.</li>
 <li>Copy the database, its <strong>adjacent .simkl.sqlite3 queue</strong> if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library.</li>
-<li>Check the copy with <code>miru-tool list</code> using the <strong>copy's path</strong>. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.</li>
+<li>Check a second copy with <code>miru-tool list</code> using the <strong>copy's path</strong>. Keep one untouched backup. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.</li>
 </ol>
 <p>This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See <a href="https://www.sqlite.org/howtocorrupt.html">SQLite's guidance on copying databases</a>.</p>
 <h2 id="what-never-goes-in-a-report">What never goes in a report</h2>
@@ -87,7 +90,7 @@ cargo run --locked -p miru-tool -- list &quot;$restored&quot;</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#find-the-database">Find the database</a><a href="#test-a-backup-and-restore">Test a backup and restore</a><a href="#keep-a-separate-archive">Keep a separate archive</a><a href="#what-never-goes-in-a-report">What never goes in a report</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#find-the-database">Find the database</a><a href="#program-files-and-personal-data">Program files and personal data</a><a href="#test-a-backup-and-restore">Test a backup and restore</a><a href="#keep-a-separate-archive">Keep a separate archive</a><a href="#what-never-goes-in-a-report">What never goes in a report</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

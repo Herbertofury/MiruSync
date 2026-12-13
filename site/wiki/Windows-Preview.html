@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Open MiruSync on Windows · MiruSync</title>
-  <meta name="description" content="Have the portable ZIP? Extract it, open mirusync.exe and try a local episode. You don’t need Rust, a player or a SIMKL account. Windows x64 · unsigned tracking preview. This is not an installer. Only use a package from a source you trust. If Windows blocks it, stop and check the build with the distributor. Don’t turn off protection.">
+  <meta name="description" content="Choose Setup for a Start menu shortcut or Portable to run from a folder. Your first episode needs no account, media player or Rust installation. Windows 11 x64 is the target. These are preview instructions, not a claim of stable support. Use only files supplied with the build you chose. If Windows blocks one, stop and check its origin. Don’t disable protection.">
   <link rel="icon" href="../miru.svg" type="image/svg+xml">
   <script src="../theme.js"></script>
   <link rel="stylesheet" href="guide.css">
@@ -36,18 +36,34 @@
     <main id="guide" tabindex="-1">
       <div class="label series">Explore <span>/</span> Windows preview</div>
       <article><h1 id="open-mirusync-on-windows">Open MiruSync on Windows</h1>
-<p>Have the portable ZIP? Extract it, open <strong>mirusync.exe</strong> and try a local episode. You don’t need Rust, a player or a SIMKL account.</p>
+<p>Choose <strong>Setup</strong> for a Start menu shortcut or <strong>Portable</strong> to run from a folder. Your first episode needs no account, media player or Rust installation.</p>
 <blockquote>
-<p><strong>Windows x64 · unsigned tracking preview.</strong> This is not an installer. Only use a package from a source you trust. If Windows blocks it, stop and check the build with the distributor. Don’t turn off protection.</p>
+<p><strong>Windows 11 x64 is the target.</strong> These are preview instructions, not a claim of stable support. Use only files supplied with the build you chose. If Windows blocks one, stop and check its origin. Don’t disable protection.</p>
 </blockquote>
+<h2 id="choose-a-download">Choose a download</h2>
+<p>For v0.1.0, look for <strong>one</strong> of these files when available:</p>
+<ul>
+<li><a href="Windows-Preview.html#install-mirusync">Install MiruSync</a> · <code>MiruSync-0.1.0-Windows-x64-Setup.exe</code></li>
+<li><a href="Windows-Preview.html#unzip-the-preview">Run without installing</a> · <code>MiruSync-0.1.0-Windows-x64-Portable.zip</code></li>
+</ul>
+<p>Already use MiruSync? Stop tracking, quit the app and <a href="Privacy.html#keep-a-separate-archive">back up the library</a> before changing versions. Setup and Portable normally use the <strong>same library</strong> for your Windows account.</p>
+<p>To check a download, open the folder in File Explorer, type <code>powershell</code> in the address bar and press Enter. Run this command, then enter the exact filename, including the extension, without quotes:</p>
+<pre class="powershell"><code>Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host &quot;Downloaded filename&quot;) | Select-Object -ExpandProperty Hash</code></pre>
+<p>Compare all 64 characters with the SHA-256 supplied through a trusted channel for <strong>that file</strong>. Setup and Portable have different hashes. Don’t run a mismatched file or use a checksum from another build.</p>
+<h2 id="install-mirusync">Install MiruSync</h2>
+<ol type="1">
+<li>Open the <strong>Setup.exe</strong> file for your version. Setup is designed for the current user, without administrator rights. If asked to elevate, stop and verify the package.</li>
+<li>Keep the default program location, <code>%LOCALAPPDATA%\Programs\MiruSync</code>. Don’t choose your library folder.</li>
+<li>Finish setup. For a new library, open <strong>Start → MiruSync</strong>. To protect an existing library, skip automatic launch if offered and use the <a href="Windows-Preview.html#first-run">separate test path</a> below.</li>
+</ol>
 <h2 id="unzip-the-preview">Unzip the preview</h2>
 <ol type="1">
-<li>In File Explorer, right-click <code>MiruSync-Windows-x64-preview.zip</code> and choose <strong>Extract All</strong>. Use a new, private folder you can write to. If your GitHub Actions download holds another ZIP, extract that outer file first.</li>
-<li>Open the extracted folder. You should see <strong>mirusync.exe</strong>, <code>miru-tool.exe</code> and <code>miru-bridge.exe</code> together with the build notes and checksums. Keep them together. The tool and bridge are command-line helpers, not the desktop app.</li>
-<li>Open <code>BUILD.md</code> as text. Compare <strong>Source commit</strong> with the exact revision supplied with your download. Two different previews can share the same ZIP name. If you see <code>Cargo.toml</code> instead of the app, you have <a href="Getting-Started.html">source code</a>, not a Windows package.</li>
+<li>Right-click the portable ZIP and choose <strong>Extract All</strong>. Use a new, private folder you can write to. For older GitHub Actions downloads, extract the outer archive first if it contains another ZIP.</li>
+<li>Open the extracted folder. Keep <strong>mirusync.exe</strong>, <code>miru-tool.exe</code>, <code>miru-bridge.exe</code> and the supporting files together. Only <strong>mirusync.exe</strong> opens the desktop. If you see <code>Cargo.toml</code> instead, you have <a href="Getting-Started.html">source code</a>.</li>
+<li>If supplied, open <code>BUILD.md</code> as text and compare <strong>Source commit</strong> with your download details. The earlier unsigned <code>MiruSync-Windows-x64-preview.zip</code> can have different contents under the same name. Don’t mix files from different builds.</li>
 </ol>
 <h2 id="check-package">Check package</h2>
-<p>The tracking preview contains the three programs above, <code>BUILD.md</code>, <code>README.md</code>, <code>STATUS.md</code>, <code>LICENSE-GPUI</code>, <code>watchlist-review.json</code> and <code>SHA256SUMS</code>. The last file lists the SHA-256 hashes for the other eight.</p>
+<p><strong>Nine-file portable previews only.</strong> The three programs above come with <code>BUILD.md</code>, <code>README.md</code>, <code>STATUS.md</code>, <code>LICENSE-GPUI</code>, <code>watchlist-review.json</code> and <code>SHA256SUMS</code>. The last file lists the hashes of the other eight. This check does not apply to an installer or a different file layout.</p>
 <section id="package-check" aria-labelledby="package-label" hidden>
   <label id="package-label" for="package-files">Compare the nine extracted files</label>
   <p id="package-help">Select all nine at once. No ZIP, database or personal files. This check runs here, without uploading or running the files.</p>
@@ -56,13 +72,14 @@
   <output id="package-status" for="package-files" aria-live="polite" aria-atomic="true"></output>
 </section>
 <script src="check-package.js" defer></script>
-<p>A match checks <strong>consistency only</strong>. A modified package could include a modified manifest. Verify the ZIP against a separately trusted digest when provided. In PowerShell in the download folder:</p>
-<pre class="powershell"><code>Get-FileHash -Algorithm SHA256 -LiteralPath &quot;.\MiruSync-Windows-x64-preview.zip&quot; | Format-List Hash</code></pre>
-<p>Compare the entire hash for the <strong>same ZIP</strong>, not the outer Actions download. Stop on any mismatch. For missing files or an older preview, <a href="Troubleshooting.html#portable-zip">check the package</a> before launching.</p>
+<p>A match checks internal consistency, not the publisher. A modified package could include a modified manifest. <a href="Windows-Preview.html#choose-a-download">Check the original download</a> separately. For missing or changed files, <a href="Troubleshooting.html#portable-zip">stop before opening</a>.</p>
 <h2 id="first-run">First run</h2>
-<p><strong>First time on this PC?</strong> Double-click <strong>mirusync.exe</strong> in the extracted folder to open the <a href="Privacy.html#find-the-database">default local library</a>. It lives outside the ZIP. Unpacking another preview does not isolate your library.</p>
-<p><strong>Already have a library, or just testing?</strong> Instead, open PowerShell in the newly extracted folder and run the command below. Use a new filename if <code>preview.sqlite</code> already exists. Keep using this exact command and folder to reopen the same test library.</p>
-<pre class="powershell"><code>.\mirusync.exe --db .\preview.sqlite</code></pre>
+<p><strong>New to MiruSync?</strong> Launch from Start after Setup, or double-click <strong>mirusync.exe</strong> in the extracted portable folder. By default, your <a href="Privacy.html#find-the-database">library</a> lives in <code>%LOCALAPPDATA%\MiruSync</code>, not beside the program.</p>
+<p><strong>Already have a library, or just testing?</strong> Instead, open PowerShell in the folder containing <code>mirusync.exe</code>. This example makes a fresh database outside the program folder. Keep the terminal open. To reopen that same test, repeat only the last line.</p>
+<pre class="powershell"><code>$db = Join-Path $env:LOCALAPPDATA (&quot;MiruSync-test-&quot; + [guid]::NewGuid() + &quot;.sqlite3&quot;)
+$db
+.\mirusync.exe --db &quot;$db&quot;</code></pre>
+<p>If you started an older preview with <code>.\mirusync.exe --db .\preview.sqlite</code>, run that exact command from the <strong>original folder</strong> to reopen it. Don’t create a new database to recover a missing title.</p>
 <ol type="1">
 <li>Choose <strong>Add media</strong> (Ctrl+N). Type <code>Aerial River S01E03</code>. Check the suggested episode, then select <strong>Add to library</strong>. Expect <strong>Not watched</strong>.</li>
 <li>Select the pencil by <strong>Playback position</strong>, enter <code>7:05</code> and select <strong>Save</strong>. <strong>Actually viewed</strong> should stay at zero. A bookmark isn’t viewing credit.</li>
@@ -78,10 +95,19 @@
 <li>Check <strong>Playing now</strong>, the episode and the viewed time. Pause, then skip forward. The skipped interval should not count. If the wrong title appears, stop rather than correcting a different episode.</li>
 <li>Press Ctrl+P, choose <strong>Stop tracking</strong> and wait for <strong>Desktop tracking off</strong>. Check the local record in <strong>Watch history</strong>. An independent command-line listener needs its own Ctrl+C.</li>
 </ol>
+<h2 id="browse-simkl">Browse SIMKL</h2>
+<p>In builds with <strong>MiruBrowse</strong>, select a title and press Ctrl+B. <a href="SIMKL.html#open-a-public-page">Open a public page</a> or use your system browser. Neither action authorizes account sync. The earlier <code>d1c45fa</code> ZIP has no MiruBrowse panel.</p>
 <h2 id="preview-a-watchlist">Preview a watchlist</h2>
-<p>This optional PowerShell example runs in the extracted tracking preview folder. It reads the included <strong>synthetic</strong> file, not your library.</p>
+<p>In a portable build with <code>watchlist-review.json</code>, run this optional example in PowerShell from the extracted folder. It reads the included <strong>synthetic</strong> file, not your library.</p>
 <pre class="powershell"><code>.\miru-bridge.exe snapshot-preview .\watchlist-review.json</code></pre>
 <p>Look for <code>offline_review</code>, <strong>Synthetic Series</strong> and <strong>Synthetic Film</strong>. A possible removal is a review item, not a deletion. This does not sign in, contact SIMKL or change your list. <a href="SIMKL.html#three-separate-states">Local tracking, API access and the website</a> are separate.</p>
+<h2 id="uninstall-or-go-back">Uninstall or go back</h2>
+<ol type="1">
+<li>Stop tracking, quit MiruSync and close any separate listeners. <a href="Privacy.html#keep-a-separate-archive">Save a private backup</a>, including any custom database and adjacent queue. Keep the pre-upgrade backup separate.</li>
+<li><strong>Installed:</strong> In <a href="https://support.microsoft.com/en-us/windows/apps/uninstall-or-remove-apps-and-programs-in-windows">Windows Settings</a>, open <strong>Apps → Installed apps → MiruSync → … → Uninstall</strong>. Setup is intended to remove program files and shortcuts, <strong>not your library</strong>. Verify your data remains. Never delete <code>%LOCALAPPDATA%\MiruSync</code> to uninstall.</li>
+<li><strong>Portable:</strong> No uninstaller is needed. Set the extracted folder aside. It may contain <code>preview.sqlite</code> or another custom database. Don’t discard it until you’ve checked your backup.</li>
+<li><strong>Going back:</strong> Use a trusted earlier build with a separate <strong>copy of its matching pre-upgrade library</strong>. Open that copy with <code>--db</code>, check a known bookmark and history, and leave the newer library untouched. If the database version is unsupported, stop. Don’t force a downgrade or send queued changes from both copies.</li>
+</ol>
 <p><a href="Readiness.html#windows-checks">What still needs Windows testing</a> · <a href="Troubleshooting.html#report-a-problem">Prepare a redacted report</a></p>
 </article>
       <nav class="pager" aria-label="Related guides">
@@ -90,7 +116,7 @@
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#unzip-the-preview">Unzip the preview</a><a href="#check-package">Check package</a><a href="#first-run">First run</a><a href="#try-a-player">Try a player</a><a href="#preview-a-watchlist">Preview a watchlist</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#choose-a-download">Choose a download</a><a href="#install-mirusync">Install MiruSync</a><a href="#unzip-the-preview">Unzip the preview</a><a href="#check-package">Check package</a><a href="#first-run">First run</a><a href="#try-a-player">Try a player</a><a href="#browse-simkl">Browse SIMKL</a><a href="#preview-a-watchlist">Preview a watchlist</a><a href="#uninstall-or-go-back">Uninstall or go back</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

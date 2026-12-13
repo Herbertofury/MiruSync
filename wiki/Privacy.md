@@ -14,6 +14,12 @@ The desktop's explicit `--db` path is the simplest way to choose a test file. Ot
 
 These are storage locations, not a statement that the desktop or player adapters have been tested on all three systems. Keep the file on a private local volume. Don't assume it has application-level encryption.
 
+## Program files and personal data
+
+On Windows, Setup is designed to put the **program** in `%LOCALAPPDATA%\Programs\MiruSync`. The **data** normally lives in `%LOCALAPPDATA%\MiruSync`. These are different folders. Two installations can open the same database. A custom `--db` path, including a test file in a portable folder, may be somewhere else entirely.
+
+A MiruBrowse build can also create a separate website profile under `%LOCALAPPDATA%\MiruSync\MiruBrowse\SIMKL`. That profile is not a library backup or a SIMKL API grant. Keep it out of support attachments. [Before removing or changing builds](Windows-Preview.md#uninstall-or-go-back), identify the actual library path and keep a private copy.
+
 ## Test a backup and restore
 
 In PowerShell with the [disposable library](Getting-Started.md#windows-quick-start), choose two **unused** destinations. These commands are for a build whose `miru-tool --help` lists `backup` and `restore`.
@@ -30,9 +36,9 @@ Compare a known item with the original. Open the copy using `--db "$restored"` t
 
 ## Keep a separate archive
 
-1. Stop the player listener with **Ctrl+C**, close the desktop and stop any other process using that database.
+1. Choose **Stop tracking** if active and quit MiruSync. Use **Ctrl+C** for any independent command-line listener. Close other processes using that database.
 2. Copy the database, its **adjacent .simkl.sqlite3 queue** if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library.
-3. Check the copy with `miru-tool list` using the **copy's path**. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.
+3. Check a second copy with `miru-tool list` using the **copy's path**. Keep one untouched backup. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.
 
 This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See [SQLite's guidance on copying databases](https://www.sqlite.org/howtocorrupt.html).
 

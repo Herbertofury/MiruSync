@@ -22,15 +22,17 @@ The [acceptance ledger](../project/STATUS.md) is the authority for the current b
 
 ## Windows checks
 
-These are **tests to run**, not passing results. Start with the [Windows tracking preview](Windows-Preview.md), an isolated test library and a non-private clip. Record the source commit, ZIP digest, OS build and exact app versions with each result. A CI build or file hash does not demonstrate interactive playback.
+These are **tests to run**, not passing results. Test [Setup and Portable](Windows-Preview.md#choose-a-download) separately, with an isolated library and a non-private clip. Record the source commit, exact filename, SHA-256, OS build and app versions with each result. A CI build or file hash does not demonstrate interactive playback.
 
 | Path | What would count as a pass |
 | --- | --- |
+| **Setup and removal** | With a standard Windows user, install without elevation, launch from Start, upgrade and uninstall. Check program files and shortcuts separately from the user library, queue and custom data. Verify that data survives. Test [rollback](Windows-Preview.md#uninstall-or-go-back) with a separate copy. |
+| **Portable** | Extract into a fresh writable folder. Run without Setup. Check the normal and custom database paths, restart from a different folder and confirm which library reopens. |
 | **Launch and save** | On a clean Windows desktop, check the package, launch the app, add an invented episode and bookmark it. Reopen the same library. Confirm the bookmark, zero viewing credit and retained local edits. Verify backup and restore into a separate file. |
 | **Player and history** | Identify the exact player and episode. Compare play, pause, seek and rewind to actual time viewed. Check one completion per pass, switch episodes, stop, restart and confirm no further capture without opt-in. Repeat with two active players, only one selected. |
 | **Browser playback** | Install Connect in a test profile, select one eligible video, save observations and replay into a fresh library. Verify only the chosen title gained valid credit. Test every browser and site separately. |
 | **SIMKL API** | On an explicitly approved test account, confirm identity in the system browser. Only with separate write approval, send one reviewed event and verify the exact movie or episode remotely. Test cancellation, expiration, offline retry and uncertain delivery without duplicates. |
-| **SIMKL website** | In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Treat website sign-in and session restoration as separate, unverified requirements. |
+| **SIMKL website** | In a build that includes MiruBrowse, open a public episode in WebView2. Verify its identity, back/forward/reload, resize, library return and browser teardown without changing watch history. Check the explicit system-browser option with WebView2 missing. Embedded sign-in and session restoration are not certified. |
 | **Account separation** | With the website signed out or using a different authorized test account, API identity, queue ownership and pending operations must not change. Website login is not API authorization. |
 
 Keep each result separate: **not run**, **blocked**, **failed** or **passed for this build**. Record the first mismatch and [redact the report](Privacy.md#what-never-goes-in-a-report). Only an explicit [evidence entry](Compatibility.md) qualifies a particular combination.

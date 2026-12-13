@@ -8,9 +8,25 @@ Seeing **Watched** in MiruSync isn't a receipt from SIMKL. The offline walkthrou
 | --- | --- |
 | **Local tracking** | **Watched** and **Watch history** describe this local library. The [offline sample](Windows-Preview.md#preview-a-watchlist) is a separate file review, not an import. Neither means you’re signed in. |
 | **SIMKL API** | No account is connected by default. A read-only identity check is not permission to write. The bridge requires fresh authorization for an online command and separate confirmation to send an event. Live delivery is unverified. |
-| **SIMKL website** | The tracking ZIP does not include MiruBrowse. Later review source adds a public-page panel and a Windows WebView2 adapter pending native tests. Sign-in uses your system browser and does not connect the API or change its queue. |
+| **SIMKL website** | The earlier `d1c45fa` ZIP has no MiruBrowse panel. Builds with [MiruBrowse](SIMKL.md#open-a-public-page) can request public media pages. Website sign-in belongs in your system browser. It does not connect the API or change its queue. |
 
 A signed-out website and an authorized API can coexist. If the website shows a different account, don’t send or retry anything. Confirm the intended account and exact episode first. [MiruSync Connect](Connect.md) records browser video observations. It is not the SIMKL website or a login method.
+
+## Open a public page
+
+MiruBrowse is an **experimental** way to visit public SIMKL pages, not an embedded account login. A network connection and the Microsoft Edge WebView2 Runtime are needed for in-app browsing on supported Windows builds. Local library edits don’t need either.
+
+1. Select one title or episode. Choose **SIMKL** on its card or press Ctrl+B to open **MiruBrowse**.
+2. Paste the public `https://simkl.com/` link for the movie, anime or TV series, without tracking parameters, fragments or sign-in codes. Alternatively, choose **Visit in MiruBrowse** under **SIMKL home**, navigate to the right title and select **Use page**.
+3. Check the destination before continuing. A series link uses the card’s episode number. A valid address does **not** prove it is the right show. Check remakes, numbering and specials yourself. Use one episode, not a range.
+4. Choose **Open in MiruBrowse** or **Open in system browser**. Use **Back to library** (or **Library** in a narrow window) to return. **Forget link** clears the card link. Links are remembered only until you quit.
+
+If WebView2 is unavailable, choose the system browser yourself. [Check the runtime](Troubleshooting.md#webview2) if needed. Don’t paste a private login redirect into MiruBrowse. Opening a public page is not a watch event, a list import or evidence of live sync.
+
+## Two watchlist previews
+
+- **`snapshot-preview`** reads the included synthetic JSON file offline. [Try the example](Windows-Preview.md#preview-a-watchlist). No login is needed.
+- **`watchlist-preview`**, where included, is an **online, read-only** command. It needs a registered public client, separate system-browser approval and the matching numeric API account. It is designed to display a temporary list, not import it or send changes. Local tests don’t verify a live account. See [MiruBridge](../crates/miru-bridge/README.md) before using real data.
 
 ## Inspect local events
 
