@@ -1,0 +1,41 @@
+name: Publish verified MiruSync v0.1.0
+on:
+  push:
+    branches: ['release/mirusync-v0.1.0-publish']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-mirusync-v0.1.0
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Herbertofury/MiruSync' && github.ref == 'refs/heads/release/mirusync-v0.1.0-publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      SOURCE_SHA: '9385b72fce795d981cad5eb591a1ac1343a89b99'
+      ARTIFACT_RUN: '49137001363'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: promotion
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: '9385b72fce795d981cad5eb591a1ac1343a89b99'
+          persist-credentials: false
+          path: tested-source
+      - name: Publish exact verified Windows assets
+        working-directory: tested-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          export ASSET_SHA_FILE="$GITHUB_WORKSPACE/promotion/scripts/windows/publish-v0.1.0/expected-assets.sha256"
+          bash "$GITHUB_WORKSPACE/promotion/scripts/windows/publish-v0.1.0/promote.sh"
