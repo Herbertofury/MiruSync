@@ -94,7 +94,9 @@ impl Proposal {
             }
             body
         } else {
-            if !entry.watched || event.at_ms > 253_402_300_799_999 {
+            // The queue checks current watched state on every send path.
+            // Readback reconstructs the original fingerprint even after undo.
+            if event.at_ms > 253_402_300_799_999 {
                 return Err(Error::Stale);
             }
             let utc = UNIX_EPOCH

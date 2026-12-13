@@ -2,7 +2,7 @@
 
 Welcome to the MiruSync wiki! Track what you actually watched. A jump to the credits moves your bookmark, not your watch history.
 
-> **Development preview.** Start with a disposable local library. No provider login is needed for the walkthrough. Windows playback and live account sync need separate verification.
+> **Windows v0.1.1 · Prerelease.** Try a disposable local library without signing in. [See what was tested](Readiness.md#package-evidence) before relying on player detection or live sync.
 
 ## Pick a starting point
 
@@ -27,6 +27,6 @@ Switching versions? [Back up first](Privacy.md#keep-a-separate-archive), then [u
 
 ## Under the hood
 
-[Follow an observation](Architecture.md) from a player to the local database. See [how benchmarks work](Benchmarks.md) and [what still blocks a release](Readiness.md).
+[Follow an observation](Architecture.md) from a player to the local database. See [how benchmarks work](Benchmarks.md) and [what still needs verification](Readiness.md).
 
 **MiruSync** · Watch Anywhere. Sync Everywhere. · [Source repository](https://github.com/Herbertofury/MiruSync)

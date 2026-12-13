@@ -41,15 +41,15 @@
 <p><strong>Windows 11 x64 is the target.</strong> These are preview instructions, not a claim of stable support. Use only files supplied with the build you chose. If Windows blocks one, stop and check its origin. Don’t disable protection.</p>
 </blockquote>
 <h2 id="choose-a-download">Choose a download</h2>
-<p>For v0.1.0, look for <strong>one</strong> of these files when available:</p>
+<p>Choose <strong>one</strong> unsigned Windows x64 package from the <a href="https://github.com/Herbertofury/MiruSync/releases/tag/v0.1.1">v0.1.1 prerelease</a>:</p>
 <ul>
-<li><a href="Windows-Preview.html#install-mirusync">Install MiruSync</a> · <code>MiruSync-0.1.0-Windows-x64-Setup.exe</code></li>
-<li><a href="Windows-Preview.html#unzip-the-preview">Run without installing</a> · <code>MiruSync-0.1.0-Windows-x64-Portable.zip</code></li>
+<li><a href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Setup.exe">MiruSync-0.1.1-Windows-x64-Setup.exe</a> · <a href="Windows-Preview.html#install-mirusync">Install for this user</a></li>
+<li><a href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Portable.zip">MiruSync-0.1.1-Windows-x64-Portable.zip</a> · <a href="Windows-Preview.html#unzip-the-preview">Run from a folder</a></li>
 </ul>
 <p>Already use MiruSync? Stop tracking, quit the app and <a href="Privacy.html#keep-a-separate-archive">back up the library</a> before changing versions. Setup and Portable normally use the <strong>same library</strong> for your Windows account.</p>
 <p>To check a download, open the folder in File Explorer, type <code>powershell</code> in the address bar and press Enter. Run this command, then enter the exact filename, including the extension, without quotes:</p>
 <pre class="powershell"><code>Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host &quot;Downloaded filename&quot;) | Select-Object -ExpandProperty Hash</code></pre>
-<p>Compare all 64 characters with the SHA-256 supplied through a trusted channel for <strong>that file</strong>. Setup and Portable have different hashes. Don’t run a mismatched file or use a checksum from another build.</p>
+<p>Compare all 64 characters with the line for <strong>that file</strong> in <a href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/SHA256SUMS">v0.1.1 SHA256SUMS</a>. This is the download list, not the manifest inside the ZIP. Stop on any difference. <a href="Readiness.html#package-evidence">See what the Windows run checked</a>.</p>
 <h2 id="install-mirusync">Install MiruSync</h2>
 <ol type="1">
 <li>Open the <strong>Setup.exe</strong> file for your version. Setup is designed for the current user, without administrator rights. If asked to elevate, stop and verify the package.</li>
@@ -63,7 +63,7 @@
 <li>If supplied, open <code>BUILD.md</code> as text and compare <strong>Source commit</strong> with your download details. The earlier unsigned <code>MiruSync-Windows-x64-preview.zip</code> can have different contents under the same name. Don’t mix files from different builds.</li>
 </ol>
 <h2 id="check-package">Check package</h2>
-<p><strong>Nine-file portable previews only.</strong> The three programs above come with <code>BUILD.md</code>, <code>README.md</code>, <code>STATUS.md</code>, <code>LICENSE-GPUI</code>, <code>watchlist-review.json</code> and <code>SHA256SUMS</code>. The last file lists the hashes of the other eight. This check does not apply to an installer or a different file layout.</p>
+<p><strong>For the nine original files in the v0.1.1 Portable ZIP or the earlier <code>d1c45fa</code> preview.</strong> The three programs above come with <code>BUILD.md</code>, <code>README.md</code>, <code>STATUS.md</code>, <code>LICENSE-GPUI</code>, <code>watchlist-review.json</code> and <code>SHA256SUMS</code>. The last file lists the hashes of the other eight. This check does not apply to an installer or a different file layout.</p>
 <section id="package-check" aria-labelledby="package-label" hidden>
   <label id="package-label" for="package-files">Compare the nine extracted files</label>
   <p id="package-help">Select all nine at once. No ZIP, database or personal files. This check runs here, without uploading or running the files.</p>
@@ -95,6 +95,7 @@ $db
 <li>Check <strong>Playing now</strong>, the episode and the viewed time. Pause, then skip forward. The skipped interval should not count. If the wrong title appears, stop rather than correcting a different episode.</li>
 <li>Press Ctrl+P, choose <strong>Stop tracking</strong> and wait for <strong>Desktop tracking off</strong>. Check the local record in <strong>Watch history</strong>. An independent command-line listener needs its own Ctrl+C.</li>
 </ol>
+<p><a href="Readiness.html#capture-a-windows-trial">Capture a Windows trial</a> to check the exact build, player, viewing credit and saved event without signing in.</p>
 <h2 id="browse-simkl">Browse SIMKL</h2>
 <p>In builds with <strong>MiruBrowse</strong>, select a title and press Ctrl+B. <a href="SIMKL.html#open-a-public-page">Open a public page</a> or use your system browser. For anime, <a href="SIMKL.html#review-an-anime-episode">check the title ID and episode</a> before trusting the destination. Neither opening nor saving a link authorizes account sync. The earlier <code>d1c45fa</code> ZIP has no MiruBrowse panel.</p>
 <h2 id="preview-a-watchlist">Preview a watchlist</h2>

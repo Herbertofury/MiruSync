@@ -6,10 +6,10 @@ Choose **Setup** for a Start menu shortcut or **Portable** to run from a folder.
 
 ## Choose a download
 
-For v0.1.0, look for **one** of these files when available:
+Choose **one** unsigned Windows x64 package from the [v0.1.1 prerelease](https://github.com/Herbertofury/MiruSync/releases/tag/v0.1.1):
 
-- [Install MiruSync](Windows-Preview.md#install-mirusync) · `MiruSync-0.1.0-Windows-x64-Setup.exe`
-- [Run without installing](Windows-Preview.md#unzip-the-preview) · `MiruSync-0.1.0-Windows-x64-Portable.zip`
+- [MiruSync-0.1.1-Windows-x64-Setup.exe](https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Setup.exe) · [Install for this user](Windows-Preview.md#install-mirusync)
+- [MiruSync-0.1.1-Windows-x64-Portable.zip](https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Portable.zip) · [Run from a folder](Windows-Preview.md#unzip-the-preview)
 
 Already use MiruSync? Stop tracking, quit the app and [back up the library](Privacy.md#keep-a-separate-archive) before changing versions. Setup and Portable normally use the **same library** for your Windows account.
 
@@ -19,7 +19,7 @@ To check a download, open the folder in File Explorer, type `powershell` in the 
 Get-FileHash -Algorithm SHA256 -LiteralPath (Read-Host "Downloaded filename") | Select-Object -ExpandProperty Hash
 ```
 
-Compare all 64 characters with the SHA-256 supplied through a trusted channel for **that file**. Setup and Portable have different hashes. Don’t run a mismatched file or use a checksum from another build.
+Compare all 64 characters with the line for **that file** in [v0.1.1 SHA256SUMS](https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/SHA256SUMS). This is the download list, not the manifest inside the ZIP. Stop on any difference. [See what the Windows run checked](Readiness.md#package-evidence).
 
 ## Install MiruSync
 
@@ -35,7 +35,7 @@ Compare all 64 characters with the SHA-256 supplied through a trusted channel fo
 
 ## Check package
 
-**Nine-file portable previews only.** The three programs above come with `BUILD.md`, `README.md`, `STATUS.md`, `LICENSE-GPUI`, `watchlist-review.json` and `SHA256SUMS`. The last file lists the hashes of the other eight. This check does not apply to an installer or a different file layout.
+**For the nine original files in the v0.1.1 Portable ZIP or the earlier `d1c45fa` preview.** The three programs above come with `BUILD.md`, `README.md`, `STATUS.md`, `LICENSE-GPUI`, `watchlist-review.json` and `SHA256SUMS`. The last file lists the hashes of the other eight. This check does not apply to an installer or a different file layout.
 
 A match checks internal consistency, not the publisher. A modified package could include a modified manifest. [Check the original download](Windows-Preview.md#choose-a-download) separately. For missing or changed files, [stop before opening](Troubleshooting.md#portable-zip).
 
@@ -68,6 +68,8 @@ To try filenames instead, choose **Files** (Ctrl+O), select one or more test vid
 2. Select only the intended app. Choose **Track selected apps**, then **Back to library**. If paused, first choose **Resume tracking**. Returning to the library does not stop tracking.
 3. Check **Playing now**, the episode and the viewed time. Pause, then skip forward. The skipped interval should not count. If the wrong title appears, stop rather than correcting a different episode.
 4. Press Ctrl+P, choose **Stop tracking** and wait for **Desktop tracking off**. Check the local record in **Watch history**. An independent command-line listener needs its own Ctrl+C.
+
+[Capture a Windows trial](Readiness.md#capture-a-windows-trial) to check the exact build, player, viewing credit and saved event without signing in.
 
 ## Browse SIMKL
 

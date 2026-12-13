@@ -34,7 +34,7 @@ MiruBrowse is **experimental**. In-app browsing needs a network connection and M
 3. Compare the destination with your selection. For anime, use a single sequential episode. Stop if the numbers differ. This panel won’t convert seasons or ranges. An unnumbered anime title can open its title page only.
 4. Choose **Open in MiruBrowse** or **Open in system browser**. Use **Back to library** (or **Library** in a narrow window) to return. **Forget link** clears the card link.
 
-In the review build, **Local: Absolute episode** means the card has one sequential number, not that the show is correct. **Title only** accepts just the anime title page. **Special**, **Season numbering**, **Episode range** and **Check numbering** don't give you a regular episode link.
+In v0.1.1, **Local: Absolute episode** means the card has one sequential number, not that the show is correct. **Title only** accepts just the anime title page. **Special**, **Season numbering**, **Episode range** and **Check numbering** don't give you a regular episode link.
 
 Card links last only until you quit. They don't enable sync. If WebView2 is unavailable, choose the system browser or [check the runtime](Troubleshooting.md#webview2). Keep website sign-in in your system browser.
 
@@ -58,11 +58,11 @@ cargo run --locked -p miru-bridge -- events "$db"
 
 ## Opt in to an anime queue
 
-**Windows review source only.** Check `miru-bridge --help` first. The v0.1.0 package has the [manual bridge](SIMKL.md#manual-transfer), not these new commands. Live provider delivery is unverified. Don't use the fictional examples or a replay for this test.
+**Windows v0.1.1 · One supervised episode.** Check `miru-bridge --help` first. The v0.1.0 package has the [manual bridge](SIMKL.md#manual-transfer) only. Live delivery is unverified. For testing, use only an approved test account with explicit write permission. Never send a replay or fictional title.
 
-1. **Choose a fresh episode.** Add one real, not-yet-watched anime episode before playback. Check its category and number. Use the local `MEDIA` ID shown by `miru-tool add` or `miru-tool list LIBRARY`. Stop if the item has prior viewing credit or watch history. A manual mark, replay import or rewatch doesn’t qualify.
-2. **Check the catalog.** For a separate read-only check, run `miru-bridge anime-catalog SIMKL_ID EPISODE PUBLIC_CLIENT_ID` in an interactive terminal. Use your registered app’s public client ID. This online lookup checks the [parent title](https://api.simkl.org/api-reference/simkl/get-anime) and a single aired regular episode. It sends no local filename and doesn't sign in, save a mapping or write history.
-3. **Check the account.** `miru-bridge account PUBLIC_CLIENT_ID` requests read-only access in your system browser. Use its numeric `ACCOUNT`, not your username. See [registration and permissions](../crates/miru-bridge/README.md).
+1. **Choose a fresh episode.** Add one real, not-yet-watched anime episode before playback. Check its category and number. Use `miru-bridge anime-items LIBRARY` to find `media=` beside the right title and episode. Check `miru-tool list LIBRARY` for zero credit and `miru-bridge events LIBRARY` for prior watches. Stop if this isn't a fresh first watch. A manual mark, replay import or rewatch doesn’t qualify.
+2. **Check the catalog.** For a separate read-only check, run `miru-bridge anime-catalog SIMKL_ID EPISODE PUBLIC_CLIENT_ID` in an interactive terminal. Use your registered app’s public client ID. This online lookup checks the [parent title](https://api.simkl.org/api-reference/simkl/get-anime) and a single aired regular episode. It sends no local filename and doesn't sign in, save a mapping or write history. If you know the TVDB coordinates, `miru-bridge anime-catalog-tvdb SIMKL_ID TVDB_SEASON TVDB_EPISODE PUBLIC_CLIENT_ID` checks a cross-reference only. It doesn't convert the file.
+3. **Check the account.** `miru-bridge account PUBLIC_CLIENT_ID` requests read-only access in your system browser. Use its numeric `ACCOUNT`, not your username. Check the exact episode is unwatched on that same account before the trial. If you can't establish a baseline, stop. See [registration and permissions](../crates/miru-bridge/README.md).
 4. **Choose one player.** Stop other trackers, including desktop tracking. Open the intended player with the clip paused at the start. Use `miru-tool players` to find the exact current `PLAYER_ID`. If it isn’t listed, [stop here](Troubleshooting.md#missing-or-wrong-episode).
 
 Run this from the folder containing the new tools. Replace `LIBRARY` with the existing database path and the other capitals with the values above. Never substitute a secret or token for the public client ID.
@@ -87,7 +87,7 @@ For a single event, the [bridge guide](../crates/miru-bridge/README.md) explains
 
 ## What counts as success
 
-Run `miru-bridge status LIBRARY ACCOUNT` locally. A missing row isn’t a receipt. A server can acknowledge one episode without echoing its number.
+Run `miru-bridge status LIBRARY ACCOUNT` locally. Find the same **event**, SIMKL title and attempt count. A missing row isn’t a receipt. A server can acknowledge one episode without echoing its number.
 
 | Queue state | Next step |
 | --- | --- |
@@ -106,6 +106,8 @@ For an interrupted **Pending** event, review the original ID and action before u
 For **Unknown** or **Acknowledged** history, `miru-bridge verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID` checks the selected item online without retrying the write. This [watched lookup](https://api.simkl.org/api-reference/simkl/get-watched) needs another grant with [write scope](https://api.simkl.org/api-reference/oauth2-scopes) because it uses POST. It does not edit history or change the delivery state.
 
 Check the same account, catalog ID and **that episode's own watched flag**. A series marked completed, an episode count or a neighboring episode doesn't prove this watch. Missing or contradictory details are inconclusive. Even the same UTC second cannot tell you which client recorded it.
+
+**For a supervised trial**, note these results separately: one local completion, one queue event and attempt, response state, then the exact episode's change from unwatched to watched. Check neighboring episodes are unchanged. An already watched episode can't demonstrate a new change. If the response is **Unknown**, keep that uncertainty even if the remote flag now says watched. Never resend just to test.
 
 ## Watching versus history
 

@@ -173,6 +173,7 @@ input[type="range"] {
 .link { color: var(--accent); gap: .5rem; width: fit-content; min-height: 42px; font-weight: 610; margin-top: .9rem; }
 .link:hover { text-decoration: underline; text-underline-offset: .29em; }
 .downloads h2 + p { margin-top: .8rem; text-wrap: pretty; }
+.release-summary strong { color: var(--fg); }
 .packages { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 1.5rem 0 1.1rem; }
 .packages a {
   display: flex; flex-direction: column; padding: clamp(1rem,2.1vw,1.75rem); padding-bottom: 1rem;
@@ -184,7 +185,8 @@ input[type="range"] {
 .packages #portable h3 svg { color: var(--sky); }
 .packages p { font-size: .95rem; margin: .8rem 0; text-wrap: pretty; }
 .packages code { font-size: .94em; }
-.packages .link { margin-top: auto; font-size: .95rem; }
+.packages a > code { color: var(--muted); font-size: .81rem; overflow-wrap: anywhere; margin: auto 0 .35rem; }
+.packages .link { margin-top: .25rem; font-size: .95rem; }
 .packages a:hover { border-color: var(--accent); }
 .packages a:hover .link { text-decoration: underline; text-underline-offset: .29em; }
 .availability, .verification { font-size: .93rem; }
@@ -192,6 +194,22 @@ input[type="range"] {
 .availability + .availability { margin-top: .3rem; }
 .availability a { color: var(--fg); }
 .availability a:hover { color: var(--accent); }
+.release-checks {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: .85rem 2rem; border-block: 1px solid var(--line); padding-block: .95rem;
+  margin: 1.1rem 0 .25rem;
+}
+.release-checks p { font-size: .9rem; line-height: 1.55; text-wrap: pretty; }
+.release-checks strong { display: block; color: var(--accent); margin-bottom: .2rem; }
+.release-checks p + p strong { color: var(--sky); }
+.release-hashes {
+  display: grid; gap: .4rem; margin-top: .9rem; font-size: .87rem;
+  font-variant-numeric: tabular-nums;
+}
+.release-hashes div { display: flex; column-gap: 1rem; flex-wrap: wrap; }
+.release-hashes dt { min-width: 4.2rem; font-weight: 600; }
+.release-hashes dd { min-width: 0; overflow-wrap: anywhere; color: var(--secondary); user-select: all; }
+.start .caption { margin-top: .75rem; }
 .verification summary {
   cursor: pointer; width: fit-content; min-height: 44px; padding-block: .65rem;
   font-weight: 600; color: var(--sky);
@@ -371,6 +389,7 @@ dialog .actions { margin-block: 1rem 0; }
   .packages .link { font-size: .9rem; }
   .packages a { padding-bottom: .55rem; }
   .packages p { margin: .55rem 0 .3rem; }
+  .packages a > code { font-size: .78rem; margin-top: .45rem; }
 }
 @media (max-width: 565px) {
   .anime { padding-block: 2rem; }

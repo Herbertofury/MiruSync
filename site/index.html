@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>MiruSync · Watch Anywhere. Sync Everywhere.</title>
-  <meta name="description" content="Compare MiruSync Windows installer and portable options, check GitHub Releases, or try the separate tracking preview with a local library.">
+  <meta name="description" content="Download the MiruSync v0.1.1 Windows x64 prerelease as Setup or a portable ZIP. Check each file’s SHA-256 and see what the Windows installer test covers.">
   <link rel="icon" href="miru.svg" type="image/svg+xml">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -68,7 +68,7 @@
             <a class="primary" href="#downloads">Windows downloads <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="secondary" href="wiki/index.html"><svg aria-hidden="true"><use href="#i-book"/></svg>Open wiki</a>
           </div>
-          <p class="caption"><span>No SIMKL account needed.</span> <a href="#start">Tracking preview</a> · <a href="#source">Build from source</a> · <a href="wiki/Support-Matrix.html">Player support</a></p>
+          <p class="caption"><span>No SIMKL account needed.</span> <a href="#start">Earlier preview</a> · <a href="#source">Build from source</a> · <a href="wiki/Support-Matrix.html">Player support</a></p>
         </div>
 
         <noscript><p>The coverage calculator needs JavaScript. You can still <a href="wiki/Coverage.html">read how viewing time is counted</a>.</p></noscript>
@@ -128,24 +128,34 @@
     <section class="wrap downloads" id="downloads" aria-labelledby="downloads-heading" tabindex="-1">
       <p class="eyebrow">01 &nbsp; / &nbsp; Windows 11 · x64</p>
       <h2 id="downloads-heading">Windows downloads</h2>
-      <p>Both options open GitHub Releases. Under <strong>Assets</strong>, choose a Windows file for your version, not <strong>Source code</strong>.</p>
+      <p class="release-summary"><strong>v0.1.1 is an unsigned prerelease, not a stable build.</strong> Choose one Windows file. <a id="release-notes" href="https://github.com/Herbertofury/MiruSync/releases/tag/v0.1.1">Release notes</a> · <a id="releases" href="https://github.com/Herbertofury/MiruSync/releases">All releases</a></p>
       <div class="packages">
-        <a id="installer" href="https://github.com/Herbertofury/MiruSync/releases">
+        <a id="installer" href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Setup.exe">
           <h3><svg aria-hidden="true"><use href="#i-install"/></svg>Windows installer</h3>
-          <p>For everyday use. Look for the setup file to install MiruSync and launch it from the Start menu.</p>
-          <span class="link">Find installer on GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></span>
+          <p>Install for your Windows account, then open MiruSync from Start. No administrator rights needed.</p>
+          <code>MiruSync-0.1.1-Windows-x64-Setup.exe</code>
+          <span class="link">Download Setup · 9.7 MB <svg aria-hidden="true"><use href="#i-install"/></svg></span>
         </a>
-        <a id="portable" href="https://github.com/Herbertofury/MiruSync/releases">
+        <a id="portable" href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Portable.zip">
           <h3><svg aria-hidden="true"><use href="#i-folder"/></svg>Portable ZIP</h3>
           <p>No setup wizard. Extract the entire Windows ZIP into a new folder, then open <code>mirusync.exe</code>.</p>
-          <span class="link">Find portable ZIP on GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></span>
+          <code>MiruSync-0.1.1-Windows-x64-Portable.zip</code>
+          <span class="link">Download ZIP · 12.5 MB <svg aria-hidden="true"><use href="#i-install"/></svg></span>
         </a>
       </div>
-      <p class="availability">No matching file listed? The <a id="review-link" href="#start">earlier review build</a> is a separate unsigned test package.</p>
       <p class="availability">Both options use the same library by default. <a id="backup" href="wiki/Privacy.html#keep-a-separate-archive">Back up before switching</a>. <a id="windows-guide" href="wiki/Windows-Preview.html">Read the Windows guide</a>.</p>
+      <p class="availability">Other options: <a id="review-link" href="#start">Earlier review build · d1c45fa</a> · <a href="#source">Source code</a></p>
+      <div class="release-checks">
+        <p><strong>Windows installer checks passed</strong> Setup created the Start shortcut. MiruSync opened twice, and uninstall left the test library intact. <a id="install-evidence" href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/windows-install-evidence.json">Installer report (JSON)</a></p>
+        <p><strong>Not covered by that test</strong> Player tracking, the embedded website and live SIMKL account updates. <a id="windows-checks" href="wiki/Readiness.html#windows-checks">See Windows checks</a></p>
+      </div>
       <details class="verification">
         <summary>Verify your download (SHA-256)</summary>
-        <p>Compare the full SHA-256 hash with the one published for that exact file and version. If it differs or Windows blocks the file, stop. Don’t disable protection.</p>
+        <p>Compare all 64 characters with the <a id="release-hashes" href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/SHA256SUMS">v0.1.1 release checksums</a>, not the manifest inside the ZIP. If the hash differs or Windows blocks the file, stop. Don’t disable protection.</p>
+        <dl class="release-hashes">
+          <div><dt>Setup</dt><dd><code id="installer-hash">99ae11a565fafe7dde866b0cae7463611e0673b67b66a0aa1f00b34dd36f5edd</code></dd></div>
+          <div><dt>Portable</dt><dd><code id="portable-hash">4a0edcb4ace2d247b145839c01cbca644f7c211487f76ba35690072190388a3f</code></dd></div>
+        </dl>
         <div class="terminal">
           <div class="terminal-head">
             <span><svg aria-hidden="true"><use href="#i-shield"/></svg>PowerShell · SHA-256</span>
@@ -170,7 +180,7 @@
         <ol class="steps">
           <li>
             <h3>Find the preview in GitHub Actions</h3>
-            <p>Check <strong>Artifacts</strong> for <code>MiruSync-Windows-x64-d1c45fa…</code> after a successful run. Sign in to GitHub to download. If it’s not there or has expired, <a href="#source">build from source</a>.</p>
+            <p>Check <strong>Artifacts</strong> for <code>MiruSync-Windows-x64-d1c45fa…</code> after a successful run. Sign in to GitHub to download. If it’s not there or has expired, <a href="#review-source">build from the matching source</a>.</p>
           </li>
           <li>
             <h3>Extract both ZIPs if nested</h3>
@@ -211,7 +221,7 @@
         </a>
         <a href="wiki/Compatibility.html#provider-websites">
           <span><svg aria-hidden="true"><use href="#i-window"/></svg>SIMKL website</span>
-          <p>The embedded SIMKL website is not included in this Windows preview. Website sign-in is separate from API sync.</p>
+          <p>The earlier d1c45fa preview has no embedded SIMKL website. Website sign-in is separate from API sync.</p>
           <span class="link">Check website support <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
       </div>
@@ -221,8 +231,8 @@
       <div class="anime-intro">
         <p class="eyebrow">02 &nbsp; / &nbsp; Anime tracking</p>
         <h2 id="anime-heading">Did my episode sync?</h2>
-        <p><strong>Watched is local.</strong> In v0.1.0, sending an event takes a separate step in MiruBridge. A website login doesn’t connect the SIMKL API.</p>
-        <p><strong>Windows candidate, not v0.1.0:</strong> while <code>anime-watch</code> is open, one verified episode can trigger one send attempt to your approved account. Live delivery is unverified.</p>
+        <p><strong>Watched is local.</strong> Sending an event requires separate approval in MiruBridge. A website login doesn’t connect the SIMKL API.</p>
+        <p><strong>Windows prerelease v0.1.1:</strong> while <code>anime-watch</code> is open, one verified episode can trigger one send attempt to your approved account. Live delivery is unverified.</p>
         <p class="caption">No clear reply? Check the exact episode on that account before retrying. <a href="wiki/SIMKL.html#what-counts-as-success">Read the sync states</a>.</p>
       </div>
       <div class="anime-demo">
@@ -255,7 +265,8 @@
       <div>
         <p class="eyebrow">03 &nbsp; / &nbsp; Developer setup</p>
         <h2 id="source-heading">Run from source</h2>
-        <p><a id="source-zip" href="https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip">Download ZIP · d1c45fa</a> (source only, not a runnable Windows build). Extract it and install the pinned Rust toolchain and platform dependencies. Run from the project root with a separate test library.</p>
+        <p><a id="source-zip" href="https://github.com/Herbertofury/MiruSync/archive/0b4dfdb8f2c0670fff0daf42d99c6bc8d8a5a692.zip">v0.1.1 source ZIP · 0b4dfdb</a> (source only, not a runnable Windows build). Extract it and install the pinned Rust toolchain and platform dependencies. Run from the project root with a separate test library.</p>
+        <p class="caption">Rebuilding the older preview? Use the <a id="review-source" href="https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip">d1c45fa source ZIP</a>.</p>
         <a class="link" href="wiki/Getting-Started.html">Read the setup guide <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="terminal">
@@ -302,11 +313,11 @@
       </div>
       <p role="status" id="results" class="caption" hidden></p>
       <div class="topics">
-        <a href="#downloads" data-keywords="download windows GitHub releases assets setup installer portable zip x64 SHA256 hash">
-          <svg aria-hidden="true"><use href="#i-install"/></svg><div><h3>Windows downloads</h3><p>Choose an installer or a portable ZIP in Releases.</p></div>
+        <a href="#downloads" data-keywords="download windows GitHub releases assets setup installer portable zip x64 SHA256 hash stable status prerelease 0b4dfdb evidence">
+          <svg aria-hidden="true"><use href="#i-install"/></svg><div><h3>Windows downloads</h3><p>Get the v0.1.1 prerelease installer or portable ZIP and verify the file.</p></div>
         </a>
         <a href="#start" data-keywords="download GitHub actions zip artifact x64 unsigned build install PowerShell exe launch portable setup review d1c45fa">
-          <svg aria-hidden="true"><use href="#i-desktop"/></svg><div><h3>Windows preview</h3><p>Find the build and start a separate test library.</p></div>
+          <svg aria-hidden="true"><use href="#i-desktop"/></svg><div><h3>Earlier Windows preview</h3><p>Find the d1c45fa review build and start a separate test library.</p></div>
         </a>
         <a href="wiki/Windows-Preview.html" data-keywords="windows portable zip artifact checksum sha256 powershell player session offline first run">
           <svg aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Windows walkthrough</h3><p>Check the package, add an episode and try a player.</p></div>

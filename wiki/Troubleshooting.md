@@ -56,7 +56,7 @@ The extension keeps the recording in the selected tab until you save it. A file 
 
 ## Local only
 
-- **No anime commands:** check `miru-bridge --help`. The v0.1.0 manual bridge doesn't include the [review-source opt-in](SIMKL.md#opt-in-to-an-anime-queue). Signing into the site won't add commands.
+- **No anime commands:** check `miru-bridge --help`. The v0.1.0 manual bridge doesn't include the [v0.1.1 supervised watch](SIMKL.md#opt-in-to-an-anime-queue). Signing into the site won't add commands.
 - **Watched but not sent:** check the library path and the API account. A local watch, a pending delivery and a provider acknowledgement are different states.
 - **Timeout or unknown result:** [look up the exact episode](SIMKL.md#check-the-exact-episode). Don’t switch accounts, delete the queue or retry to see whether the first attempt worked.
 

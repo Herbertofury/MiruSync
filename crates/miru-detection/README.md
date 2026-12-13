@@ -44,6 +44,47 @@ evidence that the user watched anything.
   and final stop in the local library, then repeat with a second unselected
   player to confirm it does not enter history.
 
+## Windows system-session probe · opt-in
+
+On a **fresh, disposable, interactive Windows runner** with Media Foundation,
+H.264 decoding and the Windows media-session service, from the repository root:
+
+```powershell
+pwsh -NoProfile -File ./scripts/windows/Test-Gsmtc.ps1 -IsolatedRunner
+```
+
+The script verifies the clip hash and requires both a passing Rust test and its
+`MIRUSYNC_GSMTC_PASS` evidence line. The default 300-second timeout includes
+compilation; use `-TimeoutSeconds 600` for a cold build. A filtered-out test,
+unsupported host, timeout or missing evidence is **not a pass**. Ordinary
+`cargo test` checks the MP4 container but skips native playback.
+
+The ignored test refuses pre-existing discoverable sessions. A dedicated
+[WinRT frame-server player](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/play-audio-and-video-with-mediaplayer#use-mediaplayer-in-frame-server-mode)
+decodes a silent in-memory clip twice. It publishes its own
+[manual system controls](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/system-media-transport-controls)
+with the player's actual position, rate and duration, a Unicode title, Anime
+genre and two successive episode subtitles. The normal selected-player watcher
+observes only the test app ID or its exact executable name. An in-memory SQLite
+library checks first-episode completion at 25%, pause without added coverage,
+distinct episode sessions with no inherited credit, and final stop on watcher
+teardown. No sign-in, real library, third-party player or network video is used.
+This does not validate a displayed window, another player's metadata, seeking,
+100% EOF, provider sync or any Windows host on which the test has not run.
+
+The checked-in fixture is 4,491 bytes decoded (SHA-256
+`1d08b3e034b4a35bc402e754dd2c8f196f6c840888e850717cb49508efd27a45`).
+It needs no external codec tools on the runner. To reproduce in an empty scratch
+directory with FFmpeg 7.1.6 (Debian libx264; encoder versions may change bytes):
+
+```sh
+ffmpeg -hide_banner -loglevel error -n -f lavfi -i "color=0x184960:size=128x96:rate=10:duration=16" \
+  -vf "drawbox=x=12:y=12:w=48:h=48:color=0x35ad9f:t=fill:enable='gte(t,4)',drawbox=x=64:y=36:w=48:h=48:color=0xd79750:t=fill:enable='gte(t,8)',drawbox=x=12:y=12:w=48:h=48:color=0xf8db84:t=fill:enable='gte(t,12)'" \
+  -an -map_metadata -1 -c:v libx264 -threads 1 -profile:v baseline -level 3.0 \
+  -preset veryslow -pix_fmt yuv420p -g 40 -bf 0 -movflags +faststart two-squares.mp4
+python3 -c "import pathlib, textwrap; print('\n'.join(textwrap.wrap(pathlib.Path('two-squares.mp4').read_bytes().hex(),96)))" > two-squares.mp4.hex
+```
+
 ## One selected mpv video · T020
 
 On Unix, `play_mpv(&path, callback)` starts mpv from PATH for exactly one

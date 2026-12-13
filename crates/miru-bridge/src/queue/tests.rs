@@ -602,3 +602,122 @@ fn verify_movie_matches_canonical_id_and_respects_shared_daily_quota() {
     ));
     assert_eq!(bridge.deliveries(42).unwrap()[0].state, State::Acknowledged);
 }
+
+#[test]
+fn pending_undo_stays_local_but_an_ambiguous_delivery_can_still_be_verified() {
+    let lib = Library::memory().unwrap();
+    let event = watched(&lib, "Synthetic private anime - 07");
+    let mut bridge = Bridge::open(&lib, ":memory:").unwrap();
+    let original = bridge.preview(event, 101).unwrap();
+    bridge.stage(42, &original).unwrap();
+    bridge.stage(43, &original).unwrap();
+    assert_eq!(
+        bridge
+            .deliver(42, &original, |_| Err(Error::Network))
+            .unwrap(),
+        State::Unknown
+    );
+    bridge
+        .db
+        .execute("UPDATE throttle SET until_ms=0", [])
+        .unwrap();
+    lib.set_watched(original.event().media_id, false).unwrap();
+    let before = bridge.deliveries(42).unwrap();
+    let history = lib.events(0).unwrap();
+    assert!(matches!(bridge.preview(event, 101), Err(Error::Stale)));
+    assert!(matches!(
+        bridge.deliver(43, &original, |_| panic!("no stale delivery")),
+        Err(Error::Stale)
+    ));
+    let result = bridge
+        .lookup(42, &original, |current| {
+            let (path, body) = current.lookup_request();
+            assert_eq!(path, "/sync/watched?extended=episodes,specials");
+            assert_eq!(body, json!([{"ids":{"simkl":101},"season":1,"episode":7}]));
+            response(200,&json!([{
+            "ids":{"simkl":101}, "simkl":101,"result":true,"season":1,"episode":7,
+            "seasons":[{"number":1,"episodes":[{"number":7,"watched":true,
+                "last_watched_at":original.body()["anime"][0]["episodes"][0]["watched_at"]}]}]
+        }]).to_string(),None)
+        })
+        .unwrap();
+    assert_eq!(result, Readback::WatchedSameSecond);
+    assert_eq!(lib.events(0).unwrap(), history);
+    assert_eq!(bridge.deliveries(42).unwrap(), before);
+}
+
+#[test]
+fn later_completion_does_not_replace_the_approved_fingerprint_or_bypass_privacy() {
+    let lib = Library::memory().unwrap();
+    let event = watched(&lib, "Synthetic (2026)");
+    let mut bridge = Bridge::open(&lib, ":memory:").unwrap();
+    let p = bridge.preview(event, 100).unwrap();
+    let media = p.event().media_id;
+    bridge.stage(42, &p).unwrap();
+    bridge.stage(43, &p).unwrap();
+    assert_eq!(
+        bridge
+            .deliver(42, &p, |_| response(201, MOVIE, None))
+            .unwrap(),
+        State::Acknowledged
+    );
+    lib.set_watched(media, false).unwrap();
+    let undo = lib.latest_completion(media).unwrap().unwrap().id;
+    lib.set_watched(media, true).unwrap();
+    let next = lib.latest_completion(media).unwrap().unwrap().id;
+    let before = bridge.deliveries(42).unwrap();
+    bridge
+        .db
+        .execute("UPDATE throttle SET until_ms=?", [now().unwrap() + 60000])
+        .unwrap();
+    assert!(matches!(
+        bridge.verification_target(42, event, 100),
+        Err(Error::Cooldown(_))
+    ));
+    bridge
+        .db
+        .execute("UPDATE throttle SET until_ms=0", [])
+        .unwrap();
+    assert!(matches!(
+        bridge.verification_target(42, undo, 100),
+        Err(Error::NotVerifiable)
+    ));
+    assert!(matches!(
+        bridge.verification_target(42, next, 100),
+        Err(Error::NotPending)
+    ));
+    assert!(matches!(
+        bridge.verification_target(43, event, 100),
+        Err(Error::NotVerifiable)
+    ));
+    assert!(matches!(
+        bridge.verification_target(99, event, 100),
+        Err(Error::NotPending)
+    ));
+    assert!(matches!(
+        bridge.verification_target(42, event, 222),
+        Err(Error::Conflict)
+    ));
+    let target = bridge.verification_target(42, event, 100).unwrap();
+    assert_eq!(target.event(), p.event());
+    assert!(matches!(bridge.stage(99, &target), Err(Error::Stale)));
+    assert!(matches!(bridge.ready(43, &target), Err(Error::Stale)));
+    lib.set_paused(true).unwrap();
+    assert!(matches!(
+        bridge.lookup(42, &target, |_| panic!()),
+        Err(Error::Private)
+    ));
+    lib.set_paused(false).unwrap();
+    lib.set_entry_ignored(media, true).unwrap();
+    assert!(matches!(
+        bridge.lookup(42, &target, |_| panic!()),
+        Err(Error::Private)
+    ));
+    lib.set_entry_ignored(media, false).unwrap();
+    lib.rename(media, "Different film (2026)").unwrap();
+    assert!(matches!(
+        bridge.lookup(42, &target, |_| panic!()),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(bridge.deliveries(42).unwrap(), before);
+}

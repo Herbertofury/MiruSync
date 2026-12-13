@@ -16,6 +16,12 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 SITE = Path(__file__).resolve().parents[1]
+REPO = "https://github.com/Herbertofury/MiruSync"
+RELEASE = "v0.1.1"
+COMMIT = "0b4dfdb8f2c0670fff0daf42d99c6bc8d8a5a692"
+ASSETS = f"{REPO}/releases/download/{RELEASE}/"
+SETUP = "MiruSync-0.1.1-Windows-x64-Setup.exe"
+PORTABLE = "MiruSync-0.1.1-Windows-x64-Portable.zip"
 
 
 class LocalOnly(SimpleHTTPRequestHandler):
@@ -51,8 +57,8 @@ def links(page, path):
         url = urlsplit(href)
         if url.scheme:
             assert href in {
-                "https://github.com/Herbertofury/MiruSync",
-                "https://github.com/Herbertofury/MiruSync/releases",
+                REPO, f"{REPO}/releases", f"{REPO}/releases/tag/{RELEASE}", f"{REPO}/archive/{COMMIT}.zip",
+                ASSETS + SETUP, ASSETS + PORTABLE, ASSETS + "SHA256SUMS", ASSETS + "windows-install-evidence.json",
                 "https://github.com/Herbertofury/MiruSync/actions/runs/49127948973",
                 "https://github.com/Herbertofury/MiruSync/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip",
             }, href

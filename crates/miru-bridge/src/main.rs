@@ -352,10 +352,9 @@ fn run(args: &[&str]) -> Result<()> {
         }
         ["verify", _, account, event, title, client] => {
             let account = id(account)?;
-            let proposal = bridge.preview(id(event)?, id(title)?)?;
-            bridge.verifiable(account, &proposal)?;
+            let proposal = bridge.verification_target(account, id(event)?, id(title)?)?;
             println!(
-                "Look up this title only, without changing history. SIMKL requires write scope for this POST."
+                "Check current SIMKL status for this original delivery. No resend or history change. SIMKL requires write scope for this POST."
             );
             println!("POST /sync/watched • account {account}, event {event}, SIMKL #{title}");
             with_session(client, true, |session| {

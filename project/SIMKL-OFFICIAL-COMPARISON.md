@@ -2,7 +2,8 @@
 
 **December 13, 2026 · Source and package review, not a speed test.** SIMKL
 advertises automatic TV and anime reporting. MiruSync can keep local history
-without an account, but sending an episode to SIMKL is still manual. Neither
+without an account. Its v0.1.1 prerelease can also supervise one explicitly
+approved anime episode, but does not offer unattended library sync. Neither
 product was run against a live account for this comparison.
 
 ## Which builds?
@@ -18,20 +19,21 @@ product was run against a live account for this comparison.
   calls it beta and lists Windows 7/8/10; the directory also lists 11. Updates
   are paused over driver certificate requirements. The exact version, file
   hashes, signature validity and Windows 11 runtime remain unverified.
-- **MiruSync**: [Windows x64 CI run 49133744261](https://github.com/Herbertofury/MiruSync/actions/runs/49133744261),
-  commit `a628ee5ce51899479b6d96d2289cffc9c5767178`. The [package verifier](../scripts/verify-windows-preview.py)
-  checked the unsigned portable preview, all three x64 executables and the
-  bundled fixture. Inner ZIP SHA-256:
-  `e58f5d801421ee76df160d10ca74a0583ca6ffed2e28cf43439988995c5b36d1`.
-  This identifies the build, not an interactive playback pass.
+- **MiruSync**: [Windows v0.1.1 prerelease](https://github.com/Herbertofury/MiruSync/releases/tag/v0.1.1),
+  [Windows x64 CI run 49142125882](https://github.com/Herbertofury/MiruSync/actions/runs/49142125882),
+  commit `0b4dfdb8f2c0670fff0daf42d99c6bc8d8a5a692`. The unsigned
+  installer and portable package match the tested CI artifacts. The
+  [installer receipt](https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/windows-install-evidence.json)
+  covers installed files, native window launch/reopen and uninstall preserving
+  synthetic library data. It does not establish playback or provider account sync.
 
 ## What happens when an episode plays?
 
-| Question | SIMKL's published behavior | MiruSync preview |
+| Question | SIMKL's published behavior | MiruSync v0.1.1 prerelease |
 | --- | --- | --- |
 | What detects it? | A driver observes buffered local file reads. The tray app sends file information to SIMKL. VLC and MPC-HC are listed; movies and PotPlayer are excluded. | [Opt-in Windows media sessions](../crates/miru-detection/README.md) require the selected player to expose useful metadata and timing. [Windows player compatibility](COMPATIBILITY.json) is not yet proven. |
 | What counts as watched? | The stated threshold is 70%. The setup page warns completion can wait for close or the next file. The guide also mentions early-close submissions. | [Local coverage](../crates/miru-core/README.md) counts distinct played intervals, not the furthest seek. Default 50%, configurable 1–100%. |
-| What reaches the account? | Automatic reporting requires connectivity. SIMKL lists no offline queue for this product. Its **7–15 seconds** estimate concerns the identification popup, not a confirmed history update. | Local history and staged events survive offline. [MiruBridge](../crates/miru-bridge/README.md) requires a registered desktop client, consent and the expected numeric API account. Watchlist preview is read-only. Sending one reviewed event requires separate confirmation. No automatic catch-up or inherited website login. |
+| What reaches the account? | Automatic reporting requires connectivity. SIMKL lists no offline queue for this product. Its **7–15 seconds** estimate concerns the identification popup, not a confirmed history update. | Local history and staged events survive offline. [MiruBridge](../crates/miru-bridge/README.md) requires a registered desktop client, consent and the expected numeric API account. Watchlist preview is read-only. One reviewed event can still be sent manually. The supervised `anime-watch` path accepts only the selected player and one explicitly mapped, approved native SIMKL episode on its first play. It can stage/deliver that watch in the foreground, but is not tray-wide sync or automatic catch-up. Ambiguous deliveries are not blindly retried. No inherited website login. |
 
 ## Reproducible Windows comparison
 
@@ -55,7 +57,9 @@ For a **matched comparison**:
    verify the [driver and catalog](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/verifying-the-release-signature).
    If installation is blocked, report that rather than weakening Windows policy.
 2. Start with a player-only baseline. Test one tracker at a time with the same
-   player build and hashed, authorized local TV episode of known identity.
+   player build and hashed, authorized local anime episode of known identity.
+   Compare the supervised episode envelope on MiruSync, not a fictional
+   unattended mode. Record the extra setup actions for each product.
    Count missing sessions and wrong matches. Run defaults, then match at 70%
    using a fresh database without overrides. Test pause, seek, early close,
    uninterrupted viewing, next file, restart and reconnect. Record detection,

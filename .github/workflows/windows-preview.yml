@@ -17,6 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify locked native workspace
+        id: native_workspace
         run: |
           rustup show active-toolchain
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -86,3 +87,19 @@ jobs:
           path: dist-release/assets/*
           if-no-files-found: error
           retention-days: 30
+
+      - name: Verify a native WebView2 child with offline content
+        if: ${{ !cancelled() && steps.native_workspace.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-stable-ci' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p miru-desktop --bin mirusync browse::webview::tests::local_child_smoke -- --ignored --exact --test-threads=1 --nocapture 2>&1 | tee webview-native-test.log
+          grep -F 'MIRUBROWSE_LOCAL_SMOKE_PASS' webview-native-test.log
+          grep -F 'test result: ok. 1 passed; 0 failed;' webview-native-test.log
+
+      - name: Verify actual Windows playback and GSMTC coverage
+        if: ${{ !cancelled() && steps.native_workspace.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/review/mirusync-stable-ci' }}
+        timeout-minutes: 12
+        shell: pwsh
+        run: scripts/windows/Test-Gsmtc.ps1 -IsolatedRunner -TimeoutSeconds 600

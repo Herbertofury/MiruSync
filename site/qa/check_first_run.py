@@ -5,10 +5,14 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-from check_hub import links, temp_site
+from check_hub import ASSETS, COMMIT, PORTABLE, RELEASE, REPO, SETUP, links, temp_site
 
 BUILD = "https://github.com/Herbertofury/MiruSync/actions/runs/49127948973"
-RELEASES = "https://github.com/Herbertofury/MiruSync/releases"
+# Pinned to the public v0.1.1 SHA256SUMS, not the manifest inside the ZIP.
+PACKAGES = {
+    "installer": ("Windows installer", SETUP, "99ae11a565fafe7dde866b0cae7463611e0673b67b66a0aa1f00b34dd36f5edd"),
+    "portable": ("Portable ZIP", PORTABLE, "4a0edcb4ace2d247b145839c01cbca644f7c211487f76ba35690072190388a3f"),
+}
 COMMANDS = {
     "portable-command": r".\mirusync.exe --db .\preview.sqlite",
     "sample-command": r".\miru-bridge.exe snapshot-preview .\watchlist-review.json",
@@ -18,7 +22,8 @@ COMMANDS = {
 def layout(page, width):
     overflow = page.evaluate("""() => {
       const overflowing = Array.from(document.querySelectorAll(
-        '#downloads, #downloads a, #downloads pre, .packages, #start, #start a, #start pre, #start .steps, '
+        '#downloads, #downloads a, #downloads pre, .packages, .release-hashes dd, .release-checks, '
+        + '#start, #start a, #start pre, #start .steps, '
         + '#source, #source pre, #anime, .anime-demo, .anime-choices, .anime-choices label'
       )).filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
       return [document.documentElement.scrollWidth, overflowing.map(el => el.outerHTML.slice(0, 80))];
@@ -31,11 +36,16 @@ def keyboard(page, fallback):
     page.keyboard.press("Enter")
     page.wait_for_url("**#downloads")
     assert page.locator("#downloads:focus").count()
-    for control in ["#installer", "#portable", "#review-link", "#backup", "#windows-guide", ".verification summary"]:
+    for control in [
+        "#release-notes", "#releases", "#installer", "#portable", "#backup", "#windows-guide",
+        "#review-link", "#downloads a[href='#source']", "#install-evidence", "#windows-checks", ".verification summary",
+    ]:
         page.keyboard.press("Tab")
         assert page.locator(control + ":focus-visible").count(), control
     page.keyboard.press("Space")
     assert page.locator(".verification[open]").count()
+    page.keyboard.press("Tab")
+    assert page.locator("#release-hashes:focus-visible").count()
     page.keyboard.press("Tab")
     assert page.locator('[data-copy="hash-command"]:focus-visible').count()
     page.keyboard.press("Enter")
@@ -67,6 +77,9 @@ def keyboard(page, fallback):
         ("windows zip", "#downloads"),
         ("windows installer", "#downloads"),
         ("portable releases", "#downloads"),
+        ("v0.1.1", "#downloads"),
+        ("stable status", "#downloads"),
+        ("0b4dfdb installer", "#downloads"),
         ("windows preview", "#start"),
         ("review d1c45fa", "#start"),
         ("anime sync", "#anime"),
@@ -111,18 +124,28 @@ def check(browser, path, base, width, scripts, axe):
         page.goto(url)
         assert page.locator("nav a").first.get_attribute("href") == "#downloads"
         assert page.locator(".packages a").count() == 2
-        for target, heading in [("#installer", "Windows installer"), ("#portable", "Portable ZIP")]:
-            card = page.locator(target)
-            assert card.is_visible() and card.get_attribute("href") == RELEASES
+        for name, (heading, filename, digest) in PACKAGES.items():
+            card = page.locator("#" + name)
+            assert card.is_visible() and card.get_attribute("href") == ASSETS + filename
             assert card.get_attribute("download") is None
             assert card.locator("h3").inner_text() == heading
+            assert card.locator(":scope > code").inner_text() == filename
+            assert page.locator(f"#{name}-hash").text_content() == digest
+        assert page.locator("#release-notes").get_attribute("href") == f"{REPO}/releases/tag/{RELEASE}"
+        assert page.locator("#releases").get_attribute("href") == f"{REPO}/releases"
+        assert page.locator("#install-evidence").get_attribute("href") == ASSETS + "windows-install-evidence.json"
+        assert page.locator("#release-hashes").get_attribute("href") == ASSETS + "SHA256SUMS"
+        assert "unsigned prerelease, not a stable build" in page.locator(".release-summary").inner_text()
+        assert "Windows installer checks passed" in page.locator(".release-checks").inner_text()
+        assert "Not covered by that test" in page.locator(".release-checks").inner_text()
+        assert "Live delivery is unverified" in page.locator(".anime-intro").inner_text()
         assert page.locator("#review-link").get_attribute("href") == "#start"
         assert "Source code" in page.locator("#downloads").inner_text()
-        assert "unsigned" in page.locator(".availability").first.inner_text()
         assert page.locator("#backup").get_attribute("href") == "wiki/Privacy.html#keep-a-separate-archive"
         assert page.locator("#windows-guide").get_attribute("href") == "wiki/Windows-Preview.html"
         assert page.locator("#build").get_attribute("href") == BUILD
-        assert page.locator("#source-zip").get_attribute("href").endswith(
+        assert page.locator("#source-zip").get_attribute("href") == f"{REPO}/archive/{COMMIT}.zip"
+        assert page.locator("#review-source").get_attribute("href").endswith(
             "/archive/d1c45fa605a381eabface34edb3a123200ea354d.zip"
         )
         assert page.locator("#start").is_visible() and page.locator("#source").is_visible()

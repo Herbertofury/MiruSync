@@ -254,9 +254,21 @@ pub(crate) fn resolve(sample: &Observation) -> Result<Identity> {
         }
         None => identify(&sample.title)?,
     };
+    // A player may publish its new season before the title catches up.
+    // Never transplant a stale range onto a different season's episode:
+    // it would select another library key and skip single-episode exclusions.
+    let season_conflict = sample
+        .season
+        .zip(identity.season)
+        .is_some_and(|(player, title)| player != title);
+    if season_conflict && sample.episode.is_none() {
+        return Err(Error::Invalid(
+            "season conflict: missing player episode number",
+        ));
+    }
     identity.season = sample.season.or(identity.season);
     if let Some(e) = sample.episode {
-        if identity.episode != Some(e) {
+        if season_conflict || identity.episode != Some(e) {
             identity.episode_end = None;
         }
         identity.episode = Some(e);

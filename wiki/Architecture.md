@@ -28,7 +28,7 @@ The terminal listener runs until you stop it. Closing a graphical window isn't p
 | MiruSync desktop | Library and local edits | Native Rust + GPUI |
 | MiruBridge | Provider operations | Live verification pending |
 | [MiruSync Connect](Connect.md) | One selected HTML video and local export | Chromium preview, manual replay |
-| MiruBrowse | Genuine provider websites on demand | Planned |
+| MiruBrowse | [Public SIMKL pages](SIMKL.md#open-a-public-page) on demand | Windows WebView2 runtime unverified |
 | MiruCalendar | Deduplicated, time-zone-aware releases | Planned |
 
 ## Verify the workspace

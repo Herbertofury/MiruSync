@@ -18,15 +18,17 @@ class WindowsReleaseVerification(unittest.TestCase):
             "good", "bad-digest", "wrong-installed-file", "wrong-commit",
             "wrong-version", "no-launch", "no-preservation", "extra-profile",
             "wrong-arch", "wrong-fixture", "setup-x86", "setup-arm64", "setup-pe32", "receipt-not-object",
-            "upgrade-good", "upgrade-missing", "upgrade-wrong-baseline", "upgrade-not-verified",
+            "upgrade-good", "upgrade-missing", "upgrade-downgrade", "upgrade-wrong-baseline", "upgrade-not-verified",
         ):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 fixture = root / "fixture.json"
                 fixture.write_bytes(b'{"entries":[]}')
-                prefix = "MiruSync-0.1.0-Windows-x64"
+                upgrade = mode.startswith("upgrade-")
+                version = "0.1.2" if upgrade and mode != "upgrade-downgrade" else "0.1.0"
+                prefix = f"MiruSync-{version}-Windows-x64"
                 portable = {
-                    "BUILD.md": f"Source commit: {BUILD}\nVersion: {'3.0.0' if mode == 'wrong-version' else '0.1.0'}\n".encode(),
+                    "BUILD.md": f"Source commit: {BUILD}\nVersion: {'3.0.0' if mode == 'wrong-version' else version}\n".encode(),
                     "LICENSE-GPUI": b"stub", "README.md": b"stub", "STATUS.md": b"stub",
                     "watchlist-review.json": b"{}" if mode == "wrong-fixture" else fixture.read_bytes(),
                     "mirusync.exe": pe(), "miru-bridge.exe": pe(), "miru-tool.exe": pe(),
@@ -45,7 +47,7 @@ class WindowsReleaseVerification(unittest.TestCase):
                     "uninstalled_files_and_retained_synthetic_library": mode != "no-preservation",
                     "embedded_website_playback_account_tested": False,
                 }
-                if mode.startswith("upgrade-") and mode != "upgrade-missing":
+                if upgrade and mode != "upgrade-missing":
                     receipt.update(upgraded_from="0.1.1",
                                    baseline_setup_sha256=("0" * 64 if mode == "upgrade-wrong-baseline"
                                                           else release.BASELINE_011_SHA256),
@@ -60,12 +62,12 @@ class WindowsReleaseVerification(unittest.TestCase):
                 archive.write_bytes(data)
                 sha = "0" * 64 if mode == "bad-digest" else digest(data)
                 if mode in ("good", "upgrade-good"):
-                    files, hashes, checked = release.verified_assets(archive, sha, BUILD, "0.1.0", fixture,
-                                                                     require_upgrade=mode.startswith("upgrade-"))
+                    files, hashes, checked = release.verified_assets(archive, sha, BUILD, version, fixture,
+                                                                     require_upgrade=upgrade)
                     self.assertEqual(files, outer)
                     self.assertEqual(hashes[f"{prefix}-Setup.exe"], digest(setup))
                     self.assertEqual(checked, receipt)
                 else:
                     with self.assertRaises(release.preview.VerificationError):
-                        release.verified_assets(archive, sha, BUILD, "0.1.0", fixture,
-                                                                     require_upgrade=mode.startswith("upgrade-"))
+                        release.verified_assets(archive, sha, BUILD, version, fixture,
+                                                                     require_upgrade=upgrade)

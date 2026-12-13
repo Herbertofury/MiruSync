@@ -41,8 +41,23 @@ pub(super) fn open(
         .filter(|p| p.is_absolute())
         .ok_or("No per-user WebView2 folder is available. Use your system browser.")?;
     let mut profile = WebContext::new(Some(base.join("MiruSync").join("MiruBrowse").join("SIMKL")));
+    let page =
+        child_builder(window, &mut profile, alerts, allowed_navigation).with_url(link.as_str());
+    let view = mount(window, page)?;
+    Ok(Box::new(Site {
+        view,
+        _profile: profile,
+    }))
+}
+
+fn child_builder<'a>(
+    window: &Window,
+    profile: &'a mut WebContext,
+    alerts: Sender<&'static str>,
+    allow: fn(&str) -> bool,
+) -> WebViewBuilder<'a> {
     let popups = alerts.clone();
-    let view = WebViewBuilder::new_with_web_context(&mut profile)
+    WebViewBuilder::new_with_web_context(profile)
         .with_bounds(bounds(window))
         .with_visible(false)
         .with_focused(false)
@@ -58,20 +73,18 @@ pub(super) fn open(
             NewWindowResponse::Deny
         })
         .with_navigation_handler(move |url| {
-            let allowed = allowed_navigation(&url);
+            let allowed = allow(&url);
             if !allowed {
                 let _ = alerts.try_send(BLOCKED);
             }
             allowed
         })
-        .with_url(link.as_str())
-        .build_as_child(window)
-        .map_err(|_| UNAVAILABLE)?;
+}
+
+fn mount<'a>(window: &'a Window, page: WebViewBuilder<'a>) -> Result<WebView, &'static str> {
+    let view = page.build_as_child(window).map_err(|_| UNAVAILABLE)?;
     view.set_visible(true).map_err(|_| UNAVAILABLE)?;
-    Ok(Box::new(Site {
-        view,
-        _profile: profile,
-    }))
+    Ok(view)
 }
 
 impl Child for Site {
@@ -98,3 +111,6 @@ impl Child for Site {
             .map_err(|_| UNAVAILABLE)
     }
 }
+
+#[cfg(test)]
+mod tests;

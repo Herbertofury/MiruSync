@@ -1,7 +1,7 @@
 //! Commit the uncertainty marker *before* crossing the network. We cannot
 //! make HTTP POST and SQLite atomic; a crash must never mean "retry blindly".
 use crate::{Error, Proposal, Readback, Result, Session, http::Response, now};
-use miru_core::{Action, Library};
+use miru_core::{Action, Entry, Event, Library};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior::Immediate, params};
 use std::path::Path;
 
@@ -96,16 +96,22 @@ impl<'a> Bridge<'a> {
         })
     }
 
-    /// Read the original event from MiruCore; callers cannot inject a watch.
-    pub fn preview(&self, event_id: i64, simkl_id: i64) -> Result<Proposal> {
+    fn local_event(&self, event_id: i64) -> Result<(Event, Entry)> {
         let event = self.library.event(event_id)?;
         if self.library.paused()? || self.library.is_title_ignored(event.media_id)? {
             return Err(Error::Private);
         }
         let entry = self.library.get(event.media_id)?;
+        Ok((event, entry))
+    }
+
+    /// Read the original event from MiruCore; callers cannot inject a watch.
+    pub fn preview(&self, event_id: i64, simkl_id: i64) -> Result<Proposal> {
+        let (event, entry) = self.local_event(event_id)?;
         match event.action {
             Action::Watched
-                if self.library.latest_completion(event.media_id)?.as_ref() != Some(&event) =>
+                if !entry.watched
+                    || self.library.latest_completion(event.media_id)?.as_ref() != Some(&event) =>
             {
                 return Err(Error::Stale);
             }
@@ -242,19 +248,35 @@ impl<'a> Bridge<'a> {
         )
     }
 
-    /// Preflight before sign-in. Verification never starts a fresh delivery.
-    pub fn verifiable(&self, account: i64, proposal: &Proposal) -> Result<()> {
-        self.recheck(proposal)?;
-        let key = (&self.library_id, account, proposal.event.id);
-        if proposal.event.action != Action::Watched
-            || !matches!(
-                checked(&self.db, key, proposal)?,
-                State::Unknown | State::Acknowledged
-            )
-        {
+    /// Reconstruct exactly the identity of an attempted history write for
+    /// explicit lookup. A later local undo or rewatch blocks another send,
+    /// but cannot establish whether the original request reached SIMKL.
+    pub fn verification_target(
+        &self,
+        account: i64,
+        event_id: i64,
+        simkl_id: i64,
+    ) -> Result<Proposal> {
+        if account <= 0 {
+            return Err(Error::InvalidId);
+        }
+        let (event, entry) = self.local_event(event_id)?;
+        if event.action != Action::Watched {
             return Err(Error::NotVerifiable);
         }
-        cooldown(&self.db, account, now()?)
+        let target = Proposal::build(&self.library_id, event, entry, simkl_id, now()?)?;
+        let key = (&self.library_id, account, event_id);
+        verification_ready(&self.db, key, &target, now()?)?;
+        Ok(target)
+    }
+
+    /// Check again after sign-in, including the original caller's fingerprint.
+    pub fn verifiable(&self, account: i64, proposal: &Proposal) -> Result<()> {
+        let current = self.verification_target(account, proposal.event.id, proposal.simkl_id)?;
+        if current.fingerprint != proposal.fingerprint {
+            return Err(Error::Conflict);
+        }
+        Ok(())
     }
 
     /// Look up exactly the approved item; do not update history, attempts or
@@ -280,7 +302,12 @@ impl<'a> Bridge<'a> {
         self.verifiable(account, proposal)?;
         let tx = self.db.transaction_with_behavior(Immediate)?;
         let start = now()?;
-        cooldown(&tx, account, start)?;
+        verification_ready(
+            &tx,
+            (&self.library_id, account, proposal.event.id),
+            proposal,
+            start,
+        )?;
         let reserved = reserve(&tx, account, start)?;
         tx.commit()?;
         let reply = request(proposal);
@@ -388,6 +415,16 @@ fn checked(db: &Connection, key: Key<'_>, proposal: &Proposal) -> Result<State> 
         return Err(Error::Conflict);
     }
     State::read(state)
+}
+
+fn verification_ready(db: &Connection, key: Key<'_>, proposal: &Proposal, now: i64) -> Result<()> {
+    if !matches!(
+        checked(db, key, proposal)?,
+        State::Unknown | State::Acknowledged
+    ) {
+        return Err(Error::NotVerifiable);
+    }
+    cooldown(db, key.1, now)
 }
 
 fn ready(db: &Connection, key: Key<'_>, proposal: &Proposal, now: i64) -> Result<()> {

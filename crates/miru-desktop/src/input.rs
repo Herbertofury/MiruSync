@@ -737,6 +737,9 @@ impl TextInput {
     pub fn text(&self) -> &str {
         &self.content
     }
+    pub fn text_snapshot(&self) -> SharedString {
+        self.content.clone()
+    }
     pub fn composing(&self) -> bool {
         self.marked_range.is_some()
     }

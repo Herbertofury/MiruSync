@@ -36,11 +36,23 @@ These are publisher descriptions and evaluation criteria, not measured equivalen
 
 The three percentages answer different questions. MiruSync defaults to **50%** of [distinct local viewing time](Coverage.md#a-24-minute-episode). [SIMKL TV Tracker](https://simkl.com/apps/windows/) advertises **70%** and automatic online reporting for TV and anime, without an offline queue. The separate [SIMKL scrobble API](https://api.simkl.org/guides/scrobble) defaults to **80%** on stop. It isn't the Windows app's specification.
 
-A locally queued completion isn't an automatic upload on reconnect. The [review-source anime command](SIMKL.md#opt-in-to-an-anime-queue) follows one approved match in the foreground, not a whole series. Compare the same episode on the same player. Measure correct identification, local completion and confirmed account history separately. A faster popup or a successful offline replay doesn't establish faster sync.
+In v0.1.1, [supervised anime](SIMKL.md#opt-in-to-an-anime-queue) follows one approved first watch in the foreground. It can stage one completion and try one history write. It doesn't follow the next episode or upload on reconnect. The [official Windows tracker](https://simkl.com/apps/windows/simkl-tv-tracker/) runs in the tray. Its identification popup isn't proof of a history update. Completion may wait for close or the next file.
+
+[Capture a local trial](Readiness.md#capture-a-windows-trial) first. Keep detection, correct episode, local completion, user approval and [remote readback](SIMKL.md#check-the-exact-episode) separate. A supervised process that ends at completion can't stand in for a resident tracker through a five-minute capture. A manual TV send isn't automatic TV tracking. **No matched Windows comparison is established.**
 
 ## Repeatable trial
 
-For the official Windows tracker, use the [paired test instructions](../scripts/profile/Windows-Pair.md). If the two apps can’t run equivalent workloads, report separate results instead of ranking them.
+For the official Windows tracker, use the [paired test instructions](../scripts/profile/Windows-Pair.md) only if both products sustain the same workload. Stop if Windows blocks the driver, tracking stops early, or one side is local-only and the other syncs an account. Record **not comparable**, not a zero.
+
+In a source checkout, [set up the profiler](../scripts/profile/README.md). Follow the paired instructions for five alternating pairs each at idle and during playback: 20 separate five-minute captures. From the repository root in that PowerShell session, inspect the campaign:
+
+```powershell
+python -B scripts/profile/windows_pair.py compare "$campaign" --brief
+```
+
+Retain incomplete runs. These counters cover selected user processes, not drivers, GPU cost, network, or sync latency.
+
+**For broader testing outside those uninterrupted captures:**
 
 1. Record build identifiers and hashes, Windows image, CPU, RAM, GPU, power mode, player version, media hash and enabled integrations. Keep media and personal data private.
 2. Capture cold launch, five minutes idle, five minutes active, pause, a forward seek, replay, genuine threshold crossing and the next episode. Repeat after an offline interval, restart and reconnect. Measure window shutdown and the residual background tree separately.

@@ -114,6 +114,8 @@ pub struct Pane {
     pub input: Entity<TextInput>,
     pub message: Option<gpui::SharedString>,
     pub page: Option<Page>,
+    // Retain only a reference to the current field value, not a URL history.
+    requested_input: Option<gpui::SharedString>,
     return_focus: Option<FocusHandle>,
     _changes: gpui::Subscription,
 }
@@ -169,9 +171,16 @@ impl Desktop {
             field.set(initial.to_owned(), PROMPT, w, cx);
             field
         });
-        let changes = cx.observe(&input, |ui, _, cx| {
+        let changes = cx.observe(&input, |ui, field, cx| {
             if let Some(pane) = &mut ui.browse.pane {
-                pane.message = None;
+                // GPUI also notifies for caret movement, selection and focus.
+                // Preserve the launch diagnostic until the URL actually changes.
+                if pane.page.is_none()
+                    && pane.requested_input.as_deref() != Some(field.read(cx).text())
+                {
+                    pane.message = None;
+                    pane.requested_input = None;
+                }
                 cx.notify();
             }
         });
@@ -184,6 +193,7 @@ impl Desktop {
             card,
             input,
             message: None,
+            requested_input: None,
             page: None,
             return_focus,
             _changes: changes,
@@ -291,6 +301,7 @@ impl Desktop {
                 {
                     return;
                 }
+                pane.requested_input = Some(pane.input.read(cx).text_snapshot());
                 let requested = self.browse_target(target, cx);
                 let Some(pane) = self.browse.pane.as_mut() else {
                     return;
@@ -387,6 +398,12 @@ mod platform_tests {
         assert!(cx.opened_url().is_none());
         window
             .update(&mut cx, |ui, w, cx| {
+                // A notification queued by pasting in the same turn as the
+                // launch must not erase the more recent launch failure.
+                assert_eq!(
+                    ui.browse.pane.as_ref().unwrap().message.as_deref(),
+                    Some("No runtime")
+                );
                 ui.act(Command::Browse(Action::External(Target::Card)), w, cx);
                 assert!(ui.model.events_since(0).unwrap().is_empty());
                 assert!(!ui.model.selected().unwrap().watched);
@@ -396,5 +413,66 @@ mod platform_tests {
             cx.opened_url().as_deref(),
             Some("https://simkl.com/tv/2090/the-walking-dead/season-1/episode-4")
         );
+    }
+
+    #[test]
+    fn runtime_warning_survives_selection_and_clears_on_link_edit() {
+        let mut cx = gpui::TestAppContext::single();
+        cx.skip_drawing();
+        let path = Path::new(":memory:");
+        let mut model = Model::open(path).unwrap();
+        model.save(Edit::Add, "Moon Show E12").unwrap();
+        let selected = model.selected;
+        let window = cx.add_window(|w, cx| Desktop::new(model, path, w, cx));
+        let input = window
+            .update(&mut cx, |ui, w, cx| {
+                ui.act(Command::OpenBrowse(selected), w, cx);
+                let input = ui.browse.pane.as_ref().unwrap().input.clone();
+                input.update(cx, |field, cx| {
+                    field.set("https://simkl.com/anime/123/moon-show", PROMPT, w, cx)
+                });
+                input
+            })
+            .unwrap();
+        window
+            .update(&mut cx, |ui, w, cx| {
+                ui.browse_with(Action::Open(Target::Card), w, cx, |_, _, _| {
+                    Err("Runtime unavailable")
+                });
+            })
+            .unwrap();
+        window
+            .update(&mut cx, |ui, w, cx| {
+                assert_eq!(
+                    ui.browse.pane.as_ref().unwrap().message.as_deref(),
+                    Some("Runtime unavailable")
+                );
+                input.update(cx, |field, cx| field.focus_and_select(w, cx));
+            })
+            .unwrap();
+        window
+            .update(&mut cx, |ui, w, cx| {
+                assert_eq!(
+                    ui.browse.pane.as_ref().unwrap().message.as_deref(),
+                    Some("Runtime unavailable")
+                );
+                input.update(cx, |field, cx| {
+                    field.set(
+                        "https://simkl.com/anime/123/moon-show/episode-3",
+                        PROMPT,
+                        w,
+                        cx,
+                    )
+                });
+            })
+            .unwrap();
+        window
+            .update(&mut cx, |ui, _, cx| {
+                assert!(ui.browse.pane.as_ref().unwrap().message.is_none());
+                assert!(ui.browse_target(Target::Card, cx).is_err());
+                assert!(ui.model.events_since(0).unwrap().is_empty());
+            })
+            .unwrap();
+        assert!(cx.opened_url().is_none());
     }
 }

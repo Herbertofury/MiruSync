@@ -41,6 +41,7 @@ def verified_assets(path, digest, commit, version, fixture, *, require_upgrade=F
         preview.require(receipt.get(item) is True, f"missing Windows installer smoke evidence: {item}")
     preview.require(receipt.get("embedded_website_playback_account_tested") is False, "unexpected expanded Windows smoke claim")
     if require_upgrade:
+        preview.require(tuple(map(int, version.split("."))) > (0, 1, 1), "release version must be newer than upgrade baseline")
         preview.require(receipt.get("upgraded_from") == "0.1.1"
                         and receipt.get("baseline_setup_sha256") == BASELINE_011_SHA256
                         and receipt.get("upgrade_reused_location_and_retained_synthetic_library") is True,

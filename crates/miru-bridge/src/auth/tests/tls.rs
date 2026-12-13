@@ -275,3 +275,84 @@ fn anime_history_sends_native_number_not_tv_season_and_reads_exact_episode_only(
         crate::Readback::Inconclusive
     );
 }
+
+#[test]
+fn reopened_unknown_after_undo_only_looks_up_the_original_episode() {
+    let server = start(
+        vec![
+            response_text("500 Internal Server Error", "{}"),
+            response_text(
+                "200 OK",
+                r#"[{"ids":{"simkl":931899},"simkl":931899,"result":true,
+            "season":1,"episode":7,"seasons":[{"number":1,"episodes":[
+                {"number":6,"watched":false},{"number":7,"watched":true}]}]}]"#,
+            ),
+        ],
+        "127.0.0.1",
+    );
+    let mut api = Api::new("local-public-id").unwrap();
+    api.for_test_only(server.address, Some(&server.der));
+    let mut session = Session {
+        api,
+        account: 42,
+        access: Access::parse(grant("media:read media:write")).unwrap(),
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("library.sqlite");
+    let queue = dir.path().join("queue.sqlite");
+    let (media, event, before) = {
+        let lib = Library::open(&path).unwrap();
+        let item = lib.add("Private fixture - 07").unwrap();
+        lib.set_watched(item.id, true).unwrap();
+        let event = lib.latest_completion(item.id).unwrap().unwrap().id;
+        let mut bridge = Bridge::open(&lib, &queue).unwrap();
+        let p = bridge.preview(event, 931899).unwrap();
+        bridge.stage(42, &p).unwrap();
+        assert_eq!(bridge.send(&session, 42, &p).unwrap(), State::Unknown);
+        lib.set_watched(item.id, false).unwrap();
+        (item.id, event, bridge.deliveries(42).unwrap())
+    };
+    // Elapse only the synthetic cooldown. Neither a retry nor a second history write.
+    rusqlite::Connection::open(&queue)
+        .unwrap()
+        .execute("UPDATE throttle SET until_ms=0", [])
+        .unwrap();
+    let lib = Library::open(&path).unwrap();
+    let mut bridge = Bridge::open(&lib, &queue).unwrap();
+    let target = bridge.verification_target(42, event, 931899).unwrap();
+    assert!(matches!(
+        bridge.send(&session, 42, &target),
+        Err(Error::Stale)
+    ));
+    assert!(matches!(
+        bridge.verify(&session, 99, &target),
+        Err(Error::Account)
+    ));
+    session.access = Access::parse(grant("media:read")).unwrap();
+    assert!(matches!(
+        bridge.verify(&session, 42, &target),
+        Err(Error::Account)
+    ));
+    session.access = Access::parse(grant("media:read media:write")).unwrap();
+    assert_eq!(
+        bridge.verify(&session, 42, &target).unwrap(),
+        crate::Readback::Watched
+    );
+    assert!(!lib.get(media).unwrap().watched);
+    assert_eq!(bridge.deliveries(42).unwrap(), before);
+    let wire = server.requests.join().unwrap();
+    let [write, lookup] = wire.as_slice() else {
+        panic!("expected one original write and one readback")
+    };
+    assert!(write.starts_with("POST /sync/history?"));
+    assert!(lookup.starts_with("POST /sync/watched?extended=episodes,specials&"));
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(lookup.split_once("\r\n\r\n").unwrap().1)
+            .unwrap(),
+        json!([{"ids":{"simkl":931899},"season":1,"episode":7}])
+    );
+    assert!(
+        wire.iter()
+            .all(|request| !request.contains("Private fixture"))
+    );
+}
