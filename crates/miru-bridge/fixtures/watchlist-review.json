@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "account": 42,
+  "batches": [
+    {
+      "activities": {
+        "all": "2026-05-07T14:10:00.125Z",
+        "tv_shows": {
+          "all": "2026-05-07T14:10:00.125Z",
+          "rated_at": null,
+          "playback": null,
+          "plantowatch": null,
+          "completed": "2026-05-07T14:10:00.125Z",
+          "dropped": null,
+          "removed_from_list": null,
+          "watching": null,
+          "hold": null
+        },
+        "movies": {
+          "all": "2026-05-07T14:10:00.125Z",
+          "rated_at": null,
+          "playback": null,
+          "plantowatch": null,
+          "completed": "2026-05-07T14:10:00.125Z",
+          "dropped": null,
+          "removed_from_list": null
+        },
+        "anime": {
+          "all": "2026-05-07T14:10:00.125Z",
+          "rated_at": null,
+          "playback": null,
+          "plantowatch": null,
+          "completed": "2026-05-07T14:10:00.125Z",
+          "dropped": null,
+          "removed_from_list": null,
+          "watching": null,
+          "hold": null
+        }
+      },
+      "responses": [
+        {
+          "account": 42,
+          "read": {
+            "kind": "baseline",
+            "catalog": "shows"
+          },
+          "status": 200,
+          "body": {
+            "shows": [
+              {
+                "show": {
+                  "title": "Synthetic Series",
+                  "year": 2025,
+                  "ids": {
+                    "simkl": 101
+                  }
+                },
+                "status": "completed"
+              }
+            ]
+          }
+        },
+        {
+          "account": 42,
+          "read": {
+            "kind": "baseline",
+            "catalog": "movies"
+          },
+          "status": 200,
+          "body": {
+            "movies": [
+              {
+                "movie": {
+                  "title": "Synthetic Film",
+                  "year": 2025,
+                  "ids": {
+                    "simkl": 101
+                  }
+                },
+                "status": "completed"
+              }
+            ]
+          }
+        },
+        {
+          "account": 42,
+          "read": {
+            "kind": "baseline",
+            "catalog": "anime"
+          },
+          "status": 200,
+          "body": {}
+        }
+      ]
+    },
+    {
+      "activities": {
+        "all": "2026-05-08T00:11:22Z",
+        "tv_shows": {
+          "all": "2026-05-08T00:11:22Z",
+          "rated_at": null,
+          "playback": null,
+          "plantowatch": null,
+          "completed": "2026-05-07T14:10:00.125Z",
+          "dropped": null,
+          "removed_from_list": null,
+          "watching": "2026-05-08T00:11:22Z",
+          "hold": null
+        },
+        "movies": {
+          "all": "2026-05-08T00:11:22Z",
+          "rated_at": null,
+          "playback": null,
+          "plantowatch": null,
+          "completed": "2026-05-07T14:10:00.125Z",
+          "dropped": null,
+          "removed_from_list": "2026-05-08T00:11:22Z"
+        },
+        "anime": {
+          "all": "2026-05-08T00:11:22Z",
+          "rated_at": null,
+          "playback": null,
+          "plantowatch": null,
+          "completed": "2026-05-07T14:10:00.125Z",
+          "dropped": null,
+          "removed_from_list": null,
+          "watching": null,
+          "hold": null
+        }
+      },
+      "responses": [
+        {
+          "account": 42,
+          "read": {
+            "kind": "delta",
+            "date_from": "2026-05-07T14:10:00.125Z"
+          },
+          "status": 200,
+          "body": {
+            "shows": [
+              {
+                "show": {
+                  "title": "Synthetic Series",
+                  "year": 2025,
+                  "ids": {
+                    "simkl": 101
+                  }
+                },
+                "status": "watching"
+              }
+            ]
+          }
+        },
+        {
+          "account": 42,
+          "read": {
+            "kind": "audit_ids",
+            "catalog": "movies"
+          },
+          "status": 200,
+          "body": {
+            "movies": [
+              {
+                "movie": {
+                  "ids": {
+                    "simkl": 102
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

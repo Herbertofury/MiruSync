@@ -11,3 +11,6 @@ windows = { version = "0.101", features = ["Foundation", "Media_Control", "Win32
 [dependencies]
 miru-core = { path = "../miru-core" }
 thiserror = "2"
+
+[target.'cfg(unix)'.dependencies]
+serde_json = "1"

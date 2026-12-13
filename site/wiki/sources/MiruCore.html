@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>MiruCore · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../Architecture.html">← Architecture</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · crates/miru-core/README.md</p>
+    <article><h1 id="mirucore">MiruCore</h1>
+<p>MiruSync's local library. One Rust handle owns a SQLite connection and a sampling boundary. A second process can read the same library without inheriting the first process's playback continuity. No GUI, player, provider login or network connection is required.</p>
+<h2 id="track-a-title">Track a title</h2>
+<pre class="rust"><code>use miru_core::{Action, Library, Observation, Playback};
+
+let library = Library::memory()?;
+let mut capture = Observation {
+    source: &quot;example-player&quot;.into(),
+    session: &quot;one&quot;.into(),
+    title: &quot;Evening Light S02E07.mkv&quot;.into(),
+    duration_ms: 20_000,
+    at_ms: 1_000,
+    state: Playback::Playing,
+    ..Observation::default()
+};
+let first = library.observe(&amp;capture)?.unwrap();
+assert!(first.playing &amp;&amp; first.watching &amp;&amp; !first.watched);
+
+capture.at_ms += 10_000;
+capture.position_ms = 10_000;
+let halfway = library.observe(&amp;capture)?.unwrap();
+assert!(halfway.playing &amp;&amp; halfway.watched);
+assert_eq!(halfway.viewed_ms, 10_000);
+assert_eq!(library.events(0)?[1].action, Action::Watched);
+# Ok::&lt;(), miru_core::Error&gt;(())</code></pre>
+<ul>
+<li>Supply an opaque source and session, a display title or local media filename, and increasing capture times in Unix milliseconds. Filter non-content playback in the adapter. Send <code>excluded: true</code> to interrupt evidence for a private or excluded segment.</li>
+<li>Use a real playback timeline. Do not extrapolate from a clock. Send state, rate and seek boundaries promptly and resample active playback within 15 seconds. Longer gaps, jumps beyond a plausible speed, invalid captures and restarts do not earn credit. An unreported small seek indistinguishable from ordinary playback cannot reliably be classified from two samples.</li>
+<li>A bookmark is not viewed time. Coverage is the union of actual played ranges. Unknown duration does not earn coverage. The threshold defaults to 50%, uses exact integer comparisons and accepts 1–100%. An individual source overrides the category, which overrides the global setting. New evidence triggers evaluation, not editing a setting.</li>
+<li><code>watching</code> records that playback began in this pass. <code>playing</code> is a short live lease; use <code>next_playback_expiry_ms()</code> for one-shot UI refresh. <code>watched</code> is independent. Explicit unwatch preserves evidence and prevents immediate auto-completion. <code>start_rewatch</code> begins a new pass while retaining history.</li>
+<li>Matching is local, not a remote identity guarantee. Aliases are user-confirmed. A range spanning episodes remains one local entry. A local journal row is not proof of provider acknowledgment.</li>
+</ul>
+<h2 id="protect-the-library">Protect the library</h2>
+<p><code>Library::open(path)</code> opens or creates the library. <code>default_db_path()</code> honors <code>MIRUSYNC_DB</code> or chooses the user's data location. Avoid shared directories: the SQLite database and snapshots hold private viewing history in plaintext.</p>
+<p>Use <code>library.backup_to(new_path)</code> instead of copying an active SQLite file. <code>Library::restore_to(snapshot, new_path)</code> requires a new filename in an existing directory. Open the recovered copy explicitly. Both operations reject existing destination files or associated journals, and validate the schema, SQLite integrity and playback evidence before publishing the file. A backup is not an authenticity signature; only restore files you trust.</p>
+<p>Snapshots retain the local library ID, aliases, preferences, coverage and event journal. They exclude live sessions and do not back up provider credentials or separate queues. Do not run provider delivery from both a restored library and its original.</p>
+<h2 id="reproduce-the-local-checks">Reproduce the local checks</h2>
+<p>From the workspace, run <code>cargo test -p miru-core</code> and <code>cargo run --release -p miru-core --example core_baseline -- 10000</code>. The benchmark uses a temporary synthetic library, checks 288 captures and loads every inserted item. It measures local storage work, not player detection, UI latency or provider delivery.</p>
+<h3 id="explicit-fixture-replay">Explicit fixture replay</h3>
+<p><code>miru-tool replay &lt;database&gt; &lt;observations.jsonl&gt;</code> is for a disposable library. It parses the complete JSONL file before opening the library, then checks and applies the observations in one transaction. If a row is rejected or a storage error interrupts replay, no entries, credits or watch events from that batch are committed. For row errors, the command points to the source line. A newer replay row that would take over an already active player session rejects the whole file instead. A successful replay clears only its own playback leases, even when the fixture ends while playing, without adding a stop or watch event. Duplicate, stale, excluded and otherwise ignored observations retain their existing behavior. Live tracking still checks and commits samples individually so invalid samples can break the previous playback interval.</p>
+</article>
+    <footer><a href="../Architecture.html">← Architecture</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

@@ -26,3 +26,11 @@ The first implementation wave starts from `d0ed6f0f54ae4e9b1b93e06faa514cf01d02b
 | Hub + Wiki | Offline search, theme, coverage calculator and responsive navigation tested in Chromium. The Markdown Wiki export preserves the original greeting and has a searchable static twin. | GitHub Pages setup and remote Wiki readback; the source preview is not equivalent to public deployment. |
 
 This milestone is a development preview. All remaining requirements in the full brief are still open unless an exact receipt establishes acceptance. Provider counts, unsupported players and competitor speed ratings are not inferred. No account credentials, personal media, or sync activity are required to try the local library.
+
+## Next local verification batch (not the first Windows CI commit)
+
+- The Linux mpv adapter observed a real synthetic clip, passed an independent pause-and-seek case, and kept two concurrent episodes separate in a shared SQLite library. A linear clip with the threshold set to 100% reached EOF before the trusted played intervals covered its full duration. Keep this as an open detection issue; EOF alone must not mark a title watched.
+- The native library adds category correction, per-title privacy and rewatch handling. An isolated test exercised keyboard navigation through a 1,001-title SQLite library. Backup restores into a new file, refuses replacement, and rejects incompatible or inconsistent evidence.
+- Connect records only an explicit tab capture and exports local JSONL. Tests used real Chromium HTML5 playback with the Chrome extension API boundary substituted. No installed-extension, named-site, or live native-messaging claim.
+- The provider bridge can verify a specific remote movie/episode history result without resending. Isolated TLS and identity checks do not certify live personal-account support.
+- [Reproducible profiler](../scripts/profile/README.md) and its raw fixture receipts cover local Linux test workloads only; competitor, power, and Windows measurements remain open.

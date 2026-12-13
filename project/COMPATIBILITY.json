@@ -1,0 +1,455 @@
+{
+  "schema": "mirusync.compatibility.v1",
+  "date": "2026-12-13",
+  "scope": "project/BRIEF.md",
+  "ledger": "project/STATUS.md",
+  "levels": {
+    "designed": "In scope. Not verified in use.",
+    "fixture-tested": "Partly tested with simulated or local inputs.",
+    "verified-target": "Tested with the real target, only as described."
+  },
+  "groups": [
+    {
+      "id": "player",
+      "title": "Players and media sources",
+      "requirements": [
+        "T019",
+        "T020",
+        "T023",
+        "T024",
+        "T057",
+        "T083",
+        "T084",
+        "T085"
+      ],
+      "next_gate": "Verify the exact player build, file or server source, episode identity, pause, seek, restart, multiple players, threshold boundaries and final stop. A Windows app name alone proves none of these.",
+      "entries": [
+        {
+          "target": "VLC",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "PotPlayer",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "MPC-HC",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "MPC-BE",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "MPV",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "MPV",
+          "scope": "Linux x86-64, mpv 0.40.0, one synthetic 16 s clip, headless, default 50%",
+          "status": "verified-target",
+          "proof": "linux-mpv"
+        },
+        {
+          "target": "Kodi",
+          "scope": "Native player or server playback events",
+          "status": "designed"
+        },
+        {
+          "target": "Plex",
+          "scope": "Native player or server playback events",
+          "status": "designed"
+        },
+        {
+          "target": "Jellyfin",
+          "scope": "Native player or server playback events",
+          "status": "designed"
+        },
+        {
+          "target": "Emby",
+          "scope": "Native player or server playback events",
+          "status": "designed"
+        },
+        {
+          "target": "Stremio",
+          "scope": "Native player or server playback events",
+          "status": "designed"
+        },
+        {
+          "target": "Windows Media Player",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "Windows Media Player Legacy",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "Media Player Classic variants",
+          "scope": "Windows 11 playback with the named player",
+          "status": "designed"
+        },
+        {
+          "target": "Local media files",
+          "scope": "Windows 11 file playback and identity",
+          "status": "designed"
+        },
+        {
+          "target": "Network-hosted media",
+          "scope": "A selected remote file played locally",
+          "status": "designed"
+        },
+        {
+          "target": "Browser-based playback",
+          "scope": "Automatic browser playback tracking",
+          "status": "designed"
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "title": "System media sessions",
+      "requirements": [
+        "T019",
+        "T021",
+        "T057"
+      ],
+      "next_gate": "Verify selected and unselected sources simultaneously on the named OS. Check real timing, player changes and observer shutdown.",
+      "entries": [
+        {
+          "target": "GSMTC",
+          "scope": "Windows 11 system-session adapter, synthetic observations and target build",
+          "status": "fixture-tested",
+          "proof": "windows-sessions"
+        },
+        {
+          "target": "MPRIS",
+          "scope": "Linux system-wide session service",
+          "status": "designed"
+        },
+        {
+          "target": "macOS media sessions",
+          "scope": "macOS system playback events",
+          "status": "designed"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "title": "Tracking accounts",
+      "requirements": [
+        "T025",
+        "T026",
+        "T027",
+        "T028",
+        "T029",
+        "T030",
+        "T043",
+        "T044",
+        "T045",
+        "T046",
+        "T047",
+        "T086",
+        "T087",
+        "T088",
+        "T089",
+        "T090",
+        "T091",
+        "T122"
+      ],
+      "next_gate": "With explicit consent, check the correct account, episode identity, grant expiration, disconnection, retries and separate provider readback. Test each operation separately.",
+      "entries": [
+        {
+          "target": "SIMKL",
+          "scope": "One reviewed event and a single-item history check",
+          "status": "fixture-tested",
+          "proof": "simkl-bridge"
+        },
+        {
+          "target": "MyAnimeList",
+          "scope": "Native account operations",
+          "status": "designed"
+        },
+        {
+          "target": "AniList",
+          "scope": "Native account operations",
+          "status": "designed"
+        },
+        {
+          "target": "Kitsu",
+          "scope": "Native account operations",
+          "status": "designed"
+        },
+        {
+          "target": "Anime-Planet",
+          "scope": "Native account operations",
+          "status": "designed"
+        },
+        {
+          "target": "AniDB",
+          "scope": "Native account operations",
+          "status": "designed"
+        },
+        {
+          "target": "Shikimori",
+          "scope": "Native account operations",
+          "status": "designed"
+        },
+        {
+          "target": "Trakt",
+          "scope": "Native account operations",
+          "status": "designed"
+        }
+      ]
+    },
+    {
+      "id": "provider-web",
+      "title": "Provider websites",
+      "requirements": [
+        "T031",
+        "T032",
+        "T033",
+        "T034",
+        "T035",
+        "T036",
+        "T058",
+        "T124"
+      ],
+      "next_gate": "Exercise the real website on the target browser engine. Verify redirect behavior, persistent sessions, navigation and teardown. A native API response is not website evidence.",
+      "entries": [
+        {
+          "target": "SIMKL",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "MyAnimeList",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "AniList",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "Kitsu",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "Anime-Planet",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "AniDB",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "Shikimori",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        },
+        {
+          "target": "Trakt",
+          "scope": "In-app navigation and session restoration",
+          "status": "designed"
+        }
+      ]
+    },
+    {
+      "id": "extension",
+      "title": "Browser integration",
+      "requirements": [
+        "T022",
+        "T094",
+        "T095",
+        "T096",
+        "T098",
+        "T102",
+        "T123"
+      ],
+      "next_gate": "Load the exact signed or unpacked extension build in the named browser. Verify permission prompts, selected-tab isolation, navigation and shutdown. Test native messaging separately from file replay.",
+      "entries": [
+        {
+          "target": "Chromium",
+          "scope": "One selected HTML video, local JSONL export and Rust replay",
+          "status": "fixture-tested",
+          "proof": "connect-html5"
+        },
+        {
+          "target": "Opera GX",
+          "scope": "Installed extension and real permission grants",
+          "status": "designed"
+        },
+        {
+          "target": "Firefox",
+          "scope": "Installed extension and real permission grants",
+          "status": "designed"
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "title": "Streaming websites",
+      "requirements": [
+        "T092",
+        "T093",
+        "T097",
+        "T098",
+        "T099",
+        "T100",
+        "T101",
+        "T102",
+        "T120"
+      ],
+      "next_gate": "Use a permitted session on the named site. Check title and episode identity, ad exclusion, pause, seek, autoplay and selected-account readback. Repeat after layout changes.",
+      "entries": [
+        {
+          "target": "Crunchyroll",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "HIDIVE",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "Netflix",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "Hulu",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "Amazon Prime Video",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "Disney+",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "Max",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "YouTube",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        },
+        {
+          "target": "Apple TV+",
+          "scope": "Site-specific episode recognition and delivery",
+          "status": "designed"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "linux-mpv": {
+      "group": "player",
+      "target": "MPV",
+      "status": "verified-target",
+      "observed": "All five headless runs produced Watching and Watched for the intended episode. First watched credit was 8.000 to 8.153 seconds.",
+      "limits": "Synthetic input, debug test and in-memory SQLite only. Final credit was short of 100%. No Windows, interactive desktop, website or provider result.",
+      "checks": [
+        {
+          "path": "crates/miru-detection/src/mpv.rs",
+          "contains": "fn real_mpv_to_sqlite()"
+        },
+        {
+          "path": "scripts/profile/README.md",
+          "contains": "Five consecutive runs"
+        }
+      ],
+      "source_revision": "df5ce81baa05d53cba3a4d9477eef4644e1a68b4",
+      "artifact_sha256": "2358895eb2eb3e6c4e69d687280b043cbbf1ea69308ec3d570b5913b4375fe85",
+      "receipts": [
+        "scripts/profile/evidence/mpv-1.json",
+        "scripts/profile/evidence/mpv-2.json",
+        "scripts/profile/evidence/mpv-3.json",
+        "scripts/profile/evidence/mpv-4.json",
+        "scripts/profile/evidence/mpv-5.json"
+      ],
+      "scope": "Linux x86-64, mpv 0.40.0, one synthetic 16 s clip, headless, default 50%"
+    },
+    "windows-sessions": {
+      "group": "session",
+      "target": "GSMTC",
+      "status": "fixture-tested",
+      "observed": "The adapter compiled for Windows, and local fixtures exercised the conversion of timeline and player events.",
+      "limits": "No real Windows media-session runtime result or implied per-player qualification.",
+      "checks": [
+        {
+          "path": "project/STATUS.md",
+          "contains": "Windows session detection"
+        },
+        {
+          "path": "crates/miru-detection/src/session.rs",
+          "contains": "fn parallel_slots_and_track_changes_get_distinct_sessions()"
+        },
+        {
+          "path": "crates/miru-detection/src/lib.rs",
+          "contains": "fn disabled_or_fully_ignored_never_touches_the_backend()"
+        }
+      ],
+      "scope": "Windows 11 system-session adapter, synthetic observations and target build"
+    },
+    "simkl-bridge": {
+      "group": "account",
+      "target": "SIMKL",
+      "status": "fixture-tested",
+      "observed": "Local fixtures exercised account-bound staging, callback and isolated TLS, response checks and single-episode verification.",
+      "limits": "No personal authorization, live write, remote library convergence or full account management verified.",
+      "checks": [
+        {
+          "path": "project/STATUS.md",
+          "contains": "SIMKL"
+        },
+        {
+          "path": "crates/miru-bridge/src/auth/tests/tls.rs",
+          "contains": "fn ephemeral_tls_callback_to_exact_event_ack_and_revoke()"
+        },
+        {
+          "path": "crates/miru-bridge/src/queue/tests.rs",
+          "contains": "fn verify_checks_a_single_episode_not_aggregate_series_status()"
+        }
+      ],
+      "scope": "One reviewed event and a single-item history check"
+    },
+    "connect-html5": {
+      "group": "extension",
+      "target": "Chromium",
+      "status": "fixture-tested",
+      "observed": "Local WebM playback, production popup, download and replay into SQLite. Chrome extension APIs were substituted.",
+      "limits": "No installed extension, real permission prompt, named streaming site, automatic handoff or provider update verified.",
+      "checks": [
+        {
+          "path": "project/STATUS.md",
+          "contains": "Chrome extension API boundary substituted"
+        },
+        {
+          "path": "extensions/mirusync-connect/tests/browser.py",
+          "contains": "HTML5 fixture + popup + JSONL + Rust replay"
+        }
+      ],
+      "scope": "One selected HTML video, local JSONL export and Rust replay"
+    }
+  }
+}

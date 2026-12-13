@@ -2,6 +2,7 @@
 use miru_core::{Entry, Library, MediaKind};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub const USAGE: &str = "mirusync [--db <path>]\nOpen a local MiruSync library. --db overrides MIRUSYNC_DB and the per-user default.";
 
@@ -142,7 +143,7 @@ impl Filter {
     pub fn label(self) -> &'static str {
         match self {
             Self::Library => "Library",
-            Self::Active => "Watching now",
+            Self::Active => "Playing now",
             Self::Continue => "In progress",
             Self::Favorites => "Favorites",
             Self::Watched => "Watched",
@@ -155,7 +156,7 @@ impl Filter {
     pub fn matches(self, e: &Entry) -> bool {
         match self {
             Self::Library => true,
-            Self::Active => e.watching || e.playing,
+            Self::Active => e.playing,
             Self::Continue => !e.watched && (e.viewed_ms > 0 || e.position_ms > 0 || e.watching),
             Self::Favorites => e.favorite,
             Self::Watched => e.watched,
@@ -232,8 +233,25 @@ impl Snapshot {
     }
 }
 
+/// Preserve literal substring search, but also let E0999 match the stored E999
+/// and S1E3 match S01E03. Parse at most once per query, never once per row.
+fn normalized_episode_query(query: &str) -> Option<String> {
+    if !query.as_bytes().last().is_some_and(u8::is_ascii_digit) {
+        return None;
+    }
+    let item = miru_core::identify(&format!("match {query}")).ok()?;
+    item.episode?;
+    let canonical = format!(
+        "{}{}",
+        item.title.strip_prefix("match")?,
+        numbers(item.year, item.season, item.episode, item.episode_end)
+    );
+    let canonical = canonical.trim().to_lowercase();
+    (!canonical.is_empty() && canonical != query).then_some(canonical)
+}
+
 pub struct Model {
-    library: Library,
+    library: Arc<Library>,
     pub data: Snapshot,
     pub filter: Filter,
     pub sort: Sort,
@@ -246,7 +264,7 @@ pub struct Model {
 
 impl Model {
     pub fn open(path: &Path) -> miru_core::Result<Self> {
-        let library = Library::open(path)?;
+        let library = Arc::new(Library::open(path)?);
         let data = Snapshot::load(&library)?;
         let mut model = Self {
             library,
@@ -284,12 +302,19 @@ impl Model {
 
     pub fn refilter(&mut self) {
         let query = self.query.trim().to_lowercase();
+        let alias = normalized_episode_query(&query);
         self.visible = self
             .data
             .titles
             .iter()
             .enumerate()
-            .filter(|(i, e)| self.filter.matches(e) && self.search_keys[*i].contains(&query))
+            .filter(|(i, e)| {
+                self.filter.matches(e)
+                    && (self.search_keys[*i].contains(&query)
+                        || alias
+                            .as_ref()
+                            .is_some_and(|s| self.search_keys[*i].contains(s)))
+            })
             .map(|(i, _)| i)
             .collect();
         let titles = &self.data.titles;
@@ -389,5 +414,92 @@ impl Model {
     pub fn toggle_pause(&mut self) -> miru_core::Result<()> {
         self.library.set_paused(!self.data.paused)?;
         self.refresh().map(|_| ())
+    }
+}
+
+/// Only the selected item's extra metadata is loaded, never a query per row.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct Details {
+    pub id: i64,
+    pub ignored: bool,
+    pub threshold: Option<u8>,
+}
+
+impl Model {
+    pub fn details(&self) -> miru_core::Result<Option<Details>> {
+        self.selected
+            .map(|id| {
+                Ok(Details {
+                    id,
+                    ignored: self.library.is_title_ignored(id)?,
+                    threshold: self.library.effective_threshold(id)?,
+                })
+            })
+            .transpose()
+    }
+
+    pub fn expiry_ms(&self) -> miru_core::Result<Option<u64>> {
+        self.library.next_playback_expiry_ms()
+    }
+
+    pub fn set_kind(&mut self, id: i64, kind: MediaKind) -> miru_core::Result<()> {
+        self.library.set_kind(id, kind)?;
+        self.refresh().map(|_| ())
+    }
+
+    pub fn set_ignored(&mut self, id: i64, ignore: bool) -> miru_core::Result<()> {
+        self.library.set_entry_ignored(id, ignore)?;
+        self.refresh().map(|_| ())
+    }
+
+    pub fn start_rewatch(&mut self, id: i64) -> miru_core::Result<()> {
+        self.library.start_rewatch(id)?;
+        self.refresh().map(|_| ())
+    }
+
+    pub fn selected_index(&self) -> Option<usize> {
+        self.visible
+            .iter()
+            .position(|&ix| Some(self.data.titles[ix].id) == self.selected)
+    }
+
+    pub fn step(&mut self, by: isize) {
+        if let Some(index) = self.selected_index() {
+            let destination = index.saturating_add_signed(by).min(self.visible.len() - 1);
+            self.selected = Some(self.data.titles[self.visible[destination]].id);
+        }
+    }
+}
+
+impl Model {
+    pub fn import_titles(&mut self, titles: &[&str]) -> Result<String, String> {
+        let rows = self.library.add_many(titles).map_err(|e| e.to_string())?;
+        let count = rows
+            .iter()
+            .map(|e| e.id)
+            .collect::<std::collections::HashSet<_>>()
+            .len();
+        self.selected = rows.first().map(|e| e.id);
+        self.filter = Filter::Library;
+        self.query.clear();
+        self.refresh().map_err(|e| e.to_string())?;
+        self.refilter();
+        Ok(format!("{count} distinct titles in library"))
+    }
+
+    pub fn apply_statuses(&mut self, rows: &[Entry], watched: bool) -> miru_core::Result<usize> {
+        let changed = self.library.set_watched_reviewed(rows, watched);
+        self.refresh()?;
+        changed.map(|entries| entries.len())
+    }
+}
+
+impl Model {
+    pub fn shared_library(&self) -> Arc<Library> {
+        self.library.clone()
+    }
+
+    pub fn events_since(&self, cursor: i64) -> miru_core::Result<Vec<miru_core::Event>> {
+        self.library.events(cursor)
     }
 }

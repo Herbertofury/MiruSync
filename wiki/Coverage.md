@@ -29,7 +29,7 @@ For the disposable Windows library in [Getting started](Getting-Started.md), try
 cargo run --locked -p miru-tool -- threshold "$db" 75
 ```
 
-For that same 24-minute episode, the target would be **18 distinct minutes**. The global setting accepts whole percentages from 1 to 100. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold.
+For that same 24-minute episode, the target would be **18 distinct minutes**. The global setting accepts whole percentages from 1 to 100. If configured in the core, a source-specific setting takes precedence over a category setting, which takes precedence over the global value. A new observation, not editing the setting, triggers evaluation. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold.
 
 ## What to verify
 

@@ -11,6 +11,10 @@ Welcome to the MiruSync wiki! Track what you actually watched. A jump to the cre
 - [Check a player or service](Support-Matrix.md) · Find out where a live test is still needed.
 - [Diagnose a missing update](Troubleshooting.md) · Separate detection, playback, storage and account problems.
 
+For one video in a browser, try [Connect's opt-in recording and replay](Connect.md). It saves an observation file, not the video itself.
+
+For a specific player, account or website, [look up the evidence](Compatibility.md). Check the exact platform and test conditions.
+
 ## Trust and privacy
 
 A local **Watched** label tells you about one movie or episode. It does not confirm a remote update or complete an entire series. [How SIMKL differs](SIMKL.md) · [Protect your library](Privacy.md)

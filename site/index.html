@@ -42,6 +42,7 @@
       <a class="brand" href="#top"><img width="37" height="37" src="miru.svg" alt="">MiruSync</a>
       <nav aria-label="Primary">
         <a href="#start">Get started</a>
+        <a href="#desktop">Preview</a>
         <a href="#guides">Guides</a>
         <a href="wiki/Readiness.html">Status</a>
         <a class="repo" href="https://github.com/Herbertofury/MiruSync">GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></a>
@@ -124,23 +125,43 @@
       <div>
         <p class="eyebrow">01 &nbsp; / &nbsp; Quick start</p>
         <h2 id="start-heading">Run from source</h2>
-        <p>Install the project’s Rust toolchain and platform dependencies. Run this command from the project root with a new preview database.</p>
+        <p>Install the pinned Rust toolchain and platform dependencies. Run these commands from the project root, using a test library separate from your own.</p>
         <a class="link" href="wiki/Getting-Started.html">Read the setup guide <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="terminal">
         <div class="terminal-head">
-          <span><svg aria-hidden="true"><use href="#i-terminal"/></svg>Desktop preview</span>
+          <span><svg aria-hidden="true"><use href="#i-terminal"/></svg>Local commands</span>
           <button id="copy" class="edit" type="button" hidden><svg aria-hidden="true"><use href="#i-copy-icon"/></svg><span>Copy command</span></button>
         </div>
+        <div class="presets" id="commands" role="group" aria-label="Choose a local command" hidden>
+          <button type="button" data-task="desktop" aria-pressed="true">Desktop</button>
+          <button type="button" data-task="help" aria-pressed="false">CLI help</button>
+          <button type="button" data-task="connect" aria-pressed="false">Replay file</button>
+        </div>
         <pre><code id="command">cargo run --locked -p miru-desktop -- --db mirusync-preview.sqlite</code></pre>
-        <p class="caption" id="copy-state" role="status">Build locally. This is not a Windows installer.</p>
+        <p class="caption" id="command-note" aria-live="polite">Launch the native app with a preview database. This is not a Windows installer.</p>
+        <p class="caption" id="copy-state" role="status"></p>
       </div>
+    </section>
+
+    <section class="wrap preview" id="desktop" aria-labelledby="desktop-heading">
+      <div class="guide-head">
+        <div>
+          <p class="eyebrow">02 &nbsp; / &nbsp; Native desktop</p>
+          <h2 id="desktop-heading">Inside the library</h2>
+        </div>
+        <p>Native GPUI preview with sample data. The selected episode shows 16:48 viewed out of 42 minutes. Select to enlarge.</p>
+      </div>
+      <a href="native-library.png" class="capture">
+        <img src="native-library.png" width="2360" height="1532" decoding="sync"
+             alt="Full-size MiruSync desktop capture: browse movies, television and anime, with playback position and viewed time shown separately.">
+      </a>
     </section>
 
     <section class="wrap guides" id="guides" aria-labelledby="guides-heading">
       <div class="guide-head">
         <div>
-          <p class="eyebrow">02 &nbsp; / &nbsp; Project wiki</p>
+          <p class="eyebrow">03 &nbsp; / &nbsp; Project wiki</p>
           <h2 id="guides-heading">Find a guide</h2>
         </div>
         <label class="search" hidden>
@@ -159,6 +180,12 @@
         </a>
         <a href="wiki/Support-Matrix.html" data-keywords="sync synchronization players adapters browsers sites TV anime movies SIMKL VLC mpv accounts compatibility">
           <svg aria-hidden="true"><use href="#i-layers"/></svg><div><h3>Players &amp; providers</h3><p>Check what works and what still needs testing.</p></div>
+        </a>
+        <a href="wiki/Connect.html" data-keywords="browser extension chromium opera video export JSONL replay recording capture">
+          <svg aria-hidden="true"><use href="#i-branch"/></svg><div><h3>MiruSync Connect</h3><p>Export one video’s playback events for local replay.</p></div>
+        </a>
+        <a href="wiki/SIMKL.html" data-keywords="sync bridge queue pending failed offline online provider accounts">
+          <svg aria-hidden="true"><use href="#i-out"/></svg><div><h3>SIMKL status</h3><p>Tell local progress apart from confirmed sync.</p></div>
         </a>
         <a href="wiki/Privacy.html" data-keywords="security secrets credentials local data tokens online access SQLite">
           <svg aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Privacy</h3><p>Understand local storage and account access.</p></div>

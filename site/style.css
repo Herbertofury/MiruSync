@@ -77,7 +77,7 @@ nav .repo svg { width: .92rem; }
   color: var(--accent); font: 600 .76rem/1.5 var(--mono); letter-spacing: .085em;
   text-transform: uppercase;
 }
-.eyebrow.status { display: inline-flex; gap: .77em; align-items: center; color: var(--muted); }
+.eyebrow.status { background: var(--bg); display: inline-flex; gap: .77em; align-items: center; color: var(--muted); }
 .status span { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
 .status svg { width: 1em; }
 .intro h1 {
@@ -166,7 +166,7 @@ input[type="range"] {
   width: 100%; margin: 0; min-height: 32px; display: block; accent-color: var(--accent); cursor: pointer;
 }
 #rule-note { font-size: .78rem; margin-top: .3rem; }
-.start, .guides { padding-block: clamp(2.9rem, 5vw, 4.5rem); }
+.start, .guides, .preview { padding-block: clamp(2.9rem, 5vw, 4.5rem); }
 .start { display: grid; grid-template-columns: 1fr 1.15fr; gap: 5vw; align-items: center; }
 .start h2,.guides h2 { margin-top: .65rem; }
 .start h2 + p { margin-top: .8rem; max-width: 31rem; }
@@ -175,11 +175,16 @@ input[type="range"] {
 .terminal { padding-block: 1.25rem; border-radius: 1.1rem; }
 .terminal-head > span { gap: .6rem; font-weight: 600; }
 .terminal-head .edit svg { color: currentColor; }
+#copy-state:not(:empty) { color: var(--accent); margin-top: .58rem; }
 .terminal pre {
-  font-size: .97rem; padding: 1rem 0; color: var(--accent); white-space: pre-wrap;
+  font-size: .93rem; padding: .35rem 0 1rem; color: var(--accent); white-space: pre-wrap;
   overflow-wrap: anywhere; user-select: all;
 }
-.guides { border-top: 1px solid var(--line); }
+.guides, .preview { border-top: 1px solid var(--line); }
+.preview .guide-head > p { max-width: 25rem; font-size: .95rem; color: var(--muted); }
+.capture { display: block; cursor: zoom-in; margin: auto; border-radius: 1rem; }
+.capture img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: inherit; }
+.capture:hover img { border-color: var(--accent); }
 .guide-head { align-items: flex-end; flex-wrap: wrap; margin-bottom: 2rem; }
 .search,.row input,.duration input {
   border: 1px solid var(--line); border-radius: .72rem; background: var(--panel);
@@ -286,6 +291,8 @@ dialog .actions { margin-block: 1rem 0; }
 }
 @media (max-width: 375px) {
   .eyebrow.status { font-size: .62rem; }
+  nav a { font-size: .76rem; }
+  nav .repo svg { display: none; }
   .intro .actions { flex-direction: column; }
   .intro .actions a { width: 100%; }
   .lab-head h2 svg,.edit svg { display: none; }

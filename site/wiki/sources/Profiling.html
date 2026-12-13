@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Profiling · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../Benchmarks.html">← Benchmarks</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · scripts/profile/README.md</p>
+    <article><h1 id="process-tree-sampling">Process-tree sampling</h1>
+<p>An optional <strong>maintainer tool</strong>, not a service or a dependency of MiruSync. It samples one explicitly selected test workload plus observable descendants and writes a new local JSON receipt. Use a dedicated test machine or isolated user session. Never attach to unrelated personal processes.</p>
+<h2 id="set-up">Set up</h2>
+<p>Use Python 3.10+ in a separate development environment with <a href="https://psutil.io/api/">psutil</a> 7.2.2. Run these commands from the repository root:</p>
+<pre class="sh"><code>python -m pip install psutil==7.2.2
+python -B -m unittest discover -s scripts/profile -v</code></pre>
+<h2 id="capture-a-trial">Capture a trial</h2>
+<p>Start a synthetic workload and identify its root PID. For a second, detached component use another <code>--pid</code>. Do not select a parent shell containing the sampler. Include the same components in both products, for example the player as well as the tracker. Use a new private directory for each run.</p>
+<pre class="powershell"><code>$tracker = Read-Host &quot;Test tracker PID&quot;
+$player = Read-Host &quot;Test player PID&quot;
+$receipt = Join-Path $env:TEMP (&quot;MiruSync-&quot; + [guid]::NewGuid() + &quot;.json&quot;)
+python scripts/profile/tree.py --pid $tracker --pid $player --scenario active --samples 301 --interval 1 --out &quot;$receipt&quot;</code></pre>
+<p>On Unix, the equivalent in a separate shell is:</p>
+<pre class="sh"><code>results=$(mktemp -d)
+python3 scripts/profile/tree.py --pid &quot;$tracker&quot; --pid &quot;$player&quot; --scenario active --samples 301 --interval 1 --out &quot;$results/active.json&quot;</code></pre>
+<p>Set <code>tracker</code> and <code>player</code> to the actual test PIDs first. Repeat with <code>--scenario idle</code> and a fresh filename. Choose <code>active</code>, <code>idle</code>, <code>library</code>, <code>browser</code>, <code>replay</code> or <code>fixture</code> as appropriate. The optional <code>--sha256</code> labels the run with a <strong>declared</strong> build hash; verify it separately. A 301-frame capture includes the first baseline and 300 timed intervals. Use the measured <code>at_s</code> and <code>collection_s</code> for timing, not the requested interval.</p>
+<h2 id="interpreting-the-receipt">Interpreting the receipt</h2>
+<ul>
+<li>PID and creation time distinguish instances internally. The report uses anonymous aliases such as <code>P1</code> and <code>P2</code>. It doesn't request command lines, working directories, file lists or environment variables.</li>
+<li>The first frame has no deltas. A changed process set, lost counter or decrease yields <code>null</code> for affected intervals, <strong>not zero</strong>. Review each metric's missing count. A disappeared root ends capture. A failed frame is not combined into the next interval.</li>
+<li><code>cpu_pct_one_core</code> is summed user + system CPU time divided by observed wall time, multiplied by 100. It can exceed 100 on a multicore system. Cumulative process counters exclude child times; descendants have their own rows.</li>
+<li><code>rss_bytes</code> sums resident sets and can double-count shared pages. Compare it with unique resident memory (USS), proportional resident memory (PSS) or Windows private commit when provided. These are not interchangeable. Unsupported metrics stay null.</li>
+<li>I/O fields are per-interval process counter deltas. Their meaning varies by OS; Windows process I/O may include non-disk traffic. Context switches are <strong>not</strong> wakeups. The tool does not measure network, GPU, drivers, latency, playback accuracy or delivery.</li>
+<li>Very short-lived processes can fall between snapshots. Reparented processes and separately running services can be missed. Use a dedicated system tracer to check those gaps. A successful run does not make a release claim.</li>
+<li>Exit code <strong>0</strong> means a continuous sampled CPU series; <strong>1</strong> means an incomplete series with a saved receipt; <strong>2</strong> indicates invalid input or an unavailable workload/output. The sampler never stops the measured applications.</li>
+<li>Record each product's exact build and settings separately. Preserve justified exclusions. Report raw trials plus the median and spread of the individual runs, not a single favorable interval. On Windows the harness itself still needs a native verification run.</li>
+</ul>
+<h2 id="linux-instrument-check--2026-12-13">Linux instrument check · 2026-12-13</h2>
+<p>Five consecutive runs of the debug Rust test <code>mpv::tests::real_mpv_to_sqlite</code> on Linux x86-64, with Python 3.12.16, psutil 7.2.2 and mpv 0.40.0. The 16-second synthetic clip played with null audio/video output. Each test required one Watching event and one Watched event in an in-memory SQLite library. The two observed processes were the test executable and its mpv child. The sampler was outside the tree.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr class="header">
+<th>Trial</th>
+<th class="align-right">First watched (credited ms)</th>
+<th class="align-right">Last credited ms</th>
+<th class="align-right">Median summed RSS, bytes</th>
+<th class="align-right">Mean CPU, one core</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td class="align-right">8,000</td>
+<td class="align-right">15,545</td>
+<td class="align-right">72,470,528</td>
+<td class="align-right">15.13%</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td class="align-right">8,001</td>
+<td class="align-right">15,539</td>
+<td class="align-right">72,904,704</td>
+<td class="align-right">13.42%</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td class="align-right">8,153</td>
+<td class="align-right">15,545</td>
+<td class="align-right">73,437,184</td>
+<td class="align-right">13.66%</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td class="align-right">8,000</td>
+<td class="align-right">15,546</td>
+<td class="align-right">73,728,000</td>
+<td class="align-right">13.28%</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td class="align-right">8,000</td>
+<td class="align-right">15,917</td>
+<td class="align-right">74,477,568</td>
+<td class="align-right">12.69%</td>
+</tr>
+</tbody>
+</table></div>
+<p>All five tests passed. The median run measured <strong>73,437,184 bytes</strong> of summed resident memory and <strong>13.42% of one CPU core</strong>. CPU is the total sampled process CPU delta divided by actual elapsed time, <strong>not</strong> the median of the instantaneous percentages. Each measurement contains the first 13 frames at nominal one-second intervals, including startup work but <strong>not the entire clip</strong>. The test continued to the end. Final coverage undercounted by 83–461 ms. A full-view 100% threshold is therefore not established by these results.</p>
+<p><strong>Not</strong> an isolated idle tracker, retail desktop, Windows result, disk-backed library, or product comparison. The checkout was under concurrent build load. No GPU, network, drivers or remote sync observations. Later commits and other inputs need fresh tests.</p>
+<ul>
+<li>Detector source: <code>df5ce81baa05d53cba3a4d9477eef4644e1a68b4</code> (independent development revision).</li>
+<li>Test binary SHA-256: <code>2358895eb2eb3e6c4e69d687280b043cbbf1ea69308ec3d570b5913b4375fe85</code>.</li>
+<li>mpv SHA-256: <code>5457be986de69e315e78300ea08b99b2716127ce52b654e9fe18aff057f78eac</code>.</li>
+<li>Clip SHA-256: <code>dfd3adc0ae7087e84207829e06a41b7e6763b5448a5c7bde46c254003eb83118</code>.</li>
+</ul>
+<p>The five anonymized JSON files under <code>scripts/profile/evidence/</code> contain all sampled counters, a hash of the original serialized receipt, and the first and last viewing checkpoints. The test suite verifies each receipt and recomputes the reported medians. To rerun, compile the detector test executable with <code>cargo test --locked -p miru-detection --no-run</code>, then assign its path to <code>detector</code>. Use the reviewed build only. From Bash with FFmpeg and mpv available:</p>
+<pre class="sh"><code>set -eu
+work=$(mktemp -d)
+export MIRU_MPV_FIXTURE=&quot;$work/MiruSync.fixture.S01E01.mp4&quot;
+bash scripts/make-playback-fixture.sh &quot;$MIRU_MPV_FIXTURE&quot;
+digest=$(sha256sum &quot;$detector&quot; | cut -d&#39; &#39; -f1)
+for n in 1 2 3 4 5; do
+  &quot;$detector&quot; --ignored --exact mpv::tests::real_mpv_to_sqlite --nocapture &gt;&quot;$work/$n.log&quot; 2&gt;&amp;1 &amp;
+  worker=$!
+  python3 scripts/profile/tree.py --pid &quot;$worker&quot; --samples 13 --interval 1 --scenario fixture --sha256 &quot;$digest&quot; --out &quot;$work/$n.json&quot;
+  wait &quot;$worker&quot;
+  grep &#39;1 passed; 0 failed&#39; &quot;$work/$n.log&quot;
+done</code></pre>
+</article>
+    <footer><a href="../Benchmarks.html">← Benchmarks</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

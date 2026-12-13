@@ -193,3 +193,184 @@ fn alias_cannot_bypass_tracking_exclusion() {
     assert!(l.observe(&observation(0, 0)).unwrap().is_none());
     assert!(l.events(0).unwrap().is_empty());
 }
+
+#[test]
+fn uncapped_transactional_title_import_preserves_identity_and_order() {
+    let l = Library::memory().unwrap();
+    assert!(l.add_many(&["Incoming", "", "Later"]).is_err());
+    assert!(l.list().unwrap().is_empty());
+    let mut titles = (1..=2001)
+        .map(|n| format!("Large Fixture E{n}"))
+        .collect::<Vec<_>>();
+    titles.push("Large Fixture E02".into());
+    let items = l
+        .add_many(&titles.iter().map(String::as_str).collect::<Vec<_>>())
+        .unwrap();
+    assert_eq!(items.len(), 2002);
+    assert_eq!(items[1].id, items[2001].id);
+    assert_eq!(items[2000].episode, Some(2001));
+    assert_eq!(l.list().unwrap().len(), 2001);
+    assert!(l.events(0).unwrap().is_empty());
+}
+
+#[test]
+fn failed_journal_write_rolls_back_coverage_and_can_retry_same_sample() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("test.sqlite");
+    let l = Library::open(&path).unwrap();
+    let id = l.observe(&observation(0, 0)).unwrap().unwrap().id;
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER reject_completion BEFORE INSERT ON journal WHEN NEW.action=1
+        BEGIN SELECT RAISE(ABORT, 'test interrupted write'); END;",
+    )
+    .unwrap();
+    assert!(l.observe(&observation(10000, 10000)).is_err());
+    assert_eq!(l.get(id).unwrap().viewed_ms, 0);
+    assert!(l.latest_completion(id).unwrap().is_none());
+    db.execute_batch("DROP TRIGGER reject_completion;").unwrap();
+    let e = l.observe(&observation(10000, 10000)).unwrap().unwrap();
+    assert!(e.watched);
+    assert_eq!(e.viewed_ms, 10000);
+    assert_eq!(l.events(0).unwrap().len(), 2);
+}
+
+#[test]
+fn explicit_episode_can_still_use_matching_local_season_and_range() {
+    let l = Library::memory().unwrap();
+    let e = l
+        .observe(&Observation {
+            series: Some("Blue Hour".into()),
+            episode: Some(9),
+            title: "Blue Hour S02E09-E10".into(),
+            ..observation(0, 0)
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(e.season, Some(2));
+    assert_eq!(e.episode_end, Some(10));
+    assert_eq!(e.id, l.add("Blue Hour S02E09-E10").unwrap().id);
+    assert_ne!(e.id, l.add("Blue Hour E09").unwrap().id);
+}
+
+#[cfg(unix)]
+#[test]
+fn private_history_defaults_to_owner_only_on_unix() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("profile").join("history.sqlite");
+    let l = Library::open(&path).unwrap();
+    l.add("Private item").unwrap();
+    assert_eq!(path.metadata().unwrap().permissions().mode() & 0o077, 0);
+    assert_eq!(
+        path.parent()
+            .unwrap()
+            .metadata()
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o077,
+        0
+    );
+}
+
+#[test]
+fn manual_category_survives_spelling_correction_and_input_metadata() {
+    let l = Library::memory().unwrap();
+    let film = l.add("Evenning").unwrap();
+    assert_eq!(film.kind, MediaKind::Unknown);
+    l.set_kind(film.id, MediaKind::Movie).unwrap();
+    l.rename(film.id, "Evening").unwrap();
+    assert_eq!(l.add("Evenning").unwrap().kind, MediaKind::Movie);
+    assert_eq!(l.add("Evening").unwrap().id, film.id);
+    let show = l.add("Blue Hour S02E09").unwrap();
+    l.set_kind(show.id, MediaKind::Anime).unwrap();
+    assert!(l.set_kind(show.id, MediaKind::Movie).is_err());
+    assert_eq!(l.events(0).unwrap().len(), 0);
+    let e = l.observe(&observation(0, 0)).unwrap().unwrap();
+    assert_eq!(e.kind, MediaKind::Anime);
+    assert_eq!((e.season, e.episode), (Some(2), Some(9)));
+}
+
+#[test]
+fn native_import_filename_filter_tracks_the_identity_parser() {
+    use miru_core::is_video_filename;
+    for name in [
+        "Fixture #1.mkv",
+        r"C:\Film\Title.MP4",
+        "動画.webm",
+        "/video/Part 1.avi",
+    ] {
+        assert!(is_video_filename(name), "{name}");
+        assert!(identify(name).is_ok());
+    }
+    for name in [
+        "",
+        ".mp4",
+        "cover.jpg",
+        "Movie.mp4.exe",
+        "https://example.invalid/path.mp4",
+        "url?key=foo.mp4",
+        "titles.srt",
+    ] {
+        assert!(!is_video_filename(name), "{name}");
+    }
+}
+
+#[test]
+fn replay_journal_failure_rolls_back_all_preceding_observations() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("replay.sqlite");
+    let l = Library::open(&path).unwrap();
+    let keep = l.add("Existing synthetic title").unwrap();
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER reject_completion BEFORE INSERT ON journal WHEN NEW.action=1
+         BEGIN SELECT RAISE(ABORT, 'test interrupted batch'); END;",
+    )
+    .unwrap();
+    let samples = [observation(0, 0), observation(10_000, 10_000)];
+    let error = l.replay_observations(&samples).unwrap_err();
+    assert!(matches!(
+        error,
+        miru_core::Error::BatchObservation { index: 1, source }
+            if matches!(*source, miru_core::Error::Storage(_))
+    ));
+    assert_eq!(l.list().unwrap(), [keep]);
+    assert!(l.events(0).unwrap().is_empty());
+    assert_eq!(l.next_playback_expiry_ms().unwrap(), None);
+    db.execute_batch("DROP TRIGGER reject_completion;").unwrap();
+    assert_eq!(l.replay_observations(&samples).unwrap(), 2);
+    assert_eq!(l.replay_observations(&samples).unwrap(), 0);
+    assert_eq!(l.events(0).unwrap().len(), 2);
+}
+
+#[test]
+fn replay_clears_only_its_own_leases_before_returning() {
+    let l = Library::memory().unwrap();
+    let active = l.observe(&observation(0, 0)).unwrap().unwrap();
+    let mut samples = [observation(0, 0), observation(10_000, 10_000)];
+    for sample in &mut samples {
+        sample.source = "offline-fixture".into();
+        sample.title = "Synthetic Separate E01".into();
+    }
+    assert_eq!(l.replay_observations(&samples).unwrap(), 2);
+    assert!(l.get(active.id).unwrap().playing);
+    let other = l
+        .list()
+        .unwrap()
+        .into_iter()
+        .find(|e| e.id != active.id)
+        .unwrap();
+    assert!(!other.playing);
+    assert!(other.watched);
+    assert_eq!((other.position_ms, other.viewed_ms), (10_000, 10_000));
+    let journal = l.events(0).unwrap();
+    assert_eq!(journal.len(), 3);
+    assert_eq!(l.replay_observations(&samples).unwrap(), 0);
+    assert_eq!(l.events(0).unwrap(), journal);
+    // A stale fixture row that shares the live session is still ignored.
+    assert_eq!(l.replay_observations(&[observation(0, 0)]).unwrap(), 0);
+    assert!(l.get(active.id).unwrap().playing);
+    assert_eq!(l.events(0).unwrap(), journal);
+}

@@ -30,15 +30,18 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html" aria-current="page">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Benchmarks</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html" aria-current="page">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html" aria-current="page">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Benchmarks</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html" aria-current="page">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Build <span>/</span> Benchmarks</div>
       <article><h1 id="measure-the-whole-workload">Measure the whole workload</h1>
 <p><strong>No performance win is claimed.</strong> Use the same workload, account permissions and playback conditions for every tracker. An offline command finishing quickly tells us nothing about the cost of a connected tray app.</p>
+<h2 id="a-measured-linux-example">A measured Linux example</h2>
+<p>Five headless mpv 0.40.0 runs each played a 16-second synthetic episode. The first Watched event landed at <strong>8.000–8.153 seconds</strong> of viewing credit. The final credit was <strong>15.539–15.917 seconds</strong>. This conservative shortfall matters: the trials do not show 100% completion.</p>
+<p>Across the first 13 samples of each run, the median of the five run-level resident memory medians was <strong>73.44 MB</strong>. Median time-weighted CPU use was <strong>13.42% of one core</strong>. Both figures include the debug test process <strong>and mpv</strong>, not an idle tracker. The database ran in memory. <a href="sources/Profiling.html">Reproduce the measurements and inspect the caveats</a>.</p>
 <h2 id="targets">Targets</h2>
-<p>These are engineering goals from the <a href="https://github.com/Herbertofury/MiruSync/blob/review/mirusync-first-build/project/BRIEF.md">project brief</a>, not observed results.</p>
+<p>These are engineering goals from the <a href="sources/Scope.html">project brief</a>, not observed results.</p>
 <div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr class="header">
@@ -101,7 +104,7 @@
 <li><strong><a href="https://github.com/ByteTrix/Media-Player-Scrobbler-for-Simkl">ByteTrix</a>:</strong> match player settings, media identification, offline queuing and live account permissions. Record exactly which player integrations are enabled.</li>
 <li><strong><a href="https://github.com/MALSync/MALSync">MAL-Sync</a>:</strong> use the same browser version and equivalent clean profiles. Include browser workers and content processes. Compare each extension against a separate browser-only control.</li>
 </ul>
-<p>These are publisher descriptions and evaluation criteria, not measured equivalence. See <a href="https://github.com/Herbertofury/MiruSync/blob/review/mirusync-first-build/project/COMPETITORS.md">the comparison baseline</a>.</p>
+<p>These are publisher descriptions and evaluation criteria, not measured equivalence. See <a href="sources/Comparisons.html">the comparison baseline</a>.</p>
 <h2 id="repeatable-trial">Repeatable trial</h2>
 <ol type="1">
 <li>Record build identifiers and hashes, Windows image, CPU, RAM, GPU, power mode, player version, media hash and enabled integrations. Keep media and personal data private.</li>
@@ -126,7 +129,7 @@ Unmeasured, unsupported or failed cases:</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#targets">Targets</a><a href="#fair-comparisons">Fair comparisons</a><a href="#repeatable-trial">Repeatable trial</a><a href="#evidence-template">Evidence template</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-measured-linux-example">A measured Linux example</a><a href="#targets">Targets</a><a href="#fair-comparisons">Fair comparisons</a><a href="#repeatable-trial">Repeatable trial</a><a href="#evidence-template">Evidence template</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

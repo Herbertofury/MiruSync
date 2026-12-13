@@ -9,17 +9,37 @@ use miru_core::Observation;
 use std::collections::BTreeSet;
 use thiserror::Error;
 
+#[cfg(any(windows, test))]
+mod gsmtc_gate;
+
 #[cfg(windows)]
 #[path = "gsmtc.rs"]
 mod platform;
 
-#[cfg(any(windows, test))]
+#[cfg(any(unix, windows, test))]
 mod session;
+
+#[cfg(unix)]
+mod mpv;
+#[cfg(unix)]
+pub use mpv::play_mpv;
+#[cfg(not(unix))]
+pub fn play_mpv(_path: &std::path::Path, _notify: impl FnMut(Observation)) -> Result<(), Error> {
+    Err(Error::Unsupported)
+}
 
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     #[error("Playback detection is disabled. Select at least one allowed player.")]
     Disabled,
+    #[error("Select a local video file with a usable filename.")]
+    File,
+    #[error("Couldn't start mpv. Install mpv and make sure it's on PATH.")]
+    MpvMissing,
+    #[error("mpv didn't report video playback for the selected file.")]
+    NoVideo,
+    #[error("mpv playback failed or the private observation channel closed unexpectedly.")]
+    Mpv,
     #[error("Native playback detection isn't available on this platform.")]
     Unsupported,
     #[error("Could not start the playback observer thread.")]

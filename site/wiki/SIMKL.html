@@ -30,8 +30,8 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html" aria-current="page">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>SIMKL sync</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html" aria-current="page">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html" aria-current="page">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>SIMKL sync</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html" aria-current="page">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Manage <span>/</span> SIMKL sync</div>
@@ -41,7 +41,7 @@
 <p>Use the separate test database from <a href="Getting-Started.html">Getting started</a>. Mark one test title watched in the native app, close it, then run:</p>
 <pre class="powershell"><code>cargo run --locked -p miru-bridge -- events &quot;$db&quot;</code></pre>
 <p>Look for the event number, action and intended episode. The listing can reveal private titles. An empty list is normal if you only added a title without starting playback or changing its watched state.</p>
-<p>For real items, the <a href="https://github.com/Herbertofury/MiruSync/blob/review/mirusync-first-build/crates/miru-bridge/README.md">bridge guide</a> covers previewing the proposed request, staging one confirmed ID, reviewing the queue by account and cancelling a pending item. These steps do <strong>not</strong> send the event. Never send synthetic test events to a live account. The interactive account and send commands are separate online actions.</p>
+<p>For real items, the <a href="sources/MiruBridge.html">bridge guide</a> covers previewing the proposed request, staging one confirmed ID, reviewing the queue by account and cancelling a pending item. These steps do <strong>not</strong> send the event. Never send synthetic test events to a live account. The interactive account and send commands are separate online actions.</p>
 <h2 id="what-counts-as-success">What counts as success</h2>
 <div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
@@ -81,6 +81,7 @@
 </tr>
 </tbody>
 </table></div>
+<p>For a history entry in <strong>Unknown</strong> or <strong>Acknowledged</strong>, the optional <code>verify</code> command checks the exact movie or episode without retrying the write. This is an online lookup requiring a fresh grant. A matching timestamp does not prove which client made a change. Verification does not replace the original delivery state.</p>
 <p>These are queue states, not desktop controls. A missing queue record doesn't mean success.</p>
 <h2 id="watching-versus-history">Watching versus history</h2>
 <p>SIMKL's <a href="https://api.simkl.org/guides/scrobble">scrobble guide</a> describes reporting playback actions, not constant progress ticks. A now-watching signal is separate from a durable <a href="https://api.simkl.org/api-reference/simkl/add-to-history">history addition</a>. A local completion threshold does not change remote API rules. Starting presence can cause SIMKL to close an earlier session. The bridge does not automatically send pause or stop events.</p>
@@ -91,7 +92,7 @@
 <p><a href="Privacy.html">Protect your library</a> · <a href="Troubleshooting.html#local-only">Understand provider failures</a></p>
 </article>
       <nav class="pager" aria-label="Related guides">
-        <a href="Support-Matrix.html"><span class="label">← Previous</span>Compatibility</a>
+        <a href="Compatibility.html"><span class="label">← Previous</span>Evidence lookup</a>
         <a href="Privacy.html"><span class="label">Next →</span>Privacy and data</a>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>

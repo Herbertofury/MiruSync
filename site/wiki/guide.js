@@ -49,25 +49,83 @@
     code.before(copy);
   }
 
+  const lower = s => s.normalize('NFKC').toLowerCase();
+  const filters = byId('filters');
+  if (filters) {
+    // Enhance the actual tables. The full register and proof links work without JS.
+    const target = byId('target');
+    const level = byId('evidence');
+    const sections = [...document.querySelectorAll('article .table')].map(table => {
+      const heading = table.previousElementSibling;
+      table.setAttribute('aria-labelledby', heading.id);
+      const elements = [heading, table, document.querySelector('.toc a[href="#' + heading.id + '"]')];
+      for (let p = table.nextElementSibling; p?.tagName === 'P'; p = p.nextElementSibling) {
+        elements.push(p);
+      }
+      const rows = [...table.querySelectorAll('tbody tr')].map(row => {
+        const status = row.cells[2].textContent.trim();
+        row.dataset.status = status;
+        return { row, status, words: lower(row.cells[0].textContent + ' ' + row.cells[1].textContent) };
+      });
+      return { rows, elements };
+    });
+    const all = sections.flatMap(section => section.rows);
+    for (const key of new Set(all.map(r => r.status))) {
+      level.add(new Option(key, key));
+    }
+    const apply = () => {
+      const terms = lower(target.value.trim()).split(/\s+/).filter(Boolean);
+      let count = 0;
+      for (const { rows, elements } of sections) {
+        const previous = count;
+        for (const { row, status, words } of rows) {
+          row.hidden = (level.value && level.value !== status) || !terms.every(t => words.includes(t));
+          if (!row.hidden) count++;
+        }
+        for (const el of elements) if (el) el.hidden = previous === count;
+      }
+      byId('matches').textContent = count
+        ? count + ' of ' + all.length + ' combinations'
+        : 'No matching combinations. Try a different name or reset the filters.';
+    };
+    const clear = () => {
+      target.value = '';
+      level.value = '';
+      apply();
+    };
+    byId('clear').onclick = () => { clear(); target.focus(); };
+    target.addEventListener('input', apply);
+    level.addEventListener('change', apply);
+    window.addEventListener('hashchange', () => {
+      const section = byId(location.hash.slice(1));
+      if (!section?.hidden) return;
+      clear();
+      section.scrollIntoView();
+    });
+    window.addEventListener('pageshow', apply);
+    filters.hidden = false;
+    apply();
+  }
+
   const trigger = byId('search');
   const finder = byId('finder');
   const input = byId('terms');
   const results = byId('results');
   if (!finder.showModal || !Array.isArray(window.miruGuide)) return;
-  const lower = s => s.normalize('NFKC').toLowerCase();
-  const pages = window.miruGuide.map(([url, title, section, body]) => {
-    // Make interior task IDs (e.g. T067 in T063–T072) searchable.
-    const ranges = body.replace(/T(\d{3})–T(\d{3})/g, (_, a, b) =>
-      Array.from({length: +b - +a + 1}, (__, i) => 'T' + String(+a + i).padStart(3, '0')).join(' '));
-    return {url, title, section, body, words: lower([title, section, body, ranges].join(' '))};
-  });
+  const pages = window.miruGuide.map(([url, title, section, body]) => ({
+    url, title, section, body, words: lower([title, section, body].join(' ')),
+    scope: url.startsWith('sources/Scope.html#')
+  }));
   const render = () => {
     const terms = lower(input.value.trim()).split(/\s+/).filter(Boolean);
-    const matches = pages.filter(p => terms.length
-      ? terms.every(term => p.words.includes(term))
-      : !p.url.includes('#'));
+    const exact = terms.length === 1 && /^[gt]\d{3}$/.test(terms[0]);
+    const matches = pages.filter(p => {
+      if (!terms.length) return !p.url.includes('#');
+      if (exact) return p.scope && lower(p.section) === terms[0];
+      return terms.every(term => p.words.includes(term));
+    });
     const score = p => terms.reduce((n, t) => n + Number(lower(p.section).includes(t)), 0);
-    matches.sort((a, b) => score(b) - score(a));
+    matches.sort((a, b) => Number(a.scope) - Number(b.scope) || score(b) - score(a));
     const fragment = document.createDocumentFragment();
     for (const page of matches) {
       const link = document.createElement('a');
@@ -76,6 +134,7 @@
       const start = Math.max(0, pos - 38);
       const end = start + 145;
       link.href = page.url;
+      if (page.scope) link.className = 'scope-hit';
       link.textContent = page.url.includes('#') ? page.title + ' / ' + page.section : page.section;
       snippet.textContent = (start ? '…' : '') + page.body.slice(start, end) + (end < page.body.length ? '…' : '');
       link.append(snippet);
@@ -83,7 +142,7 @@
       fragment.append(link);
     }
     byId('count').textContent = matches.length
-      ? matches.length + (terms.length ? ' matching sections' : ' guides') + ' · Enter opens the first result'
+      ? matches.length + (terms.length ? (matches.length === 1 ? ' result' : ' results') : ' guides') + ' · Enter opens the first result'
       : 'Nothing found. Try “seek”, “player” or “SIMKL”.';
     results.replaceChildren(fragment);
     finder.scrollTop = 0;
@@ -100,6 +159,7 @@
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.altKey || e.defaultPrevented) return;
     if (!finder.open) {
+      if (e.key === '/' && (e.target.isContentEditable || e.target.matches('input, textarea, select'))) return;
       if ((e.key === '/' && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         trigger.click();

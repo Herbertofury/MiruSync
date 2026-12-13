@@ -26,6 +26,8 @@ For real items, the [bridge guide](../crates/miru-bridge/README.md) covers previ
 | Unknown | The request may have arrived. Check the exact title and account before doing anything else. |
 | Acknowledged | The provider response passed the bridge's checks. For a live test, verify the change independently on the same account and episode. |
 
+For a history entry in **Unknown** or **Acknowledged**, the optional `verify` command checks the exact movie or episode without retrying the write. This is an online lookup requiring a fresh grant. A matching timestamp does not prove which client made a change. Verification does not replace the original delivery state.
+
 These are queue states, not desktop controls. A missing queue record doesn't mean success.
 
 ## Watching versus history

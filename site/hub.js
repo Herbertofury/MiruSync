@@ -34,13 +34,41 @@
     if (e.key === 'mirusync-theme') applyTheme(e.newValue === 'light' ? 'light' : 'dark');
   });
 
+  const commands = {
+    desktop: [id('command').textContent, id('command-note').textContent],
+    help: ['cargo run --locked -p miru-tool -- --help', 'Show offline commands without opening a library or signing in.'],
+    connect: [
+      [
+        '$events = Read-Host "Path to the downloaded JSONL file"',
+        '$db = Join-Path $env:TEMP ("connect-" + [guid]::NewGuid() + ".sqlite3")',
+        'cargo run --locked -p miru-tool -- replay "$db" "$events"',
+        'cargo run --locked -p miru-tool -- list "$db"'
+      ].join('\n'),
+      'PowerShell: enter the path to a trusted Connect export without quotes. This creates a temporary test library.'
+    ]
+  };
+  const tasks = [...document.querySelectorAll('[data-task]')];
+  id('commands').hidden = false;
+  for (const button of tasks) {
+    button.addEventListener('click', () => {
+      const [code, note] = commands[button.dataset.task];
+      id('command').textContent = code;
+      id('command-note').textContent = note;
+      id('copy-state').textContent = '';
+      for (const task of tasks) task.setAttribute('aria-pressed', String(task === button));
+    });
+  }
+
   async function copyCommand() {
     const command = id('command');
+    const value = command.textContent;
     const live = id('copy-state');
     try {
-      await navigator.clipboard.writeText(command.textContent);
+      await navigator.clipboard.writeText(value);
+      if (command.textContent !== value) return;
       live.textContent = 'Copied. Run it in the project root.';
     } catch {
+      if (command.textContent !== value) return;
       const range = document.createRange();
       range.selectNodeContents(command);
       const selection = window.getSelection();

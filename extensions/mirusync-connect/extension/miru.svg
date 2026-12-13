@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" fill="none">
+  <title>MiruSync</title>
+  <rect width="33" height="33" rx="8" fill="#70ebc1"/>
+  <svg x="4" y="4" width="25" height="25" viewBox="0 0 24 24">
+    <path d="M2 12 Q12 -3 22 12 Q12 27 2 12 Z M10 9 L15 12 L10 15 Z"
+          stroke="#0b1017" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</svg>

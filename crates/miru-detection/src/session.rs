@@ -51,6 +51,7 @@ pub(crate) fn title(raw: &str) -> Option<String> {
 
 /// Normalize relative to the start of the stream. Ignore contradictory ranges
 /// instead of converting a wrapped negative position into completed playback.
+#[cfg(any(windows, test))]
 pub(crate) fn timeline(start: i64, position: i64, end: i64, units_per_ms: u64) -> (u64, u64) {
     let elapsed = position.saturating_sub(start).max(0) as u64 / units_per_ms;
     let duration = end.saturating_sub(start).max(0) as u64 / units_per_ms;

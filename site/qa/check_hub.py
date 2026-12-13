@@ -58,7 +58,12 @@ def links(page, path):
             assert target.is_file(), href
             if url.fragment:
                 assert f'id="{url.fragment}"' in target.read_text(encoding="utf-8"), href
-            local.add(href)
+            if url.path.endswith(".html"):
+                local.add(href)
+            elif url.path.endswith(".png"):
+                assert page.locator(f'img[src="{url.path}"]').evaluate("el => el.naturalWidth > 0"), href
+            else:
+                raise AssertionError(href)
     return sorted(local)
 
 
@@ -102,6 +107,13 @@ def exercise(page, url, width):
     page.locator("#length").fill("01:00")
     page.keyboard.press("Escape")
     assert text("duration") == "1:00:00"
+    desktop = text("command")
+    assert desktop == "cargo run --locked -p miru-desktop -- --db mirusync-preview.sqlite"
+    page.locator("[data-task=help]").click()
+    assert text("command") == "cargo run --locked -p miru-tool -- --help"
+    page.locator("[data-task=connect]").click()
+    assert 'replay "$db" "$events"' in text("command") and "PowerShell" in text("command-note")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
     page.locator("#copy").click()
     page.wait_for_function("""() => /selected|Copied/.test(document.getElementById("copy-state").innerText)""")
     assert "selected" in text("copy-state") or "Copied" in text("copy-state")
@@ -109,10 +121,15 @@ def exercise(page, url, width):
         assert page.evaluate("getSelection().toString()") == text("command")
     else:
         assert page.evaluate("navigator.clipboard.readText()") == text("command")
+    page.locator("[data-task=desktop]").click()
+    assert text("command") == desktop and not text("copy-state")
+    page.locator(".capture img").evaluate("el => el.decode()")
     page.keyboard.press("/")
     assert page.locator("#search").evaluate("el => el === document.activeElement")
     page.locator("#search").fill("coverage unrecognized")
     assert page.locator(".topics a:visible").count() == 0
+    page.locator("#search").fill("browser replay")
+    assert page.locator(".topics a:visible").first.get_attribute("href") == "wiki/Connect.html"
     page.locator("#search").fill("watched")
     assert page.locator(".topics a:visible").first.get_attribute("href") == "wiki/Coverage.html"
     page.keyboard.press("Escape")

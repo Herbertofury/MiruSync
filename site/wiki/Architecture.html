@@ -30,8 +30,8 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html" aria-current="page">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Architecture</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html" aria-current="page">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html" aria-current="page">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Architecture</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html" aria-current="page">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Build <span>/</span> Architecture</div>
@@ -42,9 +42,11 @@
 <li><strong>Select a source.</strong> The Windows adapter in <code>miru-detection</code> uses system media sessions. The <code>miru-tool watch</code> command listens to the exact player you chose, not every video on the machine.</li>
 <li><strong>Receive an observation.</strong> The data includes a source, session, title, playback state, time of observation and position. Duration, media type, speed and episode information help interpret the sample.</li>
 <li><strong>Resolve identity.</strong> <code>miru-core</code> interprets the title. A local record is not a provider identity. Don't collapse a remake, an absolute anime episode or a special into another item because the titles look alike.</li>
-<li><strong>Update local state.</strong> SQLite keeps library data across processes. An observed position and distinct played intervals answer different questions. <a href="Coverage.html">Read the worked example</a>.</li>
+<li><strong>Update local state.</strong> <a href="sources/MiruCore.html">MiruCore</a> keeps library data in SQLite across processes. An observed position and distinct played intervals answer different questions. <a href="Coverage.html">Read the worked example</a>.</li>
 <li><strong>Inspect the result.</strong> The GPUI desktop and <code>miru-tool list</code> can point at the same library. Agreement after reopening is stronger evidence than a changed screen alone.</li>
 </ol>
+<h2 id="selected-file-playback">Selected-file playback</h2>
+<p>On Unix the <a href="sources/Detection.html">mpv adapter</a> observes a single child process through a private inherited connection. It uses the file's name for local identification. Dropping a second file into the player is not consent to track that second file. This path is separate from Windows system media sessions.</p>
 <h2 id="the-provider-boundary">The provider boundary</h2>
 <p><code>miru-bridge</code> is the local-to-provider boundary. In a correct delivery path, an explicitly chosen account and media mapping precede a network request. A saved event must not become a successful delivery merely because it was queued. <a href="SIMKL.html">SIMKL evidence</a> explains how to distinguish the two.</p>
 <h2 id="independent-lifetimes">Independent lifetimes</h2>
@@ -74,9 +76,9 @@
 <td>Live verification pending</td>
 </tr>
 <tr class="even">
-<td>MiruSync Connect</td>
-<td>Observe approved browser sites</td>
-<td>Planned</td>
+<td><a href="Connect.html">MiruSync Connect</a></td>
+<td>One selected HTML video and local export</td>
+<td>Chromium preview, manual replay</td>
 </tr>
 <tr class="odd">
 <td>MiruBrowse</td>
@@ -102,7 +104,7 @@ cargo test --locked --workspace</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-local-recording">A local recording</a><a href="#the-provider-boundary">The provider boundary</a><a href="#independent-lifetimes">Independent lifetimes</a><a href="#verify-the-workspace">Verify the workspace</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#a-local-recording">A local recording</a><a href="#selected-file-playback">Selected-file playback</a><a href="#the-provider-boundary">The provider boundary</a><a href="#independent-lifetimes">Independent lifetimes</a><a href="#verify-the-workspace">Verify the workspace</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

@@ -1,0 +1,29 @@
+{
+  "reports": [
+    {
+      "source":"simkl","id":10001,"kind":"anime","links":{"anilist":20001},
+      "title":"Northbound Lights","episode":{"number":8},
+      "when":"2027-03-14T09:00:00Z","confidence":"reported"
+    },
+    {
+      "source":"anilist","id":20001,"kind":"anime","title":"北へ向かう光",
+      "episode":{"number":8},"when":"2027-03-14T18:00:00+09:00","confidence":"confirmed"
+    },
+    {
+      "source":"simkl","id":10001,"kind":"anime","title":"Northbound Lights",
+      "episode":{"number":9},"when":"2027-03-21T09:00:00Z","confidence":"estimated"
+    },
+    {
+      "source":"trakt","id":10001,"kind":"television","title":"A Sea of Signals",
+      "episode":{"season":3,"number":1},"when":"2027-03-15T00:30:00Z","confidence":"confirmed"
+    },
+    {
+      "source":"local","id":10001,"kind":"movie","title":"The Last Lighthouse",
+      "region":"US","edition":"theatrical","when":"2027-03-14","confidence":"confirmed"
+    }
+  ],
+  "follows": [
+    {"source":"simkl","id":10001,"kind":"anime","interest":"watching"},
+    {"source":"local","id":10001,"kind":"movie","interest":"watchlist"}
+  ]
+}

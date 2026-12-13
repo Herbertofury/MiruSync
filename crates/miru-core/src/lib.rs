@@ -1,5 +1,4 @@
-//! Durable local media identity, playback evidence and synchronization journal.
-//! No network, provider, GUI, or player dependencies. All times are milliseconds.
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
 use std::{env, path::PathBuf};
@@ -9,7 +8,7 @@ use thiserror::Error;
 
 mod identity;
 mod storage;
-pub use identity::{Identity, identify};
+pub use identity::{Identity, identify, is_video_filename};
 pub use storage::Library;
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -22,10 +21,18 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("Invalid {0}")]
     Invalid(&'static str),
+    #[error("Observation at batch index {index}: {source}")]
+    BatchObservation {
+        index: usize,
+        #[source]
+        source: Box<Error>,
+    },
     #[error("No such library entry: {0}")]
     Missing(i64),
     #[error("This title already belongs to a different entry")]
     Conflict,
+    #[error("A selected item changed. Cancel and review the current library before applying.")]
+    StaleReview,
     #[error("This file isn't a supported MiruSync library; it hasn't been migrated")]
     Unsupported,
     #[error("The database lock is unavailable. Reopen the library.")]
@@ -59,12 +66,13 @@ pub fn default_db_path() -> Result<PathBuf> {
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[repr(i64)]
 pub enum MediaKind {
-    Movie,
-    Anime,
-    Television,
+    Movie = 0,
+    Anime = 1,
+    Television = 2,
     #[default]
-    Unknown,
+    Unknown = 3,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -153,10 +161,11 @@ impl Entry {
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[repr(i64)]
 pub enum Action {
-    Watching,
-    Watched,
-    Unwatched,
+    Watching = 0,
+    Watched = 1,
+    Unwatched = 2,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

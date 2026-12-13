@@ -1,6 +1,7 @@
 //! Windows 10 1809+ System Media Transport Controls, read-only. All WinRT
 //! objects live on a dedicated MTA thread. Event handlers only mark their
 //! own session dirty and wake that thread; they never fetch metadata or block.
+use super::gsmtc_gate::{MEDIA, PLAYBACK, TIMELINE, stale};
 use super::session::{Session, now_ms, timeline, title};
 use super::{Error, Policy, valid_id};
 use miru_core::{Observation, Playback};
@@ -27,9 +28,6 @@ use windows::{
 
 const CONFIRM: Duration = Duration::from_secs(5);
 const ASYNC_TIMEOUT: Duration = Duration::from_secs(3);
-const MEDIA: u8 = 1;
-const PLAYBACK: u8 = 2;
-const TIMELINE: u8 = 4;
 
 impl From<WinError> for Error {
     fn from(error: WinError) -> Self {
@@ -255,7 +253,7 @@ impl Registry {
                     match slot.sample(flags & MEDIA != 0 || slot.retry) {
                         Ok(item) => {
                             slot.retry = false;
-                            if slot.flags.load(Ordering::Acquire) & MEDIA != 0 {
+                            if stale(&slot.flags, stop) {
                                 continue;
                             }
                             if let Some(item) = item {

@@ -23,6 +23,10 @@ Check `--db`, `MIRUSYNC_DB` and [the default path](Privacy.md#find-the-database)
 
 A jump to the end doesn't count the skipped interval. Replay a continuous stretch without seeking. Check the configured percentage, whether timing is available, and whether the current section was already counted. [See the 24-minute example](Coverage.md#a-24-minute-episode).
 
+## My browser export is missing
+
+The extension keeps the recording in the selected tab until you save it. A file download request is not proof of a completed download. [Check the recording and export](Connect.md#if-something-looks-wrong) before navigating away.
+
 ## Local only
 
 The local walkthrough doesn't transmit anything. Check [the SIMKL boundary](SIMKL.md) before expecting an account change. For an ambiguous remote result, verify the account and episode on the provider before retrying. Do not reconnect a different account or delete history to clear a queue.

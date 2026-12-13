@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Detection · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../Support-Matrix.html">← Compatibility</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · crates/miru-detection/README.md</p>
+    <article><h1 id="native-playback-observation--t019">Native playback observation · T019</h1>
+<p>Use <code>players()</code> only when the user requests discovery. It returns the current Windows media app IDs without media titles. Pass selected IDs, exactly as shown, to <code>Policy::selected</code>; the default policy is off. Ignored IDs always win. The all-players policy explicitly opts into browser sessions too, which can include private tabs. Do not enable it silently.</p>
+<p>Keep <code>watch(policy, callback)?</code> alive for as long as tracking is wanted. Enqueue the result of each callback for the engine rather than doing UI work there. Dropping the watcher on the owning thread joins the worker; drain the queue afterwards for final stop events. An inactive, paused or ignored player is not evidence that the user watched anything.</p>
+<h2 id="boundaries">Boundaries</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager">Microsoft GSMTC</a> only sees apps that publish sessions. Packaged apps may need <code>globalMediaControl</code>. The manager requires Windows 10 1809 or later.</li>
+<li>Subscribe to session-list, metadata, state and timeline changes for all <strong>selected</strong> sessions, including concurrent sessions from the same app. No per-process scans and no player transport commands. While playing, check the actual timeline at least every five seconds when the service is responsive. A frozen timeline is not extrapolated. Missing/slow metadata, an app that never publishes position, and rapid coalesced changes can leave coverage incomplete.</li>
+<li>Source IDs with paths or query strings are excluded. No artwork, URL or artist collection. Title screening for trailers/ads is heuristic, not a cross-site ad detector or provider match. The engine resolves identity and enforces unique-coverage thresholds.</li>
+<li>Run <code>cargo test -p miru-detection</code> for the local fixtures. Cross-compilation is not evidence of Windows playback. On a Windows test machine, use a synthetic clip in an opted-in SMTC player, verify pause/seek/episode switch and final stop in the local library, then repeat with a second unselected player to confirm it does not enter history.</li>
+</ul>
+<h2 id="one-selected-mpv-video--t020">One selected mpv video · T020</h2>
+<p>On Unix, <code>play_mpv(&amp;path, callback)</code> starts mpv from PATH for exactly one local file. <a href="https://mpv.io/manual/stable/#json-ipc">mpv JSON IPC</a> travels over an unnamed inherited descriptor. There is no listening socket or public endpoint. The child reads no user mpv configuration and loads no user scripts. Only that file is opted in. Observation stops if the player changes files. The source token is <code>mpv:local</code>; the library receives the filename, not the directory. Keep the callback short and run playback off the UI thread.</p>
+<p>The player must publish video format, a usable timeline and a matching path. The adapter consumes every protocol event and coalesces frame bursts into confirmed positions and state transitions. When both clocks agree, use the output audio timestamp rather than treating a decoded frame as presented. A seek or invalid playback rate breaks viewing continuity. EOF alone does not prove a clip was watched.</p>
+<p>The private child keeps its timeline available only through the final readback. On <code>eof-reached</code>, at least three contiguous frame intervals near the endpoint must precede one read-only snapshot of the same file, its duration, exact playback position, playback speed, video format and live state. A seek, pause, buffering, source change or incomplete reply cancels the terminal observation. The adapter never fills a gap with elapsed time. mpv's <a href="https://mpv.io/manual/stable/#events">EOF signal</a> may also mean incomplete media. Missing position reports, variable frame timing, silent tracks that stop at the final frame's start and heavy scheduling jitter can still leave strict 100% coverage short. A manual correction is preferable to marking unseen material as watched.</p>
+<p>To run the three real headless mpv tests separately from the portable fixtures, install mpv and FFmpeg, then run from the repository root:</p>
+<pre class="sh"><code>fixture_dir=$(mktemp -d)
+export MIRU_MPV_FIXTURE=&quot;$fixture_dir/MiruSync.fixture.S01E01.mp4&quot;
+bash scripts/make-playback-fixture.sh &quot;$MIRU_MPV_FIXTURE&quot;
+cargo test -p miru-detection real_mpv_ -- --ignored --nocapture</code></pre>
+<p>One case plays the synthetic clip through to EOF and checks the local SQLite journal. A second sends the same captured mpv observations to six separate SQLite libraries set to 1%, 25%, 50%, 75%, 90%, and 100% (T083). It checks immediate Watching, completion at the first qualifying credited interval, no duplicate journal entry after replay, and cleared playback at stop. The default matrix permits conservative 100% undercount but never a premature completion. To require complete endpoint evidence for a trial:</p>
+<pre class="sh"><code>MIRU_MPV_REQUIRE_100=1 cargo test -p miru-detection real_mpv_threshold_matrix -- --ignored --nocapture</code></pre>
+<p>The third case pauses and seeks from one second to fourteen seconds in its own isolated test process; it must not produce a Watched event. These checks do not validate Windows, an interactive mpv window, or account sync.</p>
+</article>
+    <footer><a href="../Support-Matrix.html">← Compatibility</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

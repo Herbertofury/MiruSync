@@ -7,6 +7,7 @@ use std::{
 };
 
 mod playback;
+mod snapshot;
 
 const MAX_SAMPLE_MS: i64 = 15_000;
 const APP_ID: i64 = 0x4d495255;
@@ -35,8 +36,30 @@ impl Library {
         if path.as_os_str().is_empty() {
             return Err(Error::Invalid("library path"));
         }
+        if path.to_str().is_some_and(|s| s.starts_with("file:")) {
+            return Err(Error::Invalid("library path (not a URI)"));
+        }
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-            std::fs::create_dir_all(parent)?;
+            let mut builder = std::fs::DirBuilder::new();
+            #[cfg(unix)]
+            std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+            builder.recursive(true).create(parent)?;
+        }
+        // SQLite inherits the main file's permissions for new WAL files. Create
+        // user-private data at the correct mode rather than patching it afterwards.
+        #[cfg(unix)]
+        if path != Path::new(":memory:") {
+            use std::os::unix::fs::OpenOptionsExt;
+            let created = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(path);
+            if let Err(err) = created
+                && err.kind() != std::io::ErrorKind::AlreadyExists
+            {
+                return Err(err.into());
+            }
         }
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(Duration::from_secs(5))?;
@@ -102,6 +125,7 @@ impl Library {
     }
 
     pub fn set_source_threshold(&self, source: &str, percent: Option<u8>) -> Result<()> {
+        playback::validate_token(source)?;
         self.set_override("source", source, percent)
     }
 
@@ -161,15 +185,71 @@ impl Library {
         self.write(|db| entry(db, ensure_media(db, &identity, now())?))
     }
 
+    /// Add a complete batch or none of it. Preserve input order and reuse the
+    /// same id for repeated titles, just like individual manual additions.
+    pub fn add_many(&self, titles: &[&str]) -> Result<Vec<Entry>> {
+        let identities = titles
+            .iter()
+            .map(|s| identify(s))
+            .collect::<Result<Vec<_>>>()?;
+        let at = now();
+        self.write(|db| {
+            identities
+                .iter()
+                .map(|identity| entry(db, ensure_media(db, identity, at)?))
+                .collect()
+        })
+    }
+
     /// Correct a title without losing evidence. Retain the original lookup as an alias.
     pub fn rename(&self, id: i64, title: &str) -> Result<Entry> {
         let identity = identify(title)?;
-        self.write(|db|{
-            entry(db,id)?;
-            add_alias(db,id,&identity)?;
-            db.execute("UPDATE media SET title=?, kind=?, year=?, season=?, episode=?, episode_end=?, updated_at_ms=? WHERE id=?",
-                params![identity.title,identity.kind as i64,identity.year,identity.season,identity.episode,identity.episode_end,now(),id])?;
-            entry(db,id)
+        self.write(|db| {
+            let original = entry(db, id)?;
+            add_alias(db, id, &identity)?;
+            // Keep the current category when editing spelling. A new year or
+            // episode number supplies fresh identification evidence.
+            let kind = if original.year == identity.year
+                && original.season == identity.season
+                && original.episode == identity.episode
+                && original.episode_end == identity.episode_end
+            {
+                original.kind
+            } else {
+                identity.kind
+            };
+            db.execute(
+                "UPDATE media SET title=?, kind=?, year=?, season=?,
+                    episode=?, episode_end=?, updated_at_ms=? WHERE id=?",
+                params![
+                    identity.title,
+                    kind as i64,
+                    identity.year,
+                    identity.season,
+                    identity.episode,
+                    identity.episode_end,
+                    now(),
+                    id
+                ],
+            )?;
+            entry(db, id)
+        })
+    }
+
+    /// Correct a category while retaining identity, aliases, progress and history.
+    pub fn set_kind(&self, id: i64, kind: MediaKind) -> Result<Entry> {
+        self.write(|db| {
+            let item = entry(db, id)?;
+            if kind == MediaKind::Movie && (item.season.is_some() || item.episode.is_some()) {
+                return Err(Error::Invalid("movie (remove episode numbering first)"));
+            }
+            if item.kind != kind {
+                db.execute(
+                    "UPDATE media SET kind=?,updated_at_ms=? WHERE id=?",
+                    params![kind as i64, now(), id],
+                )?;
+            }
+            entry(db, id)
         })
     }
 
@@ -216,6 +296,36 @@ impl Library {
     /// All changes succeed together or none do, including journal rows.
     pub fn set_watched_many(&self, ids: &[i64], watched: bool) -> Result<Vec<Entry>> {
         self.write(|db| ids.iter().map(|&id| set_watched(db, id, watched)).collect())
+    }
+
+    /// Apply exactly the titles, episodes and statuses shown in a review.
+    ///
+    /// An IMMEDIATE transaction prevents a concurrent writer from changing a
+    /// selected row between the comparison and the first write. A conflict
+    /// rolls back earlier updates and journal entries in this same batch.
+    /// Playback progress, bookmarks and favorites may continue independently.
+    /// Returns only the changed rows; no-op choices never introduce an override.
+    pub fn set_watched_reviewed(&self, expected: &[Entry], watched: bool) -> Result<Vec<Entry>> {
+        self.write(|db| {
+            let mut changed = Vec::new();
+            for prior in expected {
+                let current = entry(db, prior.id)?;
+                if current.title != prior.title
+                    || current.kind != prior.kind
+                    || current.year != prior.year
+                    || current.season != prior.season
+                    || current.episode != prior.episode
+                    || current.episode_end != prior.episode_end
+                    || current.watched != prior.watched
+                {
+                    return Err(Error::StaleReview);
+                }
+                if current.watched != watched {
+                    changed.push(set_watched(db, current.id, watched)?);
+                }
+            }
+            Ok(changed)
+        })
     }
 
     pub fn events(&self, after_id: i64) -> Result<Vec<Event>> {
@@ -278,11 +388,8 @@ fn add_alias(db: &Connection, id: i64, identity: &Identity) -> Result<()> {
 
 fn lookup(db: &Connection, identity: &Identity) -> Result<Option<i64>> {
     Ok(db
-        .query_row(
-            "SELECT media_id FROM aliases WHERE identity=?",
-            [identity.key()],
-            |row| row.get(0),
-        )
+        .prepare_cached("SELECT media_id FROM aliases WHERE identity=?")?
+        .query_row([identity.key()], |row| row.get(0))
         .optional()?)
 }
 
@@ -290,21 +397,23 @@ fn ensure_media(db: &Connection, identity: &Identity, at: i64) -> Result<i64> {
     if let Some(id) = lookup(db, identity)? {
         return Ok(id);
     }
-    db.execute(
+    db.prepare_cached(
         "INSERT INTO media(title,kind,year,season,episode,episode_end,updated_at_ms)
         VALUES (?,?,?,?,?,?,?)",
-        params![
-            identity.title,
-            identity.kind as i64,
-            identity.year,
-            identity.season,
-            identity.episode,
-            identity.episode_end,
-            at
-        ],
-    )?;
+    )?
+    .execute(params![
+        identity.title,
+        identity.kind as i64,
+        identity.year,
+        identity.season,
+        identity.episode,
+        identity.episode_end,
+        at
+    ])?;
     let id = db.last_insert_rowid();
-    add_alias(db, id, identity)?;
+    // The immediate transaction still owns the missing key checked above.
+    db.prepare_cached("INSERT INTO aliases(identity,media_id) VALUES (?,?)")?
+        .execute(params![identity.key(), id])?;
     Ok(id)
 }
 
@@ -364,13 +473,10 @@ const SELECT: &str = "SELECT m.id,m.title,m.kind,m.year,m.season,m.episode,m.epi
     EXISTS(SELECT 1 FROM sessions WHERE media_id=m.id AND playing=1 AND received_at_ms >= ?1)
     FROM media m";
 fn entry(db: &Connection, id: i64) -> Result<Entry> {
-    db.query_row(
-        &format!("{SELECT} WHERE m.id=?2"),
-        [now() - MAX_SAMPLE_MS, id],
-        read_entry,
-    )
-    .optional()?
-    .ok_or(Error::Missing(id))
+    db.prepare_cached(&format!("{SELECT} WHERE m.id=?2"))?
+        .query_row([now() - MAX_SAMPLE_MS, id], read_entry)
+        .optional()?
+        .ok_or(Error::Missing(id))
 }
 fn read_entry(r: &Row<'_>) -> rusqlite::Result<Entry> {
     Ok(Entry {

@@ -49,4 +49,15 @@ Do not point development builds at an existing personal library before testing a
 - [Acceptance ledger](project/STATUS.md) and [full brief](project/BRIEF.md)
 - [Contributor contract](AGENTS.md)
 
+The tracking preview's Windows workflow adds disposable regression checks for
+all-or-nothing replay and offline SIMKL watchlist review. The candidate ZIP
+includes the synthetic `watchlist-review.json` sample. After extracting the
+ZIP, try it in PowerShell without signing in:
+
+```powershell
+.\miru-bridge.exe snapshot-preview .\watchlist-review.json
+```
+
+This prints a review, never applies a watchlist or connects to SIMKL.
+
 A GitHub Actions portable candidate is not a signed installer, and neither a compile nor a web preview establishes native playback or real account support. Require the precise source SHA, platform test receipt, and checksum before distributing a release.

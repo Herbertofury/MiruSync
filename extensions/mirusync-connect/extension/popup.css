@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1017; --panel: #131b26; --fg: #eef5fb; --muted: #a3b4c5;
+  --line: #354556; --accent: #70ebc1; --blue: #88bcff; --alert: #ffb99d; --ink: #062219;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f5f8fa; --panel: #fff; --fg: #111e2b; --muted: #495e72;
+    --line: #bccecf; --accent: #00694f; --blue: #175fa3; --alert: #a62210; --ink: #fff;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font: 14px/1.48 "Segoe UI", system-ui, sans-serif;
+  margin: 0; padding: 18px; width: 365px; overflow-wrap: anywhere;
+}
+header, dl div, .actions { display: flex; align-items: center; gap: 10px; }
+h1, h2, p, dd { margin: 0; }
+h1, h2 { font-size: 20px; letter-spacing: -.035em; }
+h1 span, #state { color: var(--accent); }
+h2 { font-size: 18px; margin: 4px 0; }
+p, footer, dt { color: var(--muted); }
+p { margin-top: 7px; }
+#origin { color: var(--blue); font: 13px/1.4 ui-monospace, monospace; }
+footer, main { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
+footer { font-size: 12px; }
+dl { border-radius: 11px; padding: 10px 13px; background: var(--panel); }
+dl div { justify-content: space-between; }
+dd { font-family: ui-monospace, monospace; }
+#state { font-weight: 650; }
+label { display: block; margin-top: 12px; font-weight: 600; }
+button, input, select {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
+  padding: 9px 11px; color: var(--fg); font: inherit; margin-top: 5px;
+  width: 100%; min-height: 41px;
+}
+button { cursor: pointer; font-weight: 630; margin-top: 13px; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .6; cursor: default; }
+button.primary { background: var(--accent); color: var(--ink); border-color: transparent; }
+button.primary:hover { background: var(--fg); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#error, #clear { color: var(--alert); }

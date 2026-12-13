@@ -1,0 +1,128 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Evidence · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../Readiness.html">← Readiness</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · project/STATUS.md</p>
+    <article><h1 id="mirusync-acceptance-ledger">MiruSync acceptance ledger</h1>
+<p>The exact scope and every requirement ID are recorded in <a href="Scope.html">BRIEF.md</a>. Nothing in this ledger supersedes that scope. A development preview is not final acceptance G001.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr class="header">
+<th>Lane</th>
+<th>First slice</th>
+<th>Proof required before marking verified</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Local tracking</td>
+<td>Media identity, real played coverage, persisted progress and completion</td>
+<td>Multiple thresholds; pause, seek, restart, two players, replay without duplicate completion</td>
+</tr>
+<tr class="even">
+<td>Native desktop</td>
+<td>GPUI library and local edits</td>
+<td>Native window rendering, real edits and state after relaunch</td>
+</tr>
+<tr class="odd">
+<td>Media detection</td>
+<td>Windows session adapter</td>
+<td>Target build <em>and</em> Windows playback-to-observation receipt</td>
+</tr>
+<tr class="even">
+<td>Provider sync</td>
+<td>SIMKL transport and durable queue</td>
+<td>Local adversarial fixtures first; real account test only with authorization</td>
+</tr>
+<tr class="odd">
+<td>Project hub</td>
+<td>Responsive linked readiness and documentation</td>
+<td>Desktop/mobile interactions and all project routes verified</td>
+</tr>
+<tr class="even">
+<td>Wiki</td>
+<td>Repository-backed onboarding and technical docs</td>
+<td>Relative path/anchor checks; hosted Wiki readback only after publication</td>
+</tr>
+<tr class="odd">
+<td>Release</td>
+<td>Windows install or portable distribution</td>
+<td>Exact package/policy, runnable OS proof, checksum and recovery instructions</td>
+</tr>
+<tr class="even">
+<td>Benchmark</td>
+<td>Equivalent competitor and MiruSync workloads</td>
+<td>Reproducible measurements on the same platform with complete process trees</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first implementation wave starts from <code>d0ed6f0f54ae4e9b1b93e06faa514cf01d02b188</code>. Every lane above remains open until its corresponding evidence is recorded. Secondary providers, integrated browser, browser extension, release calendar and cross-platform parity remain in scope in the brief and are not covered by the first slice.</p>
+<h2 id="first-build-verification-2026-12-13">First build verification (2026-12-13)</h2>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr class="header">
+<th>Lane</th>
+<th>Verified</th>
+<th>Still open</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Core + tool</td>
+<td>Bundled SQLite storage; unique viewed intervals, per-source thresholds, corrections, history and replays exercised on Linux. The combined offline smoke recorded exactly 50% and preserved it across processes.</td>
+<td>Full real-player matrix, crash and recovery cases on each shipping OS, and long library parity.</td>
+</tr>
+<tr class="even">
+<td>Desktop</td>
+<td>GPUI rendered and accepted real test input in an isolated Linux offscreen context; authoring and persistent library workflow tested. Windows x64 executable cross-linked.</td>
+<td>Windows-launched UI and playback test, accessibility on target OS, broader workflows and signed installer.</td>
+</tr>
+<tr class="odd">
+<td>Windows session detection</td>
+<td>Read-only selected-player GSMTC code exercised by nine fixture checks and compiled/linked for Windows x64.</td>
+<td>Proof with real supported Windows players, including pauses, switch/stop, seek and timeline freshness.</td>
+</tr>
+<tr class="even">
+<td>SIMKL</td>
+<td>Provider V2 PKCE callback and account-scoped SQLite outbox tested locally, with provider requests against fixtures.</td>
+<td>Registered client, real owner opt-in, exact Windows test, live delivery and reconciliation/account-management verification.</td>
+</tr>
+<tr class="odd">
+<td>Hub + Wiki</td>
+<td>Offline search, theme, coverage calculator and responsive navigation tested in Chromium. The Markdown Wiki export preserves the original greeting and has a searchable static twin.</td>
+<td>GitHub Pages setup and remote Wiki readback; the source preview is not equivalent to public deployment.</td>
+</tr>
+</tbody>
+</table></div>
+<p>This milestone is a development preview. All remaining requirements in the full brief are still open unless an exact receipt establishes acceptance. Provider counts, unsupported players and competitor speed ratings are not inferred. No account credentials, personal media, or sync activity are required to try the local library.</p>
+<h2 id="next-local-verification-batch-not-the-first-windows-ci-commit">Next local verification batch (not the first Windows CI commit)</h2>
+<ul>
+<li>The Linux mpv adapter observed a real synthetic clip, passed an independent pause-and-seek case, and kept two concurrent episodes separate in a shared SQLite library. A linear clip with the threshold set to 100% reached EOF before the trusted played intervals covered its full duration. Keep this as an open detection issue; EOF alone must not mark a title watched.</li>
+<li>The native library adds category correction, per-title privacy and rewatch handling. An isolated test exercised keyboard navigation through a 1,001-title SQLite library. Backup restores into a new file, refuses replacement, and rejects incompatible or inconsistent evidence.</li>
+<li>Connect records only an explicit tab capture and exports local JSONL. Tests used real Chromium HTML5 playback with the Chrome extension API boundary substituted. No installed-extension, named-site, or live native-messaging claim.</li>
+<li>The provider bridge can verify a specific remote movie/episode history result without resending. Isolated TLS and identity checks do not certify live personal-account support.</li>
+<li><a href="Profiling.html">Reproducible profiler</a> and its raw fixture receipts cover local Linux test workloads only; competitor, power, and Windows measurements remain open.</li>
+</ul>
+</article>
+    <footer><a href="../Readiness.html">← Readiness</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

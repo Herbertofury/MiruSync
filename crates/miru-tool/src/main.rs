@@ -18,9 +18,12 @@ const HELP: &str = "MiruSync offline diagnostics\n\
     miru-tool add <database> <title>\n\
     miru-tool threshold <database> <1-100>\n\
     miru-tool replay <database> <observations.jsonl>\n\
+    miru-tool mpv <database> <local-file>\n\
+    miru-tool backup <database> <new-snapshot>\n\
+    miru-tool restore <snapshot> <new-database>\n\
     miru-tool players\n\
     miru-tool watch <database> <exact-player-id>\n\
-    Replay only against a disposable database; this command does not contact providers.";
+    Replay uses one transaction. Use a disposable database; no provider contact.";
 
 fn run(args: Vec<String>, mut out: impl Write) -> Result<(), Failure> {
     match args.as_slice() {
@@ -33,6 +36,24 @@ fn run(args: Vec<String>, mut out: impl Write) -> Result<(), Failure> {
             }
         }
         [command, path, player] if command == "watch" => watch(path, player, &mut out)?,
+        [command, path, file] if command == "mpv" => play_local(path, file, &mut out)?,
+        [command, path, target] if command == "backup" => {
+            if !Path::new(path).is_file() {
+                return Err("No library exists at the supplied path.".into());
+            }
+            Library::open(path)?.backup_to(target)?;
+            writeln!(
+                out,
+                "Wrote new library snapshot. Live sessions and provider queues were not copied."
+            )?;
+        }
+        [command, source, path] if command == "restore" => {
+            Library::restore_to(source, path)?;
+            writeln!(
+                out,
+                "Restored to a new local database. No existing file was replaced."
+            )?;
+        }
         [command, path, title] if command == "add" => {
             let item = Library::open(path)?.add(title)?;
             writeln!(out, "Added {}: {}", item.id, item.title)?;
@@ -47,12 +68,17 @@ fn run(args: Vec<String>, mut out: impl Write) -> Result<(), Failure> {
             let file = io::BufReader::new(File::open(source)?);
             let events = parse_events(file)?;
             let library = Library::open(path)?;
-            let mut accepted = 0usize;
-            for event in &events {
-                if library.observe(event)?.is_some() {
-                    accepted += 1;
+            let accepted = match library.replay_observations(events.iter().map(|(_, event)| event))
+            {
+                Err(miru_core::Error::BatchObservation { index, source }) => {
+                    let (line, _) = &events[index];
+                    return Err(format!(
+                        "Observation on line {line} was rejected; replay rolled back: {source}"
+                    )
+                    .into());
                 }
-            }
+                result => result?,
+            };
             writeln!(
                 out,
                 "Applied {accepted}/{} observations offline.",
@@ -94,11 +120,10 @@ fn watch(path: &str, player: &str, out: &mut impl Write) -> Result<(), Failure> 
     out.flush()?;
     let result: Result<(), Failure> = loop {
         match rx.recv() {
-            Ok(TrackingEvent::Observation(Ok(event))) => {
-                if let Err(error) = library.observe(&event) {
-                    break Err(error.into());
-                }
-            }
+            Ok(TrackingEvent::Observation(Ok(event))) => match library.observe(&event) {
+                Ok(_) | Err(miru_core::Error::Invalid(_)) => {}
+                Err(error) => break Err(error.into()),
+            },
             Ok(TrackingEvent::Observation(Err(error))) => break Err(error.into()),
             Ok(TrackingEvent::Stop) | Err(_) => break Ok(()),
         }
@@ -122,7 +147,39 @@ fn watch(_path: &str, _player: &str, _out: &mut impl Write) -> Result<(), Failur
     Err(miru_detection::Error::Unsupported.into())
 }
 
-fn parse_events(file: impl BufRead) -> Result<Vec<Observation>, Failure> {
+#[cfg(unix)]
+fn play_local(db: &str, file: &str, out: &mut impl Write) -> Result<(), Failure> {
+    let file = Path::new(file);
+    if !file.is_file() {
+        return Err("Select one local media file.".into());
+    }
+    let library = Library::open(db)?;
+    writeln!(
+        out,
+        "Tracking only the selected local file in mpv. No provider requests."
+    )?;
+    let mut failure = None;
+    let player = miru_detection::play_mpv(file, |event| {
+        if failure.is_none() {
+            match library.observe(&event) {
+                Ok(_) | Err(miru_core::Error::Invalid(_)) => {}
+                Err(error) => failure = Some(error),
+            }
+        }
+    });
+    if let Some(error) = failure {
+        return Err(error.into());
+    }
+    player?;
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn play_local(_db: &str, _file: &str, _out: &mut impl Write) -> Result<(), Failure> {
+    Err(miru_detection::Error::Unsupported.into())
+}
+
+fn parse_events(file: impl BufRead) -> Result<Vec<(usize, Observation)>, Failure> {
     let mut events = Vec::new();
     for (index, line) in file.lines().enumerate() {
         let line = line?;
@@ -131,7 +188,7 @@ fn parse_events(file: impl BufRead) -> Result<Vec<Observation>, Failure> {
         }
         let event = serde_json::from_str(&line)
             .map_err(|error| format!("Invalid observation on line {}: {error}", index + 1))?;
-        events.push(event);
+        events.push((index + 1, event));
     }
     Ok(events)
 }

@@ -1,6 +1,6 @@
 //! Commit the uncertainty marker *before* crossing the network. We cannot
 //! make HTTP POST and SQLite atomic; a crash must never mean "retry blindly".
-use crate::{Error, Proposal, Result, Session, http::Response, now};
+use crate::{Error, Proposal, Readback, Result, Session, http::Response, now};
 use miru_core::{Action, Library};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior::Immediate, params};
 use std::path::Path;
@@ -145,6 +145,45 @@ impl<'a> Bridge<'a> {
         Ok(state)
     }
 
+    /// Correct the confirmed catalog ID of a never-attempted pending match.
+    /// An old confirmation from another window cannot replace a newer match,
+    /// revive a cancellation or retarget an uncertain write.
+    pub fn rematch(
+        &mut self,
+        account: i64,
+        expected_id: i64,
+        replacement: &Proposal,
+    ) -> Result<()> {
+        if account <= 0 || expected_id <= 0 {
+            return Err(Error::InvalidId);
+        }
+        if expected_id == replacement.simkl_id {
+            return Err(Error::Conflict);
+        }
+        self.recheck(replacement)?;
+        let old = self.preview(replacement.event.id, expected_id)?;
+        // Compare the previous fingerprint, not just its numeric ID: a rename,
+        // numbering change or restored library needs separate review.
+        let changed = self.db.execute(
+            "UPDATE delivery SET simkl_id=?1,fingerprint=?2
+            WHERE library=?3 AND account=?4 AND event=?5 AND simkl_id=?6
+                AND fingerprint=?7 AND state=0 AND attempts=0",
+            params![
+                replacement.simkl_id,
+                replacement.fingerprint,
+                self.library_id,
+                account,
+                replacement.event.id,
+                expected_id,
+                old.fingerprint,
+            ],
+        )?;
+        if changed != 1 {
+            return Err(Error::Conflict);
+        }
+        Ok(())
+    }
+
     pub fn deliveries(&self, account: i64) -> Result<Vec<Delivery>> {
         if account <= 0 {
             return Err(Error::InvalidId);
@@ -190,6 +229,65 @@ impl<'a> Bridge<'a> {
         )
     }
 
+    /// Preflight before sign-in. Verification never starts a fresh delivery.
+    pub fn verifiable(&self, account: i64, proposal: &Proposal) -> Result<()> {
+        self.recheck(proposal)?;
+        let key = (&self.library_id, account, proposal.event.id);
+        if proposal.event.action != Action::Watched
+            || !matches!(
+                checked(&self.db, key, proposal)?,
+                State::Unknown | State::Acknowledged
+            )
+        {
+            return Err(Error::NotVerifiable);
+        }
+        cooldown(&self.db, account, now()?)
+    }
+
+    /// Look up exactly the approved item; do not update history, attempts or
+    /// delivery status. An ambiguous POST remains ambiguous, even on a match.
+    pub fn verify(
+        &mut self,
+        session: &Session,
+        account: i64,
+        proposal: &Proposal,
+    ) -> Result<Readback> {
+        if session.account_id() != account || !session.can_write() {
+            return Err(Error::Account);
+        }
+        self.lookup(account, proposal, |current| session.lookup(current))
+    }
+
+    fn lookup(
+        &mut self,
+        account: i64,
+        proposal: &Proposal,
+        request: impl FnOnce(&Proposal) -> Result<Response>,
+    ) -> Result<Readback> {
+        self.verifiable(account, proposal)?;
+        let tx = self.db.transaction_with_behavior(Immediate)?;
+        let start = now()?;
+        cooldown(&tx, account, start)?;
+        let reserved = reserve(&tx, account, start)?;
+        tx.commit()?;
+        let reply = request(proposal);
+        let next = match &reply {
+            Ok(r) if matches!(r.status, 400 | 412 | 429) => {
+                deadline(proposal.classify(r.status, &r.json(), r.retry_after).1)?
+            }
+            _ => deadline(1)?,
+        };
+        release(&self.db, account, reserved, next)?;
+        let reply = reply?;
+        match reply.status {
+            200 => Ok(proposal.readback(&reply.json())),
+            401 | 403 => Err(Error::Account),
+            429 | 412 => Err(Error::Cooldown(next)),
+            400 if reply.json()["error"] == "RATE_LIMIT" => Err(Error::Cooldown(next)),
+            _ => Err(Error::Network),
+        }
+    }
+
     /// Only this call may write; takes an authenticated session, not a raw token.
     /// Caller explicitly selects the reviewed event and expected numeric account.
     pub fn send(&mut self, session: &Session, account: i64, proposal: &Proposal) -> Result<State> {
@@ -210,14 +308,7 @@ impl<'a> Bridge<'a> {
         let tx = self.db.transaction_with_behavior(Immediate)?;
         let start = now()?;
         ready(&tx, key, proposal, start)?;
-        // Serialize different events for this account across app instances.
-        // This reservation outlives the HTTP deadline if the process dies.
-        let reserved = start.saturating_add(30_000);
-        tx.execute(
-            "INSERT INTO throttle(account,until_ms) VALUES(?,?)
-            ON CONFLICT(account) DO UPDATE SET until_ms=excluded.until_ms",
-            (account, reserved),
-        )?;
+        let reserved = reserve(&tx, account, start)?;
         tx.execute(
             "UPDATE delivery SET state=2,attempts=attempts+1,retry_at=0
             WHERE library=? AND account=? AND event=?",
@@ -229,8 +320,7 @@ impl<'a> Bridge<'a> {
             Ok(r) => current.classify(r.status, &r.json(), r.retry_after),
             Err(_) => (State::Unknown, 1),
         };
-        let next =
-            now()?.saturating_add(i64::try_from(wait).unwrap_or(i64::MAX).saturating_mul(1000));
+        let next = deadline(wait)?;
         let tx = self.db.transaction_with_behavior(Immediate)?;
         tx.execute(
             "UPDATE delivery SET state=?1,retry_at=?2 WHERE library=?3 AND account=?4 AND event=?5",
@@ -242,11 +332,7 @@ impl<'a> Bridge<'a> {
                 key.2
             ],
         )?;
-        tx.execute(
-            "UPDATE throttle SET until_ms=CASE WHEN until_ms=? THEN ? ELSE max(until_ms,?) END
-            WHERE account=?",
-            (reserved, next, next, account),
-        )?;
+        release(&tx, account, reserved, next)?;
         tx.commit()?;
         Ok(state)
     }
@@ -282,10 +368,41 @@ fn ready(db: &Connection, key: Key<'_>, proposal: &Proposal, now: i64) -> Result
     if !checked(db, key, proposal)?.sendable() {
         return Err(Error::NotPending);
     }
+    cooldown(db, key.1, now)
+}
+
+fn deadline(wait: u64) -> Result<i64> {
+    Ok(now()?.saturating_add(i64::try_from(wait).unwrap_or(i64::MAX).saturating_mul(1000)))
+}
+
+fn reserve(tx: &Connection, account: i64, start: i64) -> Result<i64> {
+    // Serialize different events for this account across app instances.
+    // This reservation outlives the HTTP deadline if the process dies.
+    let reserved = start.saturating_add(30_000);
+    tx.execute(
+        "INSERT INTO throttle(account,until_ms) VALUES(?,?)
+            ON CONFLICT(account) DO UPDATE SET until_ms=excluded.until_ms",
+        (account, reserved),
+    )?;
+
+    Ok(reserved)
+}
+
+fn release(tx: &Connection, account: i64, reserved: i64, next: i64) -> Result<()> {
+    tx.execute(
+        "UPDATE throttle SET until_ms=CASE WHEN until_ms=? THEN ? ELSE max(until_ms,?) END
+            WHERE account=?",
+        (reserved, next, next, account),
+    )?;
+
+    Ok(())
+}
+
+fn cooldown(db: &Connection, account: i64, now: i64) -> Result<()> {
     let until = db
         .query_row(
             "SELECT until_ms FROM throttle WHERE account=?",
-            [key.1],
+            [account],
             |r| r.get::<_, i64>(0),
         )
         .optional()?

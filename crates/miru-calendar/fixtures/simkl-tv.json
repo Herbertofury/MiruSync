@@ -1,0 +1,12 @@
+{
+  "calendar": [
+    {"simkl_id":30001,"date":"2027-11-07T07:30:00Z","episode":{"season":2,"episode":1,"title":"First Light"}},
+    {"simkl_id":30001,"date":"2027-11-07T08:30:00Z","episode":{"season":2,"episode":2,"title":"Second Light"}}
+  ],
+  "metadata": {
+    "30001":{
+      "title":"Beyond the Ridge","ids":{"simkl_id":30001,"tmdb":"40001","tvdb":50001},
+      "release_date":"2025-07-01T00:00:00Z","status":"ongoing","network":"Fixture TV"
+    }
+  }
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>MiruBridge · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../SIMKL.html">← SIMKL sync</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · crates/miru-bridge/README.md</p>
+    <article><h1 id="mirubridge--simkl">MiruBridge · SIMKL</h1>
+<p>A <strong>manual, one-event</strong> bridge from MiruCore's journal to SIMKL. Merely playing a video, opening the app, inspecting the queue or staging a match does <strong>not</strong> contact SIMKL. No default account. No account tokens in files.</p>
+<h2 id="review-without-an-account">Review without an account</h2>
+<p>Run from the repository root. Substitute your existing MiruCore SQLite path, the event number shown by <code>events</code>, the exact numeric SIMKL movie or series ID, and your own numeric account ID. Values below are examples; <strong>never send a fixture event to a live account</strong>.</p>
+<pre class="sh"><code>cargo run -p miru-bridge -- events library.sqlite3
+cargo run -p miru-bridge -- preview library.sqlite3 2 101
+cargo run -p miru-bridge -- stage library.sqlite3 42 2 101 --confirmed
+cargo run -p miru-bridge -- status library.sqlite3 42
+cargo run -p miru-bridge -- cancel library.sqlite3 42 2</code></pre>
+<p>Review the local title, catalog, year, season and episode against the actual SIMKL page before confirming. There is <strong>no automatic matching by title</strong>. The preview shows the outgoing body. The <code>events</code> and preview commands display private information locally; do not redirect their output to shared logs. Back up the private database and its adjacent <code>.simkl.sqlite3</code> queue together when the tracker is closed. Never put either in a public issue or commit.</p>
+<h3 id="correct-a-match-before-sending">Correct a match before sending</h3>
+<p>If you mistyped a SIMKL ID, preview the right one, then use the old and new IDs together. For example, to replace #102 with #101 on event 2:</p>
+<pre class="sh"><code>cargo run -p miru-bridge -- preview library.sqlite3 2 101
+cargo run -p miru-bridge -- rematch library.sqlite3 42 2 102 101 --confirmed</code></pre>
+<p>This only changes the local match for one account. It requires <strong>Pending</strong> with <strong>zero attempts</strong>, an unchanged local title and event, and the expected old ID. If someone changed the match first, check <code>status</code> again. It never reopens a cancelled event or retargets a delivery that may have reached SIMKL.</p>
+<h2 id="optional-one-shot-transfer">Optional one-shot transfer</h2>
+<ol type="1">
+<li>Use a <a href="https://api.simkl.org/api-reference/auth-v2">SIMKL AUTH V2</a> <strong>Mobile, desktop &amp; browser apps</strong> registration with the loopback redirect <code>http://127.0.0.1/auth/simkl</code>. Only its <strong>public client ID</strong> is needed. Never supply a password, cookie, secret or user token.</li>
+<li>If you need your account number, run <code>cargo run -p miru-bridge -- account PUBLIC_CLIENT_ID</code>. Open the short-lived local link in your system browser on the same computer. SIMKL's consent screen requests read access only. MiruBridge reads the numeric <a href="https://api.simkl.org/api-reference/simkl/get-user-settings">account ID</a>.</li>
+<li>Stage a <strong>real</strong>, reviewed event as above. Do not cancel it if you want to send it.</li>
+<li>Only if you intend to write this one event, use <code>cargo run -p miru-bridge -- send LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID</code>. Sign in to the matching account; this time the consent screen includes <code>media:write</code>. Review again, then type the exact confirmation. Press Enter instead to leave the event pending. A noninteractive pipeline cannot send.</li>
+<li>Read <code>status</code>. A local watch flag and queue acceptance are <strong>not</strong> proof of remote completion. Check the exact episode or movie on SIMKL.</li>
+<li>For an <strong>Acknowledged</strong> or <strong>Unknown</strong> history delivery, run <code>cargo run -p miru-bridge -- verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID</code>. This optional <a href="https://api.simkl.org/api-reference/simkl/get-watched">one-title lookup</a> requests only the approved movie or series, with episode detail for series. SIMKL requires <a href="https://api.simkl.org/api-reference/oauth2-scopes">write scope on POST</a>, including this status lookup. It does not add, edit, remove or retry history. Wait until the account cooldown ends. If a process was interrupted while sending, this may take 30 seconds.</li>
+</ol>
+<p>A movie requires matching IDs and Completed status. For episodes, the exact season and episode must have an explicit watch flag; a completed series or a nearby episode is insufficient. A matching timestamp means the same UTC second, <strong>not</strong> attribution to MiruBridge. Verification leaves the original delivery state untouched, even when the remote title is watched.</p>
+<p><a href="https://api.simkl.org/api-reference/oauth2-authorization-code">OAuth</a> uses a different private loopback port, random state and S256 PKCE verifier for each attempt. The callback checks issuer, state, path and host. CLI sign-in times out after five minutes. A grant lasts only in process memory here; the CLI requests revocation after each online command. That request is <strong>not proof</strong> of revocation. For interrupted commands, check <a href="https://simkl.com/settings/connected-apps/">Connected Apps</a>.</p>
+<h2 id="what-is-actually-sent">What is actually sent?</h2>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr class="header">
+<th>Local event</th>
+<th>SIMKL consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Watching, still actively playing</td>
+<td><a href="https://api.simkl.org/api-reference/simkl/scrobble-start">Start</a> with current playhead. SIMKL can auto-complete an eligible <strong>previous</strong> session. No automatic pause, resume or stop yet.</td>
+</tr>
+<tr class="even">
+<td>Watched, latest completion, including manual marks</td>
+<td><a href="https://api.simkl.org/api-reference/simkl/add-to-history">Add to History</a> for <strong>one</strong> movie or numbered episode with the original UTC timestamp. This is not a fabricated 80% stop. No season-wide completion or rewatch flag.</td>
+</tr>
+<tr class="odd">
+<td>Unwatched</td>
+<td>Local only. No remote removal.</td>
+</tr>
+<tr class="even">
+<td>Paused tracking, excluded title, missing type, range or ambiguous numbering</td>
+<td>Blocked. Correct locally before staging. Anime here uses confirmed sequential numbering, not TVDB remapping.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="queue-states">Queue states</h2>
+<ul>
+<li><strong>Pending</strong>: staged locally. <strong>Cancelled</strong>: permanently stopped for that event.</li>
+<li><strong>Acknowledged</strong>: SIMKL's response passed ID, count, catalog and/or live session checks. This is an acknowledgement, not a separate library readback.</li>
+<li><strong>Deferred</strong>: wait until the displayed Unix-millisecond deadline, then explicitly retry. <a href="https://api.simkl.org/resources/rate-limits">SIMKL limits</a> distinguish a write lock, burst limits and daily quotas. <strong>NeedsAuth</strong>: reconnect.</li>
+<li><strong>Rejected</strong>: the request failed; inspect the match and client registration.</li>
+<li><strong>Unknown</strong>: the write might have landed. Inspect SIMKL directly. A crash, timeout, unexpected response or partial write never triggers a blind retry.</li>
+</ul>
+<p>The sidecar keeps separate records by local library, account and event, plus a fingerprint of the approved identity. It records uncertainty <strong>before</strong> network I/O. It stores neither raw titles nor response bodies. Retry pressure is shared per account within this sidecar. No bulk import, automatic retry, account vault, bidirectional sync or other provider support is claimed here.</p>
+<h2 id="verification">Verification</h2>
+<pre class="sh"><code>cargo fmt -p miru-bridge --check
+cargo test -p miru-bridge
+cargo clippy -p miru-bridge --all-targets --no-deps -- -D warnings</code></pre>
+<p>Tests use real MiruCore observations and databases, the CLI, a loopback-only callback, and synthetic provider responses modeled on the official contract. No SIMKL account or user history was accessed. Live sign-in, writes and remote readback still need an approved account and app registration.</p>
+<h2 id="offline-watchlist-preview-cli-and-library-api-not-live-sync">Offline watchlist preview (CLI and library API, not live sync)</h2>
+<p><code>miru_bridge::import::Preview</code> stages <strong>item-level summaries only</strong> from already available SIMKL-shaped JSON. It has no network client, scheduler, credential access or write path to MiruCore. The account number labels the source; it does not authenticate anyone. Data lives only in this preview. This is not persistent or bidirectional sync.</p>
+<ol type="1">
+<li>Create one preview with <code>Preview::new(&amp;library, account)</code>. Pass its matching library, account and the <strong>pre-read</strong> <a href="https://api.simkl.org/api-reference/simkl/get-activities">activities</a> object to <code>begin</code>.</li>
+<li>Use <code>next_read</code> to identify the required fixture. Supply that ticket and its matching response to <code>accept</code>; keep the returned batch. Baselines run shows, movies, anime in order. Later watchlist changes request a combined delta using the <strong>previous</strong> unmodified <code>all</code> timestamp. A fresh account with a null timestamp never gets a fabricated <code>date_from</code>.</li>
+<li>Call <code>finish</code> only after all steps. Failed, stale, out-of-order, incomplete and interrupted batches leave the last preview intact. A <code>max_items</code> response needs narrower requests; this planner does not retry or split it.</li>
+<li>Review <code>items</code>, <code>possible_removals</code> and <code>missing_details</code> separately. <a href="https://api.simkl.org/guides/sync#detecting-deletions">IDs-only audits</a> never delete an item. A missing row in a delta means nothing on its own. Matching uses catalog and numeric ID, not titles.</li>
+</ol>
+<p>No episode watches are inferred from counts. Ratings, playback, settings, custom-list changes, rewatch sessions and per-episode imports are outside this watchlist preview. Do not combine an eventual full-library cache with redundant per-item lookups. Run the isolated tests with <code>cargo test --locked --offline -p miru-bridge --lib import::tests</code> after dependencies are cached.</p>
+<h3 id="run-the-local-snapshot-fixture">Run the local snapshot fixture</h3>
+<p>From the repository root, with Rust dependencies already cached:</p>
+<pre class="sh"><code>cargo run --locked --offline -p miru-bridge -- snapshot-preview crates/miru-bridge/fixtures/watchlist-review.json</code></pre>
+<p>The sample contains a complete baseline, a later update, and an IDs-only audit. Its output keeps the previous film under <code>possible_removals</code> and lists the newly observed ID under <code>missing_details</code>. It does not delete anything or mark a watch. No account sign-in, network request, SQLite file, or bridge outbox is involved. The command prints JSON only after validating the complete fixture.</p>
+<p>Use a regular JSON file under or equal to 8 MiB with <code>schema: 1</code>, a positive <code>account</code> label, and a nonempty ordered <code>batches</code> array. Each batch contains <code>activities</code> and <code>responses</code>. Each response includes the same account label, a <code>read</code> object, HTTP <code>status</code> (recorded in the fixture, never requested), and the JSON <code>body</code>. Read kinds are <code>baseline</code> and <code>audit_ids</code> with <code>catalog</code>, or <code>delta</code> with the exact previous <code>date_from</code>. Keep the response order the planner expects. Use synthetic or deliberately sanitized snapshots; the review output includes item titles but does not include the account label.</p>
+</article>
+    <footer><a href="../SIMKL.html">← SIMKL sync</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Source snapshot generated with docs/wiki/build.py. Edit the referenced Markdown. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Connect · MiruSync reference</title>
+  <link rel="icon" href="../../miru.svg" type="image/svg+xml">
+  <script src="../../theme.js"></script>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top" class="reference">
+  <a class="skip" href="#guide">Skip to document</a>
+  <header><div class="bar">
+    <a class="brand" href="../../index.html" aria-label="MiruSync project hub"><img src="../../miru.svg" alt="" width="34" height="34">MiruSync</a>
+    <span class="sep">/</span><a class="home" href="../index.html">Wiki</a>
+    <a class="back" href="../Connect.html">← Browser video</a>
+  </div></header>
+  <main id="guide" tabindex="-1">
+    <p class="label">Source document · extensions/mirusync-connect/README.md</p>
+    <article><h1 id="mirusync-connect--opt-in-video-recorder">MiruSync Connect · opt-in video recorder</h1>
+<p>This Chromium Manifest V3 <strong>development preview</strong> exports local playback observations for <a href="MiruCore.html">MiruCore</a> via <a href="../Getting-Started.html">miru-tool</a>. It does not send events to a provider, change an account, or automatically update a desktop library. It does not download or capture the video itself.</p>
+<h2 id="try-a-disposable-session">Try a disposable session</h2>
+<ol type="1">
+<li>Use a separate test profile and a non-sensitive, ordinary HTML video on an HTTP or HTTPS page you control. In a Chromium browser with extension development support, load the <strong>extension/</strong> directory as unpacked. If you received the preview ZIP, extract it and select the directory that directly contains <strong>manifest.json</strong>.</li>
+<li>Open <strong>MiruSync Connect</strong> on the video tab. Check the displayed origin. Choose <strong>Find videos here</strong> and select a loaded, finite video by its number, size and duration.</li>
+<li>Type a plain title such as <strong>Tidal Archive S02E05</strong>. Don't paste a link, path or account details. Choose <strong>Record this video only</strong> and play the video. The popup can close while playback continues.</li>
+<li>Reopen Connect on that tab. Select <strong>Stop &amp; review</strong> or let the video end. Save the JSONL observation file <strong>before leaving or closing the tab</strong>. The recording is temporary. Check the downloaded file before choosing <strong>Discard recording</strong>.</li>
+<li>From the repository root, with the pinned Rust toolchain, point the replay command at the downloaded JSONL and a <strong>new disposable database</strong>. Example for a file in the working directory:</li>
+</ol>
+<pre class="sh"><code>cargo run --locked -p miru-tool -- replay connect-preview.sqlite mirusync-playback.jsonl
+cargo run --locked -p miru-tool -- list connect-preview.sqlite
+cargo run --locked -p miru-desktop -- --db connect-preview.sqlite</code></pre>
+<p>The native engine decides what time counted toward completion, not the extension's last reported playback position. An export can contain the title you entered, a random recording identifier, timestamps, rate, duration, position and state. Keep it private. The extension does not add the page title, hostname, media URL, cookies or account identifiers to the export.</p>
+<h2 id="scope">Scope</h2>
+<ul>
+<li>Requests only <a href="https://developer.chrome.com/docs/extensions/develop/concepts/activeTab">activeTab</a> and <a href="https://developer.chrome.com/docs/extensions/reference/api/scripting">scripting</a>. No ongoing site grants, always-on scripts, worker, polling loop or network transport. The popup addresses the selected top document by ID and the recorder checks its origin. Private tabs are excluded.</li>
+<li>Reads the selected HTML video through normal media events. Use a fresh recording when a title changes. A source, document address, or duration change ends the old recording on its next event or status check. A full navigation discards unsaved evidence.</li>
+<li>Only one selected video per document. No embedded frame or live-stream support, no ad/episode classifier and no DRM integration. Do not use for pages that mix ads, previews or episodes in one unchanged media stream. The generic adapter cannot reliably distinguish them.</li>
+<li>No specific site, Chrome/Opera GX installation, Firefox support, native messaging, live account delivery or store distribution is claimed. Browser installation and actual permission grants require separate target-browser verification.</li>
+</ul>
+<h2 id="reproduce-the-checks">Reproduce the checks</h2>
+<p>From the repository root:</p>
+<pre class="sh"><code>node --test extensions/mirusync-connect/tests/observer.test.cjs
+cargo build --locked -p miru-tool
+python extensions/mirusync-connect/tests/browser.py --tool target/debug/miru-tool
+python extensions/mirusync-connect/package.py MiruSync-Connect-preview.zip</code></pre>
+<p>Use Node 22+, Python 3.10+, FFmpeg with libvpx and Python Playwright with Chromium. Pass <code>--chromium PATH</code> to select a browser. On Windows, use the compiled <code>miru-tool.exe</code> path.</p>
+<p>The browser check serves a generated 10-second WebM from loopback. It uses real media events, the production popup and recorder, a file download, Rust replay, and SQLite readback. The fixture substitutes Chrome's extension API boundary; <strong>this is not a full installed-extension test</strong>. For an installation check, repeat the disposable session above, verify that a second tab has no recording, stop/clear it, navigate away and confirm no recording follows. The ZIP builder refuses overwrites and unexpected source files. It includes only the unpacked extension, never the transport fixture.</p>
+</article>
+    <footer><a href="../Connect.html">← Browser video</a><a href="#top">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

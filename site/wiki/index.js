@@ -9,7 +9,7 @@ window.miruGuide = [
     "index.html#pick-a-starting-point",
     "Field guide",
     "Pick a starting point",
-    "Try a local library · Add a title, reopen it and check the saved state. Understand the 50% rule · See what pauses, rewinds and seeks count toward an episode. Check a player or service · Find out where a live test is still needed. Diagnose a missing update · Separate detection, playback, storage and account problems."
+    "Try a local library · Add a title, reopen it and check the saved state. Understand the 50% rule · See what pauses, rewinds and seeks count toward an episode. Check a player or service · Find out where a live test is still needed. Diagnose a missing update · Separate detection, playback, storage and account problems. For one video in a browser, try Connect's opt-in recording and replay . It saves an observation file, not the video itself. For a specific player, account or website, look up the evidence . Check the exact platform and test conditions."
   ],
   [
     "index.html#trust-and-privacy",
@@ -48,10 +48,22 @@ window.miruGuide = [
     "Use the same database to inspect the title. The listing runs after the desktop closes. cargo run --locked -p miru-desktop -- --db \"$db\" cargo run --locked -p miru-tool -- list \"$db\" Try these checks before you close the window: Press Ctrl+F , search for Aerial River and select the result. Make sure the season and episode are correct before you move on. Choose the pencil beside Playback position . Enter 7:05 and save it. You should see the new bookmark without gaining seven minutes of viewing credit. Select the star, open Favorites , and check that the same title appears. Mark watched changes the local flag. Mark unwatched reverses it without deleting provider history. Use Ctrl+N to add a second title such as Harbor Light (2025) . To fix a match, choose Correct identification and keep the intended year or episode in the revised name. Use Ctrl+R to refresh. Close the app with Ctrl+Q . After the listing command completes, reopen it with the same --db path and check the star and bookmark. If the window won't open, try the command-line example alone. It doesn't require a graphical session. Find the failing step ."
   ],
   [
+    "Getting-Started.html#correct-a-title-or-start-a-rewatch",
+    "Getting started",
+    "Correct a title or start a rewatch",
+    "These controls belong to the updated native source preview. A prior package may not include them. Select a title with the arrow keys. Use Home or End to jump to the first or last item. Playing now is live playback, not the whole list of unfinished titles. If the title is right but its category is wrong, select the category in its details and choose Movie , TV , Anime or Unclassified . To correct the title or episode instead, use Correct identification . To pause observation of just this title, choose Exclude from tracking . Reverse it with Allow title tracking . That doesn't remove your old history. For a title with previous progress, Start a rewatch offers Cancel or Start over . Starting over resets this pass to zero; earlier history stays in the library. To undo a mistaken completion without starting a new pass, choose Mark unwatched instead."
+  ],
+  [
     "Getting-Started.html#check-playback-on-windows",
     "Getting started",
     "Check playback on Windows",
     "This is an experimental player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test. cargo run --locked -p miru-tool -- players $player = Read-Host \"Exact player ID\" cargo run --locked -p miru-tool -- watch \"$db\" \"$player\" Press Ctrl+C in the tracker terminal to stop the listener. Closing the desktop alone does not stop it. Run the earlier list command to check the title, position and viewed percentage. An ID alone doesn't prove that the player reports timing or even the correct episode. Check support ."
+  ],
+  [
+    "Getting-Started.html#try-one-local-file-on-linux",
+    "Getting started",
+    "Try one local file on Linux",
+    "Use the Unix mpv adapter with one selected clip. Install mpv, FFmpeg and ffprobe first. From Bash in a desktop session, create the synthetic 16-second video, play it and inspect the local result: work=$(mktemp -d) clip=\"$work/MiruSync.fixture.S01E01.mp4\" bash scripts/make-playback-fixture.sh \"$clip\" cargo run --locked -p miru-tool -- mpv \"$work/library.sqlite3\" \"$clip\" cargo run --locked -p miru-tool -- list \"$work/library.sqlite3\" Let the clip play without seeking. Look for an episode marked watched. This launches a separate mpv instance with an isolated configuration. It doesn't attach to your existing player, listen for other files or update a provider. For a host without a display, use the headless tests in the adapter guide ."
   ],
   [
     "Getting-Started.html#reproduce-the-offline-check",
@@ -81,7 +93,7 @@ window.miruGuide = [
     "Coverage.html#change-the-threshold",
     "Viewing credit",
     "Change the threshold",
-    "For the disposable Windows library in Getting started , try 75%: cargo run --locked -p miru-tool -- threshold \"$db\" 75 For that same 24-minute episode, the target would be 18 distinct minutes . The global setting accepts whole percentages from 1 to 100. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold."
+    "For the disposable Windows library in Getting started , try 75%: cargo run --locked -p miru-tool -- threshold \"$db\" 75 For that same 24-minute episode, the target would be 18 distinct minutes . The global setting accepts whole percentages from 1 to 100. If configured in the core, a source-specific setting takes precedence over a category setting, which takes precedence over the global value. A new observation, not editing the setting, triggers evaluation. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold."
   ],
   [
     "Coverage.html#what-to-verify",
@@ -90,16 +102,46 @@ window.miruGuide = [
     "A real player test should cover repeated intervals, a large forward seek, a pause, a restart, a switch to another episode and two players. A fixture replay checks the local rule; it can't verify how a specific player reports progress. Player evidence · Local status versus SIMKL"
   ],
   [
+    "Connect.html",
+    "Browser video",
+    "Track one browser video",
+    "MiruSync Connect records playback events , not the video. You choose one loaded video, give it a title and save the observations. Replay the file into a separate local library. Nothing is automatically sent to a provider. Chromium development preview. The popup, recorder and native replay have been exercised together with a simulated extension transport. That doesn't establish a successful installation in Chrome, Opera GX or Firefox, or support for a specific streaming site."
+  ],
+  [
+    "Connect.html#load-the-preview",
+    "Browser video",
+    "Load the preview",
+    "In a dedicated test profile, open the browser's extension management page. Use its unpacked-extension loader if available. Select extensions/mirusync-connect/extension/ in the source checkout, or the extracted package folder that directly contains manifest.json . Open a normal HTTP or HTTPS page you control with a short, non-sensitive video. Use a video in the main page with a known length. Private tabs, live streams, encrypted media and players inside embedded frames are not supported by this path. Open MiruSync Connect on that tab and check the displayed site. If it's the wrong site, stop here. The extension requests access to the active tab and script execution, not permanent access to every page."
+  ],
+  [
+    "Connect.html#record-and-save",
+    "Browser video",
+    "Record and save",
+    "Select Find videos here . Use duration, size and video number to identify the right one. If it's missing, wait for it to load, then choose Refresh videos . Enter a plain title such as Garden Signal S01E03 , not a link. Choose Record this video only and start playback. You can close the popup while the video plays. Reopen the popup on the same tab. Select Stop & review , or let the video finish. Check the event count, then choose Save observations (.jsonl) . Confirm the file is on disk before leaving or closing the page. If you no longer need the in-tab recording, choose Discard recording and Discard now . This does not remove a file you already saved. Record each episode separately. Don't rely on automatic title changes or ad detection. A changing page can discard the unsaved recording; a different episode inside one continuous stream can contaminate it."
+  ],
+  [
+    "Connect.html#replay-the-observations",
+    "Browser video",
+    "Replay the observations",
+    "Run in PowerShell from the complete source checkout. Enter the path to the saved file, without surrounding quotation marks. Use a fresh test database; replay updates that database. $events = Read-Host \"Path to the downloaded JSONL file\" $db = Join-Path $env:TEMP (\"connect-\" + [guid]::NewGuid() + \".sqlite3\") cargo run --locked -p miru-tool -- replay \"$db\" \"$events\" cargo run --locked -p miru-tool -- list \"$db\" cargo run --locked -p miru-desktop -- --db \"$db\" Look for your title. Compare position with actually viewed . If you skipped to the credits, the numbers should differ. How MiruCore counts time explains why."
+  ],
+  [
+    "Connect.html#if-something-looks-wrong",
+    "Browser video",
+    "If something looks wrong",
+    "Symptom Next step Unavailable on this tab Use an ordinary, non-private test page. Don't change security settings to force access. No supported video Confirm the video has loaded in the main document and has a finite duration. No playback to export Start a new test and let an eligible video play before stopping. The export is missing Check the browser's downloads before clearing the tab. A download request alone does not confirm a saved file. The wrong episode appeared Start a fresh recording and recheck the title. Keep that test library separate from your own. The file contains viewing times, the title you chose, recording identifier and playback details. Keep it private. Don't post it as a bug attachment. Extension implementation and test boundaries · Compatibility"
+  ],
+  [
     "Support-Matrix.html",
     "Compatibility",
     "Check compatibility",
-    "Windows 11 is the target. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation."
+    "Windows 11 is the target. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation. Look up a specific player, site or account to see exactly what was tested and what still needs proof."
   ],
   [
     "Support-Matrix.html#players",
     "Compatibility",
     "Players",
-    "Experimental means an adapter exists but this exact combination still needs live playback evidence. Planned means don't rely on it in this preview. Source Current boundary Windows system media sessions (GSMTC) Experimental. Select one exact session source with the Windows walkthrough . VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants, mpv No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. Windows Media Player and Windows Media Player Legacy Separate targets. Neither app's session proves support for the other. Kodi, Plex, Jellyfin, Emby, Stremio Dedicated playback or server adapters are planned. A local player reporting a title isn't a server integration. Local and network files A player can expose metadata. No requirement to scan folders, mount shares or import your media for the offline test. Linux MPRIS and macOS media sessions Not certified here. A working library on an OS doesn't imply working detection. Check title, episode, paused status, seek handling and timing against what you see. If any field is wrong, isolate the failure before attempting provider sync."
+    "Experimental means an adapter exists but this exact combination still needs live playback evidence. Planned means don't rely on it in this preview. Source Current boundary Windows system media sessions (GSMTC) Experimental. Select one exact session source with the Windows walkthrough . VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. mpv on Linux One selected file . Headless playback on mpv 0.40.0 reached the default threshold in five synthetic tests. No background discovery or Windows mpv certification. Windows Media Player and Windows Media Player Legacy Separate targets. Neither app's session proves support for the other. Kodi, Plex, Jellyfin, Emby, Stremio Dedicated playback or server adapters are planned. A local player reporting a title isn't a server integration. Local and network files A player can expose metadata. No requirement to scan folders, mount shares or import your media for the offline test. Linux MPRIS and macOS media sessions Not certified here. A working library on an OS doesn't imply working detection. Check title, episode, paused status, seek handling and timing against what you see. If any field is wrong, isolate the failure before attempting provider sync."
   ],
   [
     "Support-Matrix.html#tracking-services",
@@ -111,13 +153,85 @@ window.miruGuide = [
     "Support-Matrix.html#streaming-sites",
     "Compatibility",
     "Streaming sites",
-    "MiruSync Connect is planned. A title in a system media session is not a verified site adapter. None of the following has a verified Connect-to-provider workflow in this preview. Site Site-specific tracking Account sync from site Crunchyroll Planned Not verified HIDIVE Planned Not verified Netflix Planned Not verified Hulu Planned Not verified Amazon Prime Video Planned Not verified Disney+ Planned Not verified Max Planned Not verified YouTube Planned Not verified Apple TV+ Planned Not verified Opera GX, other Chromium browsers and Firefox require separate extension and permission tests. Use only playback you can access normally. A provider website, an external browser extension and MiruBrowse are different integrations."
+    "MiruSync Connect offers a generic, manually selected HTML video export for offline replay. It has no site-specific episode identification or automatic account sync. A title in a system media session is not a verified site adapter. None of the following has a verified Connect-to-provider workflow in this preview. Site Site-specific tracking Account sync from site Crunchyroll Planned Not verified HIDIVE Planned Not verified Netflix Planned Not verified Hulu Planned Not verified Amazon Prime Video Planned Not verified Disney+ Planned Not verified Max Planned Not verified YouTube Planned Not verified Apple TV+ Planned Not verified Opera GX, other Chromium browsers and Firefox require separate extension and permission tests. Use only playback you can access normally. A provider website, an external browser extension and MiruBrowse are different integrations."
   ],
   [
     "Support-Matrix.html#how-to-qualify-a-row",
     "Compatibility",
     "How to qualify a row",
     "Record the operating system, exact player/site and browser versions, adapter version, build, synthetic or consented test title and date. Test start, pause, seek, next episode, restart and exit. For a provider, add a redacted readback of the same account and media ID. See release gates · Troubleshoot playback"
+  ],
+  [
+    "Compatibility.html",
+    "Evidence lookup",
+    "Compatibility by target",
+    "Check one player, website or account at a time. A Linux test does not certify Windows. Evidence snapshot: 2026-12-13 · Verification ledger · Quick compatibility guide designed · In scope. Not verified in use. fixture-tested · Partly tested with simulated or local inputs. verified-target · Tested with the real target, only as described."
+  ],
+  [
+    "Compatibility.html#players-and-media-sources",
+    "Evidence lookup",
+    "Players and media sources",
+    "Target Tested scope or goal Status VLC Windows 11 playback with the named player designed PotPlayer Windows 11 playback with the named player designed MPC-HC Windows 11 playback with the named player designed MPC-BE Windows 11 playback with the named player designed MPV Windows 11 playback with the named player designed MPV Linux x86-64, mpv 0.40.0, one synthetic 16 s clip, headless, default 50% verified-target Kodi Native player or server playback events designed Plex Native player or server playback events designed Jellyfin Native player or server playback events designed Emby Native player or server playback events designed Stremio Native player or server playback events designed Windows Media Player Windows 11 playback with the named player designed Windows Media Player Legacy Windows 11 playback with the named player designed Media Player Classic variants Windows 11 playback with the named player designed Local media files Windows 11 file playback and identity designed Network-hosted media A selected remote file played locally designed Browser-based playback Automatic browser playback tracking designed Next check: Verify the exact player build, file or server source, episode identity, pause, seek, restart, multiple players, threshold boundaries and final stop. A Windows app name alone proves none of these. Scope: T019, T020, T023, T024, T057, T083, T084, T085."
+  ],
+  [
+    "Compatibility.html#system-media-sessions",
+    "Evidence lookup",
+    "System media sessions",
+    "Target Tested scope or goal Status GSMTC Windows 11 system-session adapter, synthetic observations and target build fixture-tested MPRIS Linux system-wide session service designed macOS media sessions macOS system playback events designed Next check: Verify selected and unselected sources simultaneously on the named OS. Check real timing, player changes and observer shutdown. Scope: T019, T021, T057."
+  ],
+  [
+    "Compatibility.html#tracking-accounts",
+    "Evidence lookup",
+    "Tracking accounts",
+    "Target Tested scope or goal Status SIMKL One reviewed event and a single-item history check fixture-tested MyAnimeList Native account operations designed AniList Native account operations designed Kitsu Native account operations designed Anime-Planet Native account operations designed AniDB Native account operations designed Shikimori Native account operations designed Trakt Native account operations designed Next check: With explicit consent, check the correct account, episode identity, grant expiration, disconnection, retries and separate provider readback. Test each operation separately. Scope: T025, T026, T027, T028, T029, T030, T043, T044, T045, T046, T047, T086, T087, T088, T089, T090, T091, T122."
+  ],
+  [
+    "Compatibility.html#provider-websites",
+    "Evidence lookup",
+    "Provider websites",
+    "Target Tested scope or goal Status SIMKL In-app navigation and session restoration designed MyAnimeList In-app navigation and session restoration designed AniList In-app navigation and session restoration designed Kitsu In-app navigation and session restoration designed Anime-Planet In-app navigation and session restoration designed AniDB In-app navigation and session restoration designed Shikimori In-app navigation and session restoration designed Trakt In-app navigation and session restoration designed Next check: Exercise the real website on the target browser engine. Verify redirect behavior, persistent sessions, navigation and teardown. A native API response is not website evidence. Scope: T031, T032, T033, T034, T035, T036, T058, T124."
+  ],
+  [
+    "Compatibility.html#browser-integration",
+    "Evidence lookup",
+    "Browser integration",
+    "Target Tested scope or goal Status Chromium One selected HTML video, local JSONL export and Rust replay fixture-tested Opera GX Installed extension and real permission grants designed Firefox Installed extension and real permission grants designed Next check: Load the exact signed or unpacked extension build in the named browser. Verify permission prompts, selected-tab isolation, navigation and shutdown. Test native messaging separately from file replay. Scope: T022, T094, T095, T096, T098, T102, T123."
+  ],
+  [
+    "Compatibility.html#streaming-websites",
+    "Evidence lookup",
+    "Streaming websites",
+    "Target Tested scope or goal Status Crunchyroll Site-specific episode recognition and delivery designed HIDIVE Site-specific episode recognition and delivery designed Netflix Site-specific episode recognition and delivery designed Hulu Site-specific episode recognition and delivery designed Amazon Prime Video Site-specific episode recognition and delivery designed Disney+ Site-specific episode recognition and delivery designed Max Site-specific episode recognition and delivery designed YouTube Site-specific episode recognition and delivery designed Apple TV+ Site-specific episode recognition and delivery designed Next check: Use a permitted session on the named site. Check title and episode identity, ad exclusion, pause, seek, autoplay and selected-account readback. Repeat after layout changes. Scope: T092, T093, T097, T098, T099, T100, T101, T102, T120."
+  ],
+  [
+    "Compatibility.html#linux-mpv",
+    "Evidence lookup",
+    "Linux mpv",
+    "MPV · All five headless runs produced Watching and Watched for the intended episode. First watched credit was 8.000 to 8.153 seconds. Limits: Synthetic input, debug test and in-memory SQLite only. Final credit was short of 100%. No Windows, interactive desktop, website or provider result. crates/miru-detection/src/mpv.rs · fn real_mpv_to_sqlite() scripts/profile/README.md · Five consecutive runs Review the five measured runs ."
+  ],
+  [
+    "Compatibility.html#windows-sessions",
+    "Evidence lookup",
+    "Windows sessions",
+    "GSMTC · The adapter compiled for Windows, and local fixtures exercised the conversion of timeline and player events. Limits: No real Windows media-session runtime result or implied per-player qualification. project/STATUS.md · Windows session detection crates/miru-detection/src/session.rs · fn parallel_slots_and_track_changes_get_distinct_sessions() crates/miru-detection/src/lib.rs · fn disabled_or_fully_ignored_never_touches_the_backend()"
+  ],
+  [
+    "Compatibility.html#simkl-bridge",
+    "Evidence lookup",
+    "SIMKL bridge",
+    "SIMKL · Local fixtures exercised account-bound staging, callback and isolated TLS, response checks and single-episode verification. Limits: No personal authorization, live write, remote library convergence or full account management verified. project/STATUS.md · SIMKL crates/miru-bridge/src/auth/tests/tls.rs · fn ephemeral_tls_callback_to_exact_event_ack_and_revoke() crates/miru-bridge/src/queue/tests.rs · fn verify_checks_a_single_episode_not_aggregate_series_status()"
+  ],
+  [
+    "Compatibility.html#connect-html5",
+    "Evidence lookup",
+    "Connect HTML5",
+    "Chromium · Local WebM playback, production popup, download and replay into SQLite. Chrome extension APIs were substituted. Limits: No installed extension, real permission prompt, named streaming site, automatic handoff or provider update verified. project/STATUS.md · Chrome extension API boundary substituted extensions/mirusync-connect/tests/browser.py · HTML5 fixture + popup + JSONL + Rust replay"
+  ],
+  [
+    "Compatibility.html#source-data",
+    "Evidence lookup",
+    "Source data",
+    "Machine-readable source: project/COMPATIBILITY.json . Use the readiness guide for the wider acceptance criteria."
   ],
   [
     "SIMKL.html",
@@ -135,7 +249,7 @@ window.miruGuide = [
     "SIMKL.html#what-counts-as-success",
     "SIMKL sync",
     "What counts as success",
-    "State Meaning Pending Staged locally. No delivery confirmed. Cancelled The pending event was cancelled locally. NeedsAuth Obtain a new grant for the correct account. Deferred Respect the retry deadline. No automatic retry is implied. Rejected Check the matching details and registration before retrying. Unknown The request may have arrived. Check the exact title and account before doing anything else. Acknowledged The provider response passed the bridge's checks. For a live test, verify the change independently on the same account and episode. These are queue states, not desktop controls. A missing queue record doesn't mean success."
+    "State Meaning Pending Staged locally. No delivery confirmed. Cancelled The pending event was cancelled locally. NeedsAuth Obtain a new grant for the correct account. Deferred Respect the retry deadline. No automatic retry is implied. Rejected Check the matching details and registration before retrying. Unknown The request may have arrived. Check the exact title and account before doing anything else. Acknowledged The provider response passed the bridge's checks. For a live test, verify the change independently on the same account and episode. For a history entry in Unknown or Acknowledged , the optional verify command checks the exact movie or episode without retrying the write. This is an online lookup requiring a fresh grant. A matching timestamp does not prove which client made a change. Verification does not replace the original delivery state. These are queue states, not desktop controls. A missing queue record doesn't mean success."
   ],
   [
     "SIMKL.html#watching-versus-history",
@@ -162,9 +276,15 @@ window.miruGuide = [
     "The desktop's explicit --db path is the simplest way to choose a test file. Otherwise check MIRUSYNC_DB , then the default for your OS. The command-line tool takes a database path directly for library commands. Platform Default desktop path Windows %LOCALAPPDATA%\\MiruSync\\library.sqlite3 Linux $XDG_DATA_HOME/MiruSync/library.sqlite3 or ~/.local/share/MiruSync/library.sqlite3 macOS ~/Library/Application Support/MiruSync/library.sqlite3 These are storage locations, not a statement that the desktop or player adapters have been tested on all three systems. Keep the file on a private local volume. Don't assume it has application-level encryption."
   ],
   [
-    "Privacy.html#make-a-safe-copy",
+    "Privacy.html#test-a-backup-and-restore",
     "Privacy and data",
-    "Make a safe copy",
+    "Test a backup and restore",
+    "In PowerShell with the disposable library , choose two unused destinations. These commands are for a build whose miru-tool --help lists backup and restore . $snapshot = Join-Path $work.FullName \"saved.sqlite3\" $restored = Join-Path $work.FullName \"restored.sqlite3\" cargo run --locked -p miru-tool -- backup \"$db\" \"$snapshot\" cargo run --locked -p miru-tool -- restore \"$snapshot\" \"$restored\" cargo run --locked -p miru-tool -- list \"$restored\" Compare a known item with the original. Open the copy using --db \"$restored\" to check bookmarks and favorites without replacing your current library. If a destination or its SQLite journal already exists, pick a completely new path. The snapshot includes the local library and history, not live player sessions, credentials or the provider queue. Keep it private. The snapshot retains the local library ID. Never send provider updates from both the original library and its restored copy."
+  ],
+  [
+    "Privacy.html#keep-a-separate-archive",
+    "Privacy and data",
+    "Keep a separate archive",
     "Stop the player listener with Ctrl+C , close the desktop and stop any other process using that database. Copy the database, its adjacent .simkl.sqlite3 queue if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library. Check the copy with miru-tool list using the copy's path . Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy. This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See SQLite's guidance on copying databases ."
   ],
   [
@@ -204,6 +324,12 @@ window.miruGuide = [
     "A jump to the end doesn't count the skipped interval. Replay a continuous stretch without seeking. Check the configured percentage, whether timing is available, and whether the current section was already counted. See the 24-minute example ."
   ],
   [
+    "Troubleshooting.html#my-browser-export-is-missing",
+    "Troubleshooting",
+    "My browser export is missing",
+    "The extension keeps the recording in the selected tab until you save it. A file download request is not proof of a completed download. Check the recording and export before navigating away."
+  ],
+  [
     "Troubleshooting.html#local-only",
     "Troubleshooting",
     "Local only",
@@ -225,7 +351,13 @@ window.miruGuide = [
     "Architecture.html#a-local-recording",
     "Architecture",
     "A local recording",
-    "Select a source. The Windows adapter in miru-detection uses system media sessions. The miru-tool watch command listens to the exact player you chose, not every video on the machine. Receive an observation. The data includes a source, session, title, playback state, time of observation and position. Duration, media type, speed and episode information help interpret the sample. Resolve identity. miru-core interprets the title. A local record is not a provider identity. Don't collapse a remake, an absolute anime episode or a special into another item because the titles look alike. Update local state. SQLite keeps library data across processes. An observed position and distinct played intervals answer different questions. Read the worked example . Inspect the result. The GPUI desktop and miru-tool list can point at the same library. Agreement after reopening is stronger evidence than a changed screen alone."
+    "Select a source. The Windows adapter in miru-detection uses system media sessions. The miru-tool watch command listens to the exact player you chose, not every video on the machine. Receive an observation. The data includes a source, session, title, playback state, time of observation and position. Duration, media type, speed and episode information help interpret the sample. Resolve identity. miru-core interprets the title. A local record is not a provider identity. Don't collapse a remake, an absolute anime episode or a special into another item because the titles look alike. Update local state. MiruCore keeps library data in SQLite across processes. An observed position and distinct played intervals answer different questions. Read the worked example . Inspect the result. The GPUI desktop and miru-tool list can point at the same library. Agreement after reopening is stronger evidence than a changed screen alone."
+  ],
+  [
+    "Architecture.html#selected-file-playback",
+    "Architecture",
+    "Selected-file playback",
+    "On Unix the mpv adapter observes a single child process through a private inherited connection. It uses the file's name for local identification. Dropping a second file into the player is not consent to track that second file. This path is separate from Windows system media sessions."
   ],
   [
     "Architecture.html#the-provider-boundary",
@@ -237,7 +369,7 @@ window.miruGuide = [
     "Architecture.html#independent-lifetimes",
     "Architecture",
     "Independent lifetimes",
-    "The terminal listener runs until you stop it. Closing a graphical window isn't proof of a resident tray service, automatic startup or background recovery. Those require separate Windows verification. The desktop must not need an always-open website to track playback. Component Role Scope MiruCore Local domain and database Native Rust MiruSync desktop Library and local edits Native Rust + GPUI MiruBridge Provider operations Live verification pending MiruSync Connect Observe approved browser sites Planned MiruBrowse Genuine provider websites on demand Planned MiruCalendar Deduplicated, time-zone-aware releases Planned"
+    "The terminal listener runs until you stop it. Closing a graphical window isn't proof of a resident tray service, automatic startup or background recovery. Those require separate Windows verification. The desktop must not need an always-open website to track playback. Component Role Scope MiruCore Local domain and database Native Rust MiruSync desktop Library and local edits Native Rust + GPUI MiruBridge Provider operations Live verification pending MiruSync Connect One selected HTML video and local export Chromium preview, manual replay MiruBrowse Genuine provider websites on demand Planned MiruCalendar Deduplicated, time-zone-aware releases Planned"
   ],
   [
     "Architecture.html#verify-the-workspace",
@@ -250,6 +382,12 @@ window.miruGuide = [
     "Benchmarks",
     "Measure the whole workload",
     "No performance win is claimed. Use the same workload, account permissions and playback conditions for every tracker. An offline command finishing quickly tells us nothing about the cost of a connected tray app."
+  ],
+  [
+    "Benchmarks.html#a-measured-linux-example",
+    "Benchmarks",
+    "A measured Linux example",
+    "Five headless mpv 0.40.0 runs each played a 16-second synthetic episode. The first Watched event landed at 8.000–8.153 seconds of viewing credit. The final credit was 15.539–15.917 seconds . This conservative shortfall matters: the trials do not show 100% completion. Across the first 13 samples of each run, the median of the five run-level resident memory medians was 73.44 MB . Median time-weighted CPU use was 13.42% of one core . Both figures include the debug test process and mpv , not an idle tracker. The database ran in memory. Reproduce the measurements and inspect the caveats ."
   ],
   [
     "Benchmarks.html#targets",
@@ -292,5 +430,761 @@ window.miruGuide = [
     "Readiness",
     "Release gates",
     "G001 is open. A development checkout, a binary that compiles, a screenshot and a successful fixture are all different from a tested release. Local playback: verify the actual player and UI across pause, seek, restart, two simultaneous players, episode changes and rewatches. Test thresholds at 1%, 25%, 50%, 75%, 90% and 100%. Account delivery: use an authorized account, confirm the exact media identity and remote change, and exercise offline recovery, expiration, conflicts and account isolation. Browser and desktop: verify approved sites, accessibility, session persistence, resource release, tray behavior and uncapped library workflows on the intended operating system. Performance: attach matched workload evidence with misses and regressions, not just successful timings. Distribution: verify the actual Windows package, provenance, checksum, install, restart, rollback and recovery. Check source, published documentation and complete private checkpoint readback separately. Try the independent local check · Inspect support by source"
+  ],
+  [
+    "sources/Scope.html#T001",
+    "Requested scope",
+    "T001",
+    "Initialize development in https://github.com/Herbertofury/MiruSync."
+  ],
+  [
+    "sources/Scope.html#T002",
+    "Requested scope",
+    "T002",
+    "Adopt our latest shared project pillars, AGENTS.md standards, development workflows, and Zero-Loss execution principles."
+  ],
+  [
+    "sources/Scope.html#T003",
+    "Requested scope",
+    "T003",
+    "Thoroughly investigate SIMKL's official Windows tracker, including its architecture, detection mechanisms, supported players, resource consumption, functionality, and limitations."
+  ],
+  [
+    "sources/Scope.html#T004",
+    "Requested scope",
+    "T004",
+    "Investigate ByteTrix's Media Player Scrobbler, MAL-Sync, and all other relevant leading media trackers."
+  ],
+  [
+    "sources/Scope.html#T005",
+    "Requested scope",
+    "T005",
+    "Establish a detailed competitor feature matrix and reproducible performance baselines."
+  ],
+  [
+    "sources/Scope.html#T006",
+    "Requested scope",
+    "T006",
+    "Conduct a comprehensive research pass for the latest and greatest compatible technologies, libraries, repositories, forks, algorithms, and implementations available at execution time."
+  ],
+  [
+    "sources/Scope.html#T007",
+    "Requested scope",
+    "T007",
+    "Adopt, merge, port, or adapt superior compatible existing implementations where appropriate."
+  ],
+  [
+    "sources/Scope.html#T008",
+    "Requested scope",
+    "T008",
+    "Establish actual performance and functionality baselines before claiming superiority."
+  ],
+  [
+    "sources/Scope.html#T009",
+    "Requested scope",
+    "T009",
+    "Build the main application and background engine in native Rust, using GPUI for the graphical interface wherever technically appropriate."
+  ],
+  [
+    "sources/Scope.html#T010",
+    "Requested scope",
+    "T010",
+    "Separate the lightweight always-running tracking engine from the graphical interface and integrated browser."
+  ],
+  [
+    "sources/Scope.html#T011",
+    "Requested scope",
+    "T011",
+    "Use native event-driven operating system integration, playback APIs, and efficient IPC instead of continuous polling wherever possible."
+  ],
+  [
+    "sources/Scope.html#T012",
+    "Requested scope",
+    "T012",
+    "Implement a persistent local database with transactional writes, migrations, recovery, and incremental synchronization."
+  ],
+  [
+    "sources/Scope.html#T013",
+    "Requested scope",
+    "T013",
+    "Implement native system tray integration, single-instance handling, optional Windows startup, and clean shutdown."
+  ],
+  [
+    "sources/Scope.html#T014",
+    "Requested scope",
+    "T014",
+    "Implement shared extensible media-player, website, and provider adapter architectures."
+  ],
+  [
+    "sources/Scope.html#T015",
+    "Requested scope",
+    "T015",
+    "Profile and optimize CPU, RAM, private working set, committed memory, disk activity, GPU usage, network traffic, wakeups, and startup latency."
+  ],
+  [
+    "sources/Scope.html#T016",
+    "Requested scope",
+    "T016",
+    "Implement efficient event subscriptions, incremental processing, single-flight requests, adaptive fallback polling, intelligent caching, and deduplication."
+  ],
+  [
+    "sources/Scope.html#T017",
+    "Requested scope",
+    "T017",
+    "Verify that browser and graphical interface resources are released after closing their respective surfaces."
+  ],
+  [
+    "sources/Scope.html#T018",
+    "Requested scope",
+    "T018",
+    "Benchmark the complete process tree against SIMKL's official tracker and alternative trackers using equivalent workloads."
+  ],
+  [
+    "sources/Scope.html#T019",
+    "Requested scope",
+    "T019",
+    "Implement native Windows media-session detection using GSMTC where supported."
+  ],
+  [
+    "sources/Scope.html#T020",
+    "Requested scope",
+    "T020",
+    "Implement dedicated player adapters, IPC integrations, playback APIs, and efficient fallback detection."
+  ],
+  [
+    "sources/Scope.html#T021",
+    "Requested scope",
+    "T021",
+    "Implement Linux MPRIS and macOS equivalents where available."
+  ],
+  [
+    "sources/Scope.html#T022",
+    "Requested scope",
+    "T022",
+    "Implement browser-based media detection through MiruSync Connect."
+  ],
+  [
+    "sources/Scope.html#T023",
+    "Requested scope",
+    "T023",
+    "Implement media-server integrations using supported APIs, webhooks, and playback events."
+  ],
+  [
+    "sources/Scope.html#T024",
+    "Requested scope",
+    "T024",
+    "Develop intelligent media identification using filenames, titles, release metadata, provider IDs, episode numbers, playback context, and other reliable identification signals."
+  ],
+  [
+    "sources/Scope.html#T063",
+    "Requested scope",
+    "T063",
+    "Immediately detect when an identified episode or movie begins actual playback and mark it as Currently Watching."
+  ],
+  [
+    "sources/Scope.html#T064",
+    "Requested scope",
+    "T064",
+    "Immediately synchronize watching activity with connected tracking services wherever supported, without imposing an arbitrary minimum viewing duration."
+  ],
+  [
+    "sources/Scope.html#T065",
+    "Requested scope",
+    "T065",
+    "Automatically mark the individual movie or episode as Watched immediately when the configured completion threshold is reached."
+  ],
+  [
+    "sources/Scope.html#T066",
+    "Requested scope",
+    "T066",
+    "Set the default completion threshold to 50% of actual viewed media duration."
+  ],
+  [
+    "sources/Scope.html#T067",
+    "Requested scope",
+    "T067",
+    "Provide an adjustable completion threshold between 1% and 100%, with optional separate settings for movies, television, anime, individual players, and websites."
+  ],
+  [
+    "sources/Scope.html#T068",
+    "Requested scope",
+    "T068",
+    "Accurately track unique viewed portions of media, including viewing progress accumulated across multiple sessions."
+  ],
+  [
+    "sources/Scope.html#T069",
+    "Requested scope",
+    "T069",
+    "Prevent seeking, buffering, pausing, trailers, previews, advertisements, and duplicate playback events from incorrectly triggering completion."
+  ],
+  [
+    "sources/Scope.html#T070",
+    "Requested scope",
+    "T070",
+    "Implement configurable handling of rewatches, automatic episode transitions, resumed playback, multiple concurrent players, and playback-speed changes."
+  ],
+  [
+    "sources/Scope.html#T071",
+    "Requested scope",
+    "T071",
+    "Implement immediate local status updates, durable offline synchronization, and automatic reconciliation when connectivity returns."
+  ],
+  [
+    "sources/Scope.html#T072",
+    "Requested scope",
+    "T072",
+    "Provide clear controls for undoing incorrect completion, correcting identification, and manually marking or unmarking media."
+  ],
+  [
+    "sources/Scope.html#T025",
+    "Requested scope",
+    "T025",
+    "Implement real SIMKL authentication using the latest supported official authorization flows."
+  ],
+  [
+    "sources/Scope.html#T026",
+    "Requested scope",
+    "T026",
+    "Implement secure persistent authorization, token renewal or reauthorization, account switching, logout, and reconnect recovery."
+  ],
+  [
+    "sources/Scope.html#T027",
+    "Requested scope",
+    "T027",
+    "Implement complete initial library synchronization and efficient incremental bidirectional synchronization."
+  ],
+  [
+    "sources/Scope.html#T028",
+    "Requested scope",
+    "T028",
+    "Implement durable offline queues, retries, rate-limit awareness, conflict resolution, and duplicate prevention."
+  ],
+  [
+    "sources/Scope.html#T029",
+    "Requested scope",
+    "T029",
+    "Support watched history, playback progress, ratings, watchlists, statuses, supported collections, rewatches, and all other relevant supported account operations."
+  ],
+  [
+    "sources/Scope.html#T030",
+    "Requested scope",
+    "T030",
+    "Implement an intelligent synchronization center displaying pending, completed, failed, conflicting, and retried operations."
+  ],
+  [
+    "sources/Scope.html#T031",
+    "Requested scope",
+    "T031",
+    "Implement a real integrated browser using WebView2 on Windows or the best verified compatible native browser technology."
+  ],
+  [
+    "sources/Scope.html#T032",
+    "Requested scope",
+    "T032",
+    "Load the genuine SIMKL website, not a recreated approximation, screenshot, iframe mockup, or limited wrapper."
+  ],
+  [
+    "sources/Scope.html#T033",
+    "Requested scope",
+    "T033",
+    "Implement persistent authenticated browser sessions, back and forward navigation, refresh, tabs, bookmarks, downloads, context menus, zoom, fullscreen, and session restoration."
+  ],
+  [
+    "sources/Scope.html#T034",
+    "Requested scope",
+    "T034",
+    "Implement contextual navigation between native media cards and their exact provider pages."
+  ],
+  [
+    "sources/Scope.html#T035",
+    "Requested scope",
+    "T035",
+    "Support legitimate login redirects, MFA, account verification, and supported third-party sign-in, with external authentication handoff where required."
+  ],
+  [
+    "sources/Scope.html#T036",
+    "Requested scope",
+    "T036",
+    "Verify browser resource teardown and persistent session restoration."
+  ],
+  [
+    "sources/Scope.html#T037",
+    "Requested scope",
+    "T037",
+    "Create a functional interactive design reference and IIS based on the actual application architecture and visual direction."
+  ],
+  [
+    "sources/Scope.html#T038",
+    "Requested scope",
+    "T038",
+    "Implement a complete native graphical interface with coherent design tokens, excellent typography, beautiful animations, compact layouts, and responsive interactions."
+  ],
+  [
+    "sources/Scope.html#T039",
+    "Requested scope",
+    "T039",
+    "Implement fully functional application surfaces for:"
+  ],
+  [
+    "sources/Scope.html#T040",
+    "Requested scope",
+    "T040",
+    "Implement powerful search, filtering, sorting, contextual actions, bulk editing, keyboard shortcuts, customizable layouts, and persistent preferences."
+  ],
+  [
+    "sources/Scope.html#T041",
+    "Requested scope",
+    "T041",
+    "Implement a live identification and correction interface with meaningful confidence information."
+  ],
+  [
+    "sources/Scope.html#T042",
+    "Requested scope",
+    "T042",
+    "Implement excellent native tray functionality, currently watching information, synchronization status, configurable notifications, and quick actions."
+  ],
+  [
+    "sources/Scope.html#T073",
+    "Requested scope",
+    "T073",
+    "Implement live playback progress, completion threshold indicators, watched status, remaining viewing time until automatic completion, and quick access to tracking preferences."
+  ],
+  [
+    "sources/Scope.html#T043",
+    "Requested scope",
+    "T043",
+    "Implement Trakt integration."
+  ],
+  [
+    "sources/Scope.html#T044",
+    "Requested scope",
+    "T044",
+    "Implement AniList integration."
+  ],
+  [
+    "sources/Scope.html#T045",
+    "Requested scope",
+    "T045",
+    "Implement MyAnimeList integration."
+  ],
+  [
+    "sources/Scope.html#T046",
+    "Requested scope",
+    "T046",
+    "Research and integrate other worthwhile tracking providers using supported capabilities."
+  ],
+  [
+    "sources/Scope.html#T047",
+    "Requested scope",
+    "T047",
+    "Implement cross-provider identity matching, independent account state, configurable synchronization directions, and conflict management."
+  ],
+  [
+    "sources/Scope.html#T086",
+    "Requested scope",
+    "T086",
+    "Implement Kitsu integration."
+  ],
+  [
+    "sources/Scope.html#T087",
+    "Requested scope",
+    "T087",
+    "Investigate and implement Anime-Planet integration wherever supported."
+  ],
+  [
+    "sources/Scope.html#T088",
+    "Requested scope",
+    "T088",
+    "Investigate and implement AniDB integration using its supported access methods."
+  ],
+  [
+    "sources/Scope.html#T089",
+    "Requested scope",
+    "T089",
+    "Investigate and implement Shikimori integration wherever supported."
+  ],
+  [
+    "sources/Scope.html#T090",
+    "Requested scope",
+    "T090",
+    "Discover and integrate additional popular anime and media tracking services."
+  ],
+  [
+    "sources/Scope.html#T091",
+    "Requested scope",
+    "T091",
+    "Implement a comprehensive connected-provider management interface."
+  ],
+  [
+    "sources/Scope.html#T092",
+    "Requested scope",
+    "T092",
+    "Conduct a comprehensive current research pass across popular anime streaming websites, tracking extensions, MAL-Sync's supported website adapters, and available playback integration methods."
+  ],
+  [
+    "sources/Scope.html#T093",
+    "Requested scope",
+    "T093",
+    "Create a comprehensive supported-website registry with documented capabilities and compatibility evidence."
+  ],
+  [
+    "sources/Scope.html#T094",
+    "Requested scope",
+    "T094",
+    "Implement MiruSync Connect for Opera GX and other Chromium-based browsers."
+  ],
+  [
+    "sources/Scope.html#T095",
+    "Requested scope",
+    "T095",
+    "Implement Firefox compatibility."
+  ],
+  [
+    "sources/Scope.html#T096",
+    "Requested scope",
+    "T096",
+    "Implement efficient browser-to-Rust communication through supported native messaging or a securely authenticated local IPC mechanism."
+  ],
+  [
+    "sources/Scope.html#T097",
+    "Requested scope",
+    "T097",
+    "Implement reliable website-specific media identification and episode detection."
+  ],
+  [
+    "sources/Scope.html#T098",
+    "Requested scope",
+    "T098",
+    "Implement browser playback monitoring, pause and resume detection, actual viewing coverage, automatic episode transitions, and adjustable completion thresholds."
+  ],
+  [
+    "sources/Scope.html#T099",
+    "Requested scope",
+    "T099",
+    "Implement automatic synchronization to all selected connected tracking providers."
+  ],
+  [
+    "sources/Scope.html#T100",
+    "Requested scope",
+    "T100",
+    "Implement an extensible website adapter framework with regression fixtures and compatibility tests."
+  ],
+  [
+    "sources/Scope.html#T101",
+    "Requested scope",
+    "T101",
+    "Implement user-customizable website inclusion, exclusion, tracking preferences, and per-site completion thresholds."
+  ],
+  [
+    "sources/Scope.html#T102",
+    "Requested scope",
+    "T102",
+    "Support tracking playback inside MiruBrowse as well as supported external browsers."
+  ],
+  [
+    "sources/Scope.html#T103",
+    "Requested scope",
+    "T103",
+    "Implement a comprehensive anime, television, and movie release calendar."
+  ],
+  [
+    "sources/Scope.html#T104",
+    "Requested scope",
+    "T104",
+    "Synchronize upcoming releases from supported tracking providers and reliable metadata sources."
+  ],
+  [
+    "sources/Scope.html#T105",
+    "Requested scope",
+    "T105",
+    "Implement personalized release tracking based on currently watching media and watchlists."
+  ],
+  [
+    "sources/Scope.html#T106",
+    "Requested scope",
+    "T106",
+    "Implement seasonal anime browsing and discovery."
+  ],
+  [
+    "sources/Scope.html#T107",
+    "Requested scope",
+    "T107",
+    "Implement configurable upcoming-episode and release notifications."
+  ],
+  [
+    "sources/Scope.html#T108",
+    "Requested scope",
+    "T108",
+    "Implement time-zone-aware release dates, calendar filtering, and calendar export."
+  ],
+  [
+    "sources/Scope.html#T109",
+    "Requested scope",
+    "T109",
+    "Implement deduplicated cross-provider release records."
+  ],
+  [
+    "sources/Scope.html#T110",
+    "Requested scope",
+    "T110",
+    "Implement a unified native library combining connected provider data."
+  ],
+  [
+    "sources/Scope.html#T111",
+    "Requested scope",
+    "T111",
+    "Implement intelligent duplicate detection and canonical media identity resolution."
+  ],
+  [
+    "sources/Scope.html#T112",
+    "Requested scope",
+    "T112",
+    "Implement configurable synchronization rules, account-specific library views, and combined views."
+  ],
+  [
+    "sources/Scope.html#T113",
+    "Requested scope",
+    "T113",
+    "Implement bulk status editing, rating changes, collection management, and watched-history corrections."
+  ],
+  [
+    "sources/Scope.html#T114",
+    "Requested scope",
+    "T114",
+    "Implement library import and export, including supported provider-specific formats."
+  ],
+  [
+    "sources/Scope.html#T115",
+    "Requested scope",
+    "T115",
+    "Implement detailed media pages with episode lists, progress, artwork, metadata, provider links, release information, and synchronization status."
+  ],
+  [
+    "sources/Scope.html#T048",
+    "Requested scope",
+    "T048",
+    "Implement secure credential storage using appropriate operating system facilities."
+  ],
+  [
+    "sources/Scope.html#T049",
+    "Requested scope",
+    "T049",
+    "Implement local-first data ownership, privacy controls, backup, restoration, import, export, and data migration."
+  ],
+  [
+    "sources/Scope.html#T050",
+    "Requested scope",
+    "T050",
+    "Implement detailed but lightweight diagnostics, structured logs, health checks, and actionable error messages."
+  ],
+  [
+    "sources/Scope.html#T051",
+    "Requested scope",
+    "T051",
+    "Implement safe automatic recovery after crashes, interrupted synchronization, connectivity loss, and player restarts."
+  ],
+  [
+    "sources/Scope.html#T052",
+    "Requested scope",
+    "T052",
+    "Implement an efficient, user-controlled update mechanism with verified release provenance and rollback support."
+  ],
+  [
+    "sources/Scope.html#T053",
+    "Requested scope",
+    "T053",
+    "Provide a native installer, portable builds where practical, complete documentation, and simple onboarding."
+  ],
+  [
+    "sources/Scope.html#T116",
+    "Requested scope",
+    "T116",
+    "Implement privacy controls for individual websites, players, media titles, accounts, notifications, and tracking sessions."
+  ],
+  [
+    "sources/Scope.html#T117",
+    "Requested scope",
+    "T117",
+    "Implement meaningful synchronization history, undo capabilities, and recovery for erroneous updates."
+  ],
+  [
+    "sources/Scope.html#T074",
+    "Requested scope",
+    "T074",
+    "Compare actual idle and active CPU consumption."
+  ],
+  [
+    "sources/Scope.html#T075",
+    "Requested scope",
+    "T075",
+    "Compare actual idle and active RAM consumption across the complete process tree."
+  ],
+  [
+    "sources/Scope.html#T076",
+    "Requested scope",
+    "T076",
+    "Compare playback detection latency and identification accuracy."
+  ],
+  [
+    "sources/Scope.html#T077",
+    "Requested scope",
+    "T077",
+    "Compare synchronization latency and reliability."
+  ],
+  [
+    "sources/Scope.html#T078",
+    "Requested scope",
+    "T078",
+    "Compare supported players, media formats, and streaming platforms."
+  ],
+  [
+    "sources/Scope.html#T079",
+    "Requested scope",
+    "T079",
+    "Compare startup times, background wakeups, disk activity, GPU usage, and network traffic."
+  ],
+  [
+    "sources/Scope.html#T080",
+    "Requested scope",
+    "T080",
+    "Compare recovery after internet outages, authorization expiration, application crashes, and player restarts."
+  ],
+  [
+    "sources/Scope.html#T081",
+    "Requested scope",
+    "T081",
+    "Compare automatic completion behavior, configuration options, quality of life, and account management functionality."
+  ],
+  [
+    "sources/Scope.html#T082",
+    "Requested scope",
+    "T082",
+    "Produce a reproducible side-by-side comparison report with actual measurements and supporting evidence."
+  ],
+  [
+    "sources/Scope.html#T118",
+    "Requested scope",
+    "T118",
+    "Compare MiruSync with ByteTrix's Media Player Scrobbler under equivalent workloads."
+  ],
+  [
+    "sources/Scope.html#T119",
+    "Requested scope",
+    "T119",
+    "Compare MiruSync Connect against MAL-Sync for supported website coverage, detection accuracy, resource consumption, and tracking behavior."
+  ],
+  [
+    "sources/Scope.html#T054",
+    "Requested scope",
+    "T054",
+    "Establish the canonical repository, actual environment, toolchain, build commands, and test infrastructure."
+  ],
+  [
+    "sources/Scope.html#T055",
+    "Requested scope",
+    "T055",
+    "Implement and runtime-test one complete vertical slice from playback detection through media identification, immediate watching status, automatic completion, account synchronization, and native UI."
+  ],
+  [
+    "sources/Scope.html#T056",
+    "Requested scope",
+    "T056",
+    "Extend the proven architecture across every required player, provider, website, interface, and workflow."
+  ],
+  [
+    "sources/Scope.html#T057",
+    "Requested scope",
+    "T057",
+    "Test real playback sessions, pauses, seeks, rewatches, identification failures, duplicate events, offline queues, authorization expiry, application restarts, and synchronization conflicts."
+  ],
+  [
+    "sources/Scope.html#T058",
+    "Requested scope",
+    "T058",
+    "Test real SIMKL website navigation, authentication, persistent sessions, native synchronization, and browser resource teardown."
+  ],
+  [
+    "sources/Scope.html#T059",
+    "Requested scope",
+    "T059",
+    "Benchmark idle tracking, active tracking, large libraries, startup, shutdown, GUI responsiveness, and integrated browser usage."
+  ],
+  [
+    "sources/Scope.html#T060",
+    "Requested scope",
+    "T060",
+    "Perform comprehensive regression testing, runtime verification, accessibility checks, and security review."
+  ],
+  [
+    "sources/Scope.html#T061",
+    "Requested scope",
+    "T061",
+    "Produce verified release builds, installers, checksums, documentation, and performance comparison reports."
+  ],
+  [
+    "sources/Scope.html#T062",
+    "Requested scope",
+    "T062",
+    "Synchronize complete source changes to the canonical GitHub repository, maintain its live Wiki, and upload complete project artifacts and checkpoint exports to Google Drive."
+  ],
+  [
+    "sources/Scope.html#T083",
+    "Requested scope",
+    "T083",
+    "Verify automatic completion at multiple thresholds, including 1%, 25%, 50%, 75%, 90%, and 100%."
+  ],
+  [
+    "sources/Scope.html#T084",
+    "Requested scope",
+    "T084",
+    "Verify that watching status is immediate, completion is triggered exactly once per qualifying viewing session, and progress survives restarts and resumed playback."
+  ],
+  [
+    "sources/Scope.html#T085",
+    "Requested scope",
+    "T085",
+    "Verify that automatic episode transitions, simultaneous players, seeking, playback-speed changes, and offline synchronization cannot corrupt watching history."
+  ],
+  [
+    "sources/Scope.html#T120",
+    "Requested scope",
+    "T120",
+    "Runtime-test supported anime streaming website adapters and automatic multi-provider synchronization."
+  ],
+  [
+    "sources/Scope.html#T121",
+    "Requested scope",
+    "T121",
+    "Verify cross-provider identity resolution, anime numbering differences, specials, alternate titles, remakes, and ambiguous matches."
+  ],
+  [
+    "sources/Scope.html#T122",
+    "Requested scope",
+    "T122",
+    "Verify account isolation, configurable synchronization directions, and preservation of independent provider preferences."
+  ],
+  [
+    "sources/Scope.html#T123",
+    "Requested scope",
+    "T123",
+    "Verify that MiruSync Connect does not introduce unnecessary background browser CPU or RAM usage."
+  ],
+  [
+    "sources/Scope.html#T124",
+    "Requested scope",
+    "T124",
+    "Verify persistent integrated-browser sessions across restarts and resource release when the browser closes."
+  ],
+  [
+    "sources/Scope.html#T125",
+    "Requested scope",
+    "T125",
+    "Verify complete large-library browsing, searching, filtering, sorting, and bulk operations without artificial content caps."
+  ],
+  [
+    "sources/Scope.html#G001",
+    "Requested scope",
+    "G001",
+    "MiruSync operates as a complete, premium-quality native desktop media tracking and synchronization application, with every required supported integration implemented and runtime-verified."
   ]
 ];

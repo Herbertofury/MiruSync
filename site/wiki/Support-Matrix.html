@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Check compatibility · MiruSync</title>
-  <meta name="description" content="Windows 11 is the target. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.">
+  <meta name="description" content="Windows 11 is the target. The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation. Look up a specific player, site or account to see exactly what was tested and what still needs proof.">
   <link rel="icon" href="../miru.svg" type="image/svg+xml">
   <script src="../theme.js"></script>
   <link rel="stylesheet" href="guide.css">
@@ -30,13 +30,14 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html" aria-current="page">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Compatibility</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html" aria-current="page">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html" aria-current="page">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Compatibility</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html" aria-current="page">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Explore <span>/</span> Compatibility</div>
       <article><h1 id="check-compatibility">Check compatibility</h1>
 <p><strong>Windows 11 is the target.</strong> The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.</p>
+<p><a href="Compatibility.html">Look up a specific player, site or account</a> to see exactly what was tested and what still needs proof.</p>
 <h2 id="players">Players</h2>
 <p><strong>Experimental</strong> means an adapter exists but this exact combination still needs live playback evidence. <strong>Planned</strong> means don't rely on it in this preview.</p>
 <div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
@@ -52,22 +53,26 @@
 <td>Experimental. Select one exact session source with <a href="Getting-Started.html#check-playback-on-windows">the Windows walkthrough</a>.</td>
 </tr>
 <tr class="even">
-<td>VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants, mpv</td>
+<td>VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants</td>
 <td>No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration.</td>
 </tr>
 <tr class="odd">
+<td>mpv on Linux</td>
+<td><a href="Getting-Started.html#try-one-local-file-on-linux">One selected file</a>. Headless playback on mpv 0.40.0 reached the default threshold in five synthetic tests. No background discovery or Windows mpv certification.</td>
+</tr>
+<tr class="even">
 <td>Windows Media Player and Windows Media Player Legacy</td>
 <td>Separate targets. Neither app's session proves support for the other.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Kodi, Plex, Jellyfin, Emby, Stremio</td>
 <td>Dedicated playback or server adapters are planned. A local player reporting a title isn't a server integration.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Local and network files</td>
 <td>A player can expose metadata. No requirement to scan folders, mount shares or import your media for the offline test.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Linux MPRIS and macOS media sessions</td>
 <td>Not certified here. A working library on an OS doesn't imply working detection.</td>
 </tr>
@@ -103,7 +108,7 @@
 </table></div>
 <p>A service supporting a feature on its website does not prove an API supports it. Treat watch history, ratings, lists, favorites, notes, rewatch counts and account preferences as separate capabilities. No bulk account edits or history imports are part of this walkthrough.</p>
 <h2 id="streaming-sites">Streaming sites</h2>
-<p><strong>MiruSync Connect is planned.</strong> A title in a system media session is not a verified site adapter. None of the following has a verified Connect-to-provider workflow in this preview.</p>
+<p><a href="Connect.html">MiruSync Connect</a> offers a <strong>generic, manually selected HTML video</strong> export for offline replay. It has no site-specific episode identification or automatic account sync. A title in a system media session is not a verified site adapter. None of the following has a verified Connect-to-provider workflow in this preview.</p>
 <div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr class="header">
@@ -166,8 +171,8 @@
 <p><a href="Readiness.html#release-gates">See release gates</a> · <a href="Troubleshooting.html">Troubleshoot playback</a></p>
 </article>
       <nav class="pager" aria-label="Related guides">
-        <a href="Coverage.html"><span class="label">← Previous</span>Viewing credit</a>
-        <a href="SIMKL.html"><span class="label">Next →</span>SIMKL sync</a>
+        <a href="Connect.html"><span class="label">← Previous</span>Browser video</a>
+        <a href="Compatibility.html"><span class="label">Next →</span>Evidence lookup</a>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>

@@ -1,7 +1,9 @@
 //! Deliberate one-event transfer, never an automatic background uploader.
 #![forbid(unsafe_code)]
 
-use miru_bridge::{Authorization, Bridge, Proposal, Session, State};
+mod snapshot;
+
+use miru_bridge::{Authorization, Bridge, Proposal, Readback, Session, State};
 use miru_core::{Action, Library};
 use std::{
     env,
@@ -12,16 +14,20 @@ use std::{
 
 const HELP: &str = "MiruBridge • SIMKL
 Local only:
+  miru-bridge snapshot-preview FIXTURE.json
   miru-bridge events LIBRARY
   miru-bridge preview LIBRARY EVENT SIMKL_ID
   miru-bridge stage LIBRARY ACCOUNT EVENT SIMKL_ID --confirmed
+  miru-bridge rematch LIBRARY ACCOUNT EVENT OLD_SIMKL_ID NEW_SIMKL_ID --confirmed
   miru-bridge status LIBRARY ACCOUNT
   miru-bridge cancel LIBRARY ACCOUNT EVENT
 
 Online, in an interactive terminal only:
   miru-bridge account PUBLIC_CLIENT_ID
   miru-bridge send LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
+  miru-bridge verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
 
+Snapshot preview reads only the chosen fixture and prints review-only JSON.
 LIBRARY is an existing MiruCore database. Use numeric SIMKL IDs, never tokens.
 For sign-in use a SIMKL V2 desktop client with http://127.0.0.1/auth/simkl.
 Check the exact title, episode and account before confirming. Stage never sends.
@@ -73,10 +79,15 @@ fn with_session(
 }
 
 fn show(proposal: &Proposal) {
+    let year = proposal
+        .year()
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| "year unknown".into());
     println!(
-        "Event {}: {:?} → SIMKL #{}\nPOST {}\n{}",
+        "Event {}: {:?} ({year}, {:?}) → SIMKL #{}\nPOST {}\n{}",
         proposal.event().id,
         proposal.title(),
+        proposal.kind(),
         proposal.simkl_id(),
         proposal.endpoint(),
         proposal.body()
@@ -94,6 +105,11 @@ fn run(args: &[&str]) -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
+        ["snapshot-preview", fixture] => {
+            let report = snapshot::report(Path::new(fixture))?;
+            io::stdout().lock().write_all(&report)?;
+            return Ok(());
+        }
         ["account", client] => {
             return with_session(client, false, |session| {
                 println!("SIMKL account: {}", session.account_id());
@@ -102,10 +118,11 @@ fn run(args: &[&str]) -> Result<()> {
         }
         ["events", _]
         | ["preview", _, _, _]
+        | ["rematch", _, _, _, _, _, "--confirmed"]
         | ["stage", _, _, _, _, "--confirmed"]
         | ["status", _, _]
         | ["cancel", _, _, _]
-        | ["send", _, _, _, _, _] => {}
+        | ["send" | "verify", _, _, _, _, _] => {}
         _ => return Err(HELP.into()),
     }
     let path = Path::new(args[1])
@@ -144,6 +161,14 @@ fn run(args: &[&str]) -> Result<()> {
                 );
             }
         }
+        ["rematch", _, account, event, previous, next, "--confirmed"] => {
+            let replacement = bridge.preview(id(event)?, id(next)?)?;
+            bridge.rematch(id(account)?, id(previous)?, &replacement)?;
+            show(&replacement);
+            println!(
+                "Account {account} • SIMKL #{previous} → #{next}. Still pending. No SIMKL request."
+            );
+        }
         ["cancel", _, account, event] => {
             bridge.cancel(id(account)?, id(event)?)?;
             println!("Cancelled locally. No SIMKL request.");
@@ -155,6 +180,35 @@ fn run(args: &[&str]) -> Result<()> {
                 "Account {account} • {:?} (local queue only)",
                 bridge.stage(id(account)?, &proposal)?
             );
+        }
+        ["verify", _, account, event, title, client] => {
+            let account = id(account)?;
+            let proposal = bridge.preview(id(event)?, id(title)?)?;
+            bridge.verifiable(account, &proposal)?;
+            println!(
+                "Look up this title only, without changing history. SIMKL requires write scope for this POST."
+            );
+            println!("POST /sync/watched • account {account}, event {event}, SIMKL #{title}");
+            with_session(client, true, |session| {
+                let result = bridge.verify(session, account, &proposal)?;
+                println!(
+                    "{}",
+                    match result {
+                        Readback::WatchedSameSecond =>
+                            "Watched on SIMKL at the same UTC second as your local event.",
+                        Readback::Watched =>
+                            "Watched on SIMKL. A matching timestamp was not confirmed.",
+                        Readback::NotWatched => "SIMKL did not show this item as watched.",
+                        Readback::NoMatch => "SIMKL could not match the selected ID.",
+                        Readback::Inconclusive =>
+                            "The response did not establish this item's watch state.",
+                    }
+                );
+                println!(
+                    "This cannot identify who recorded a watch. Delivery status was not changed."
+                );
+                Ok(())
+            })?;
         }
         ["send", _, account, event, title, client] => {
             let account = id(account)?;

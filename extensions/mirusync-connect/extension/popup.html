@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiruSync Connect</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header>
+    <img src="miru.svg" alt="" width="32" height="32">
+    <h1>MiruSync <span>Connect</span></h1>
+  </header>
+  <p id="origin">Checking this tab…</p>
+  <p role="alert" id="error" hidden></p>
+  <main>
+    <section id="choose" hidden>
+      <h2>Track one video</h2>
+      <p>Choose a loaded video on this page. Its title and playback times stay in this tab unless you export them.</p>
+      <button id="find" type="button">Find videos here</button>
+      <p role="status" id="message" hidden></p>
+      <form id="setup" hidden>
+        <label for="video">Video on this page</label>
+        <select id="video" required></select>
+        <label for="title">Title and episode</label>
+        <input id="title" type="text" autocomplete="off" spellcheck="false" required placeholder="Example: Garden Signal S01E03">
+        <p>Enter a name, not a link. Recording stops at the end of this video or when the media changes.</p>
+        <button class="primary" type="submit" id="start">Record this video only</button>
+      </form>
+    </section>
+    <section id="current" hidden>
+      <p id="state" role="status"></p>
+      <h2 id="name"></h2>
+      <dl>
+        <div><dt>Last position</dt><dd id="time"></dd></div>
+        <div><dt>Events</dt><dd id="count"></dd></div>
+      </dl>
+      <p id="note"></p>
+      <button class="primary" id="stop" type="button">Stop &amp; review</button>
+      <div id="review" hidden>
+        <button class="primary" id="export" type="button">Save observations (.jsonl)</button>
+        <p role="status" id="saved" hidden>Download requested. Keep this file private. It contains your chosen title and viewing times.</p>
+        <button id="discard" type="button">Discard recording</button>
+        <div id="confirm" hidden>
+          <p>Clear these events from this tab? Saved files are not affected.</p>
+          <div class="actions">
+            <button type="button" id="cancel">Keep</button>
+            <button type="button" id="clear">Discard now</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>Save before navigating or closing this tab. No upload, account sync or website-specific matching.</footer>
+</body>
+</html>

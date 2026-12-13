@@ -313,6 +313,15 @@ impl Session {
             .post(current.endpoint(), &self.access.token, current.body())
     }
 
+    pub(crate) fn lookup(&self, current: &Proposal) -> Result<Response> {
+        // SIMKL V2 requires media:write for every POST, including this status read.
+        if !self.can_write() {
+            return Err(Error::Account);
+        }
+        let (path, body) = current.lookup_request();
+        self.api.post(path, &self.access.token, &body)
+    }
+
     /// Request revocation of this *new grant only*. RFC 7009 status 200 does
     /// not prove revocation; local credentials are dropped on every path.
     pub fn disconnect(self) -> Result<()> {

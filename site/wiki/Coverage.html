@@ -30,8 +30,8 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html" aria-current="page">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Viewing credit</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html" aria-current="page">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html" aria-current="page">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Viewing credit</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html">Getting started</a><a href="Coverage.html" aria-current="page">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Explore <span>/</span> Viewing credit</div>
@@ -81,14 +81,14 @@
 <h2 id="change-the-threshold">Change the threshold</h2>
 <p>For the disposable Windows library in <a href="Getting-Started.html">Getting started</a>, try 75%:</p>
 <pre class="powershell"><code>cargo run --locked -p miru-tool -- threshold &quot;$db&quot; 75</code></pre>
-<p>For that same 24-minute episode, the target would be <strong>18 distinct minutes</strong>. The global setting accepts whole percentages from 1 to 100. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold.</p>
+<p>For that same 24-minute episode, the target would be <strong>18 distinct minutes</strong>. The global setting accepts whole percentages from 1 to 100. If configured in the core, a source-specific setting takes precedence over a category setting, which takes precedence over the global value. A new observation, not editing the setting, triggers evaluation. Use 50 to restore the default. Don't assume that changing this value rewrites an earlier decision or changes a provider's own threshold.</p>
 <h2 id="what-to-verify">What to verify</h2>
 <p>A real player test should cover repeated intervals, a large forward seek, a pause, a restart, a switch to another episode and two players. A fixture replay checks the local rule; it can't verify how a specific player reports progress.</p>
 <p><a href="Support-Matrix.html#players">Player evidence</a> · <a href="SIMKL.html">Local status versus SIMKL</a></p>
 </article>
       <nav class="pager" aria-label="Related guides">
         <a href="Getting-Started.html"><span class="label">← Previous</span>Getting started</a>
-        <a href="Support-Matrix.html"><span class="label">Next →</span>Compatibility</a>
+        <a href="Connect.html"><span class="label">Next →</span>Browser video</a>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>

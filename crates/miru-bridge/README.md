@@ -26,6 +26,21 @@ private information locally; do not redirect their output to shared logs.
 Back up the private database and its adjacent `.simkl.sqlite3` queue together
 when the tracker is closed. Never put either in a public issue or commit.
 
+### Correct a match before sending
+
+If you mistyped a SIMKL ID, preview the right one, then use the old and new
+IDs together. For example, to replace #102 with #101 on event 2:
+
+```sh
+cargo run -p miru-bridge -- preview library.sqlite3 2 101
+cargo run -p miru-bridge -- rematch library.sqlite3 42 2 102 101 --confirmed
+```
+
+This only changes the local match for one account. It requires **Pending**
+with **zero attempts**, an unchanged local title and event, and the expected
+old ID. If someone changed the match first, check `status` again. It never
+reopens a cancelled event or retargets a delivery that may have reached SIMKL.
+
 ## Optional one-shot transfer
 
 1. Use a [SIMKL AUTH V2](https://api.simkl.org/api-reference/auth-v2)
@@ -45,6 +60,20 @@ when the tracker is closed. Never put either in a public issue or commit.
    instead to leave the event pending. A noninteractive pipeline cannot send.
 5. Read `status`. A local watch flag and queue acceptance are **not** proof
    of remote completion. Check the exact episode or movie on SIMKL.
+6. For an **Acknowledged** or **Unknown** history delivery, run
+   `cargo run -p miru-bridge -- verify LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID`.
+   This optional [one-title lookup](https://api.simkl.org/api-reference/simkl/get-watched)
+   requests only the approved movie or series, with episode detail for series.
+   SIMKL requires [write scope on POST](https://api.simkl.org/api-reference/oauth2-scopes),
+   including this status lookup. It does not add, edit, remove or retry history.
+   Wait until the account cooldown ends. If a process was interrupted while
+   sending, this may take 30 seconds.
+
+A movie requires matching IDs and Completed status. For episodes, the exact
+season and episode must have an explicit watch flag; a completed series or
+a nearby episode is insufficient. A matching timestamp means the same UTC
+second, **not** attribution to MiruBridge. Verification leaves the original
+delivery state untouched, even when the remote title is watched.
 
 [OAuth](https://api.simkl.org/api-reference/oauth2-authorization-code) uses a
 different private loopback port, random state and S256 PKCE verifier for each
@@ -93,3 +122,58 @@ Tests use real MiruCore observations and databases, the CLI, a loopback-only
 callback, and synthetic provider responses modeled on the official contract.
 No SIMKL account or user history was accessed. Live sign-in, writes and remote
 readback still need an approved account and app registration.
+
+## Offline watchlist preview (CLI and library API, not live sync)
+
+`miru_bridge::import::Preview` stages **item-level summaries only** from
+already available SIMKL-shaped JSON. It has no network client, scheduler,
+credential access or write path to MiruCore. The account number labels the
+source; it does not authenticate anyone. Data lives only in this preview.
+This is not persistent or bidirectional sync.
+
+1. Create one preview with `Preview::new(&library, account)`. Pass its matching
+   library, account and the **pre-read** [activities](https://api.simkl.org/api-reference/simkl/get-activities)
+   object to `begin`.
+2. Use `next_read` to identify the required fixture. Supply that ticket and
+   its matching response to `accept`; keep the returned batch. Baselines run
+   shows, movies, anime in order. Later watchlist changes request a combined
+   delta using the **previous** unmodified `all` timestamp. A fresh account
+   with a null timestamp never gets a fabricated `date_from`.
+3. Call `finish` only after all steps. Failed, stale, out-of-order, incomplete
+   and interrupted batches leave the last preview intact. A `max_items`
+   response needs narrower requests; this planner does not retry or split it.
+4. Review `items`, `possible_removals` and `missing_details` separately.
+   [IDs-only audits](https://api.simkl.org/guides/sync#detecting-deletions)
+   never delete an item. A missing row in a delta means nothing on its own.
+   Matching uses catalog and numeric ID, not titles.
+
+No episode watches are inferred from counts. Ratings, playback, settings,
+custom-list changes, rewatch sessions and per-episode imports are outside
+this watchlist preview. Do not combine an eventual full-library cache with
+redundant per-item lookups. Run the isolated tests with
+`cargo test --locked --offline -p miru-bridge --lib import::tests` after
+dependencies are cached.
+
+### Run the local snapshot fixture
+
+From the repository root, with Rust dependencies already cached:
+
+```sh
+cargo run --locked --offline -p miru-bridge -- snapshot-preview crates/miru-bridge/fixtures/watchlist-review.json
+```
+
+The sample contains a complete baseline, a later update, and an IDs-only
+audit. Its output keeps the previous film under `possible_removals` and
+lists the newly observed ID under `missing_details`. It does not delete
+anything or mark a watch. No account sign-in, network request, SQLite file,
+or bridge outbox is involved. The command prints JSON only after validating
+the complete fixture.
+
+Use a regular JSON file under or equal to 8 MiB with `schema: 1`, a positive
+`account` label, and a nonempty ordered `batches` array. Each batch contains
+`activities` and `responses`. Each response includes the same account label,
+a `read` object, HTTP `status` (recorded in the fixture, never requested), and
+the JSON `body`. Read kinds are `baseline` and `audit_ids` with `catalog`,
+or `delta` with the exact previous `date_from`. Keep the response order the
+planner expects. Use synthetic or deliberately sanitized snapshots; the
+review output includes item titles but does not include the account label.

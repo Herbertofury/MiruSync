@@ -13,13 +13,21 @@ pub struct Proposal {
     pub(crate) simkl_id: i64,
     pub(crate) fingerprint: [u8; 32],
     pub(crate) body: Value,
+    pub(crate) episode: Option<(u32, u32)>,
     kind: MediaKind,
     title: String,
+    year: Option<u32>,
 }
 
 impl Proposal {
     pub fn title(&self) -> &str {
         &self.title
+    }
+    pub fn year(&self) -> Option<u32> {
+        self.year
+    }
+    pub fn kind(&self) -> MediaKind {
+        self.kind
     }
     pub fn event(&self) -> &Event {
         &self.event
@@ -115,8 +123,10 @@ impl Proposal {
             simkl_id,
             fingerprint,
             body,
+            episode: number,
             kind: entry.kind,
             title: entry.title,
+            year: entry.year,
         })
     }
 
@@ -129,7 +139,9 @@ impl Proposal {
                 MediaKind::Unknown => return false,
             };
             return value["action"] == "start"
-                && value["id"].as_u64().is_some_and(|id| id > 0)
+                // SIMKL ScrobbleResponse.id is zero while a session is opening.
+                // This is the playback receipt, not the positive catalog ID below.
+                && value["id"].as_u64().is_some()
                 && value[key]["ids"]["simkl"] == self.simkl_id
                 && value["progress"].as_f64() == self.body["progress"].as_f64()
                 && (self.kind == MediaKind::Movie
@@ -175,7 +187,7 @@ impl Proposal {
     ) -> (State, u64) {
         let error = value["error"].as_str();
         match code {
-            201 if error.is_none() && self.accepted(value) => (State::Acknowledged, 1),
+            201 if value.get("error").is_none() && self.accepted(value) => (State::Acknowledged, 1),
             401 | 403 => (State::NeedsAuth, 1),
             400 if error == Some("RATE_LIMIT") => (State::Deferred, 2),
             429 if error == Some("rate_limit") => (State::Deferred, 1),

@@ -14,7 +14,21 @@ The desktop's explicit `--db` path is the simplest way to choose a test file. Ot
 
 These are storage locations, not a statement that the desktop or player adapters have been tested on all three systems. Keep the file on a private local volume. Don't assume it has application-level encryption.
 
-## Make a safe copy
+## Test a backup and restore
+
+In PowerShell with the [disposable library](Getting-Started.md#windows-quick-start), choose two **unused** destinations. These commands are for a build whose `miru-tool --help` lists `backup` and `restore`.
+
+```powershell
+$snapshot = Join-Path $work.FullName "saved.sqlite3"
+$restored = Join-Path $work.FullName "restored.sqlite3"
+cargo run --locked -p miru-tool -- backup "$db" "$snapshot"
+cargo run --locked -p miru-tool -- restore "$snapshot" "$restored"
+cargo run --locked -p miru-tool -- list "$restored"
+```
+
+Compare a known item with the original. Open the copy using `--db "$restored"` to check bookmarks and favorites without replacing your current library. If a destination or its SQLite journal already exists, pick a completely new path. The snapshot includes the local library and history, **not** live player sessions, credentials or the provider queue. Keep it private. The snapshot retains the local library ID. Never send provider updates from both the original library and its restored copy.
+
+## Keep a separate archive
 
 1. Stop the player listener with **Ctrl+C**, close the desktop and stop any other process using that database.
 2. Copy the database, its **adjacent .simkl.sqlite3 queue** if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library.

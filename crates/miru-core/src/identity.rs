@@ -39,6 +39,20 @@ fn re(pattern: &str) -> Regex {
 
 static EXT: LazyLock<Regex> =
     LazyLock::new(|| re(r"(?i)\.(mkv|m4v|avi|mov|mp4|webm|wmv|ogm|mpg|mpeg|ts|m2ts|flv|vob)$"));
+/// Local filename filter for explicit imports. The extension is a hint for
+/// identification only, not a guarantee that a player can decode the file.
+pub fn is_video_filename(filename: &str) -> bool {
+    let value = filename.trim();
+    let name = value.rsplit(['/', '\\']).next().unwrap_or("");
+    !value.contains("://")
+        && !value.to_ascii_lowercase().starts_with("file:")
+        && !value.chars().any(char::is_control)
+        && !name.contains('?')
+        && EXT
+            .find(name)
+            .is_some_and(|m| !name[..m.start()].trim().is_empty())
+}
+
 static GROUP: LazyLock<Regex> = LazyLock::new(|| re(r"^\[[^\]]+\]\s+"));
 static TAGS: LazyLock<Regex> = LazyLock::new(|| {
     re(
@@ -55,7 +69,11 @@ static EPISODE: LazyLock<Regex> = LazyLock::new(|| {
 fn clean(raw: &str) -> Result<String> {
     // Work on a leaf only, even for Windows paths on a Linux host.
     let raw = raw.trim();
-    if raw.contains("://") || raw.chars().any(char::is_control) {
+    if raw.contains("://")
+        || raw.chars().any(char::is_control)
+        || raw.to_ascii_lowercase().starts_with("file:")
+        || (raw.contains('?') && raw.contains('='))
+    {
         return Err(Error::Invalid("title (use a name or filename, not a URL)"));
     }
     let is_file = EXT.is_match(raw);
@@ -133,16 +151,24 @@ pub fn identify(raw: &str) -> Result<Identity> {
 pub(crate) fn resolve(sample: &Observation) -> Result<Identity> {
     let series = sample.series.as_deref().filter(|s| !s.trim().is_empty());
     let mut identity = match series {
-        Some(s) if sample.episode.is_some() => identify(s)?,
         Some(s) => {
             let mut base = identify(s)?;
-            if let Ok(parsed) = identify(&format!("{} {}", s, sample.title)) {
-                base.season = parsed.season;
+            // A structured episode takes precedence. Fill missing season and range
+            // from the title only when its numbering agrees with that metadata.
+            if let Ok(parsed) = identify(&format!("{} {}", s, sample.title))
+                && parsed.episode.is_some()
+                && (sample.episode.is_none() || sample.episode == parsed.episode)
+                && (sample.season.is_none()
+                    || parsed.season.is_none()
+                    || sample.season == parsed.season)
+            {
+                base.season = parsed.season.or(base.season);
                 base.episode = parsed.episode;
                 base.episode_end = parsed.episode_end;
             }
             // Do not collapse all unnumbered episodes into the parent show.
-            if base.episode.is_none() && sample.title.trim() != s.trim() {
+            if sample.episode.is_none() && base.episode.is_none() && sample.title.trim() != s.trim()
+            {
                 base = identify(&format!("{s}: {}", sample.title))?;
             }
             base

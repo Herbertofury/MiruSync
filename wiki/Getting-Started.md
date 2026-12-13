@@ -38,6 +38,15 @@ Try these checks before you close the window:
 
 If the window won't open, try the command-line example alone. It doesn't require a graphical session. [Find the failing step](Troubleshooting.md).
 
+## Correct a title or start a rewatch
+
+These controls belong to the updated native source preview. A prior package may not include them.
+
+- Select a title with the arrow keys. Use **Home** or **End** to jump to the first or last item. **Playing now** is live playback, not the whole list of unfinished titles.
+- If the title is right but its category is wrong, select the category in its details and choose **Movie**, **TV**, **Anime** or **Unclassified**. To correct the title or episode instead, use **Correct identification**.
+- To pause observation of just this title, choose **Exclude from tracking**. Reverse it with **Allow title tracking**. That doesn't remove your old history.
+- For a title with previous progress, **Start a rewatch** offers **Cancel** or **Start over**. Starting over resets this pass to zero; earlier history stays in the library. To undo a mistaken completion without starting a new pass, choose **Mark unwatched** instead.
+
 ## Check playback on Windows
 
 This is an **experimental** player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test.
@@ -49,6 +58,20 @@ cargo run --locked -p miru-tool -- watch "$db" "$player"
 ```
 
 Press **Ctrl+C** in the tracker terminal to stop the listener. Closing the desktop alone does not stop it. Run the earlier `list` command to check the title, position and viewed percentage. An ID alone doesn't prove that the player reports timing or even the correct episode. [Check support](Support-Matrix.md).
+
+## Try one local file on Linux
+
+Use the Unix mpv adapter with one selected clip. Install mpv, FFmpeg and ffprobe first. From Bash in a desktop session, create the synthetic 16-second video, play it and inspect the local result:
+
+```sh
+work=$(mktemp -d)
+clip="$work/MiruSync.fixture.S01E01.mp4"
+bash scripts/make-playback-fixture.sh "$clip"
+cargo run --locked -p miru-tool -- mpv "$work/library.sqlite3" "$clip"
+cargo run --locked -p miru-tool -- list "$work/library.sqlite3"
+```
+
+Let the clip play without seeking. Look for an episode marked watched. This launches a separate mpv instance with an isolated configuration. It doesn't attach to your existing player, listen for other files or update a provider. For a host without a display, use the headless tests in [the adapter guide](../crates/miru-detection/README.md).
 
 ## Reproduce the offline check
 

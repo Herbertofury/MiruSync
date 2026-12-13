@@ -6,5 +6,6 @@ members = [
     "crates/miru-detection",
     "crates/miru-bridge",
     "crates/miru-tool",
+    "crates/miru-calendar",
 ]
 default-members = ["crates/miru-desktop"]

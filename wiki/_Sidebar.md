@@ -4,7 +4,9 @@
 
 - [Getting started](Getting-Started.md)
 - [Viewing credit](Coverage.md)
+- [Browser video](Connect.md)
 - [Compatibility](Support-Matrix.md)
+- [Evidence lookup](Compatibility.md)
 
 **Manage**
 

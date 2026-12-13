@@ -32,3 +32,58 @@ evidence that the user watched anything.
   synthetic clip in an opted-in SMTC player, verify pause/seek/episode switch
   and final stop in the local library, then repeat with a second unselected
   player to confirm it does not enter history.
+
+## One selected mpv video · T020
+
+On Unix, `play_mpv(&path, callback)` starts mpv from PATH for exactly one
+local file. [mpv JSON IPC](https://mpv.io/manual/stable/#json-ipc) travels
+over an unnamed inherited descriptor. There is no listening socket or public
+endpoint. The child reads no user mpv configuration and loads no user scripts.
+Only that file is opted in. Observation stops if the player changes files.
+The source token is `mpv:local`; the library receives the filename, not the
+directory. Keep the callback short and run playback off the UI thread.
+
+The player must publish video format, a usable timeline and a matching path.
+The adapter consumes every protocol event and coalesces frame bursts into
+confirmed positions and state transitions. When both clocks agree, use the
+output audio timestamp rather than treating a decoded frame as presented.
+A seek or invalid playback rate breaks viewing continuity. EOF alone does not
+prove a clip was watched.
+
+The private child keeps its timeline available only through the final
+readback. On `eof-reached`, at least three contiguous frame intervals near
+the endpoint must precede one read-only snapshot of the same file, its
+duration, exact playback position, playback speed, video format and live
+state. A seek, pause, buffering, source change or incomplete reply cancels
+the terminal observation. The adapter never fills a gap with elapsed time.
+mpv's [EOF signal](https://mpv.io/manual/stable/#events) may also mean
+incomplete media. Missing position reports, variable frame timing, silent
+tracks that stop at the final frame's start and heavy scheduling jitter can
+still leave strict 100% coverage short. A manual correction is preferable
+to marking unseen material as watched.
+
+To run the three real headless mpv tests separately from the portable fixtures,
+install mpv and FFmpeg, then run from the repository root:
+
+```sh
+fixture_dir=$(mktemp -d)
+export MIRU_MPV_FIXTURE="$fixture_dir/MiruSync.fixture.S01E01.mp4"
+bash scripts/make-playback-fixture.sh "$MIRU_MPV_FIXTURE"
+cargo test -p miru-detection real_mpv_ -- --ignored --nocapture
+```
+
+One case plays the synthetic clip through to EOF and checks the local SQLite
+journal. A second sends the same captured mpv observations to six separate
+SQLite libraries set to 1%, 25%, 50%, 75%, 90%, and 100% (T083). It checks
+immediate Watching, completion at the first qualifying credited interval,
+no duplicate journal entry after replay, and cleared playback at stop.
+The default matrix permits conservative 100% undercount but never a
+premature completion. To require complete endpoint evidence for a trial:
+
+```sh
+MIRU_MPV_REQUIRE_100=1 cargo test -p miru-detection real_mpv_threshold_matrix -- --ignored --nocapture
+```
+
+The third case pauses and seeks from one second to fourteen seconds in its
+own isolated test process; it must not produce a Watched event. These
+checks do not validate Windows, an interactive mpv window, or account sync.

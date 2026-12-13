@@ -2,6 +2,12 @@
 
 **No performance win is claimed.** Use the same workload, account permissions and playback conditions for every tracker. An offline command finishing quickly tells us nothing about the cost of a connected tray app.
 
+## A measured Linux example
+
+Five headless mpv 0.40.0 runs each played a 16-second synthetic episode. The first Watched event landed at **8.000–8.153 seconds** of viewing credit. The final credit was **15.539–15.917 seconds**. This conservative shortfall matters: the trials do not show 100% completion.
+
+Across the first 13 samples of each run, the median of the five run-level resident memory medians was **73.44 MB**. Median time-weighted CPU use was **13.42% of one core**. Both figures include the debug test process **and mpv**, not an idle tracker. The database ran in memory. [Reproduce the measurements and inspect the caveats](../scripts/profile/README.md).
+
 ## Targets
 
 These are engineering goals from the [project brief](../project/BRIEF.md), not observed results.

@@ -4,12 +4,15 @@
 
 mod auth;
 mod http;
+pub mod import;
 mod queue;
 mod simkl;
+mod verify;
 
 pub use auth::{Authorization, Session};
 pub use queue::{Bridge, Delivery, State};
 pub use simkl::Proposal;
+pub use verify::Readback;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
@@ -38,6 +41,8 @@ pub enum Error {
     Conflict,
     #[error("already sent, uncertain outcome, cancelled, or no matching pending operation")]
     NotPending,
+    #[error("verification requires an acknowledged or uncertain history write")]
+    NotVerifiable,
     #[error("provider cooldown; do not try before Unix time {0} ms")]
     Cooldown(i64),
     #[error("cannot start a private loopback sign-in")]

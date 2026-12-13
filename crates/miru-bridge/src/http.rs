@@ -38,14 +38,7 @@ impl Api {
         {
             return Err(Error::ClientId);
         }
-        let agent = Agent::config_builder()
-            .https_only(true)
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(15)))
-            .user_agent(USER_AGENT)
-            .build()
-            .new_agent();
+        let agent = configured().build().new_agent();
         Ok(Self {
             agent,
             client_id: client_id.to_owned(),
@@ -53,8 +46,9 @@ impl Api {
     }
 
     pub fn url(&self, path: &str) -> String {
+        let separator = if path.contains('?') { '&' } else { '?' };
         format!(
-            "https://api.simkl.com{path}?client_id={}&app-name=mirusync&app-version={}",
+            "https://api.simkl.com{path}{separator}client_id={}&app-name=mirusync&app-version={}",
             self.client_id,
             env!("CARGO_PKG_VERSION")
         )
@@ -122,4 +116,52 @@ fn read(
         retry_after,
         bytes: Zeroizing::new(bytes),
     })
+}
+
+fn configured() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    Agent::config_builder()
+        .https_only(true)
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .timeout_global(Some(Duration::from_secs(15)))
+        .user_agent(USER_AGENT)
+}
+
+#[cfg(test)]
+impl Api {
+    pub(crate) fn for_test_only(&mut self, endpoint: std::net::SocketAddr, trusted: Option<&[u8]>) {
+        use ureq::{
+            SendBody,
+            http::Request,
+            middleware::MiddlewareNext,
+            tls::{Certificate, RootCerts, TlsConfig},
+        };
+        assert!(endpoint.ip().is_loopback());
+        let mut config = configured().proxy(None).middleware(
+            move |mut req: Request<SendBody>, next: MiddlewareNext| {
+                assert_eq!(req.uri().scheme_str(), Some("https"));
+                assert_eq!(req.uri().host(), Some("api.simkl.com"));
+                *req.uri_mut() =
+                    format!("https://{endpoint}{}", req.uri().path_and_query().unwrap())
+                        .parse()
+                        .unwrap();
+                next.handle(req)
+            },
+        );
+        if let Some(der) = trusted {
+            let mut tls = TlsConfig::builder().root_certs(RootCerts::new_with_certs(&[
+                Certificate::from_der(der).to_owned(),
+            ]));
+            if let Some(c) = self
+                .agent
+                .config()
+                .tls_config()
+                .unversioned_rustls_crypto_provider()
+            {
+                tls = tls.unversioned_rustls_crypto_provider(c.clone());
+            }
+            config = config.tls_config(tls.build());
+        }
+        self.agent = config.build().new_agent();
+    }
 }

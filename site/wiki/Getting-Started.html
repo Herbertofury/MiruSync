@@ -30,8 +30,8 @@
   </div></header>
   <div class="layout">
     <aside>
-      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html" aria-current="page">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
-      <details class="mobile"><summary>All guides <span>Getting started</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html" aria-current="page">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Support-Matrix.html">Compatibility</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
+      <nav class="desktop" aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html" aria-current="page">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav>
+      <details class="mobile"><summary>All guides <span>Getting started</span></summary><nav aria-label="Wiki pages"><p class="label">Explore</p><a href="index.html">Field guide</a><a href="Getting-Started.html" aria-current="page">Getting started</a><a href="Coverage.html">Viewing credit</a><a href="Connect.html">Browser video</a><a href="Support-Matrix.html">Compatibility</a><a href="Compatibility.html">Evidence lookup</a><p class="label">Manage</p><a href="SIMKL.html">SIMKL sync</a><a href="Privacy.html">Privacy and data</a><a href="Troubleshooting.html">Troubleshooting</a><p class="label">Build</p><a href="Architecture.html">Architecture</a><a href="Benchmarks.html">Benchmarks</a><a href="Readiness.html">Readiness</a></nav></details>
     </aside>
     <main id="guide" tabindex="-1">
       <div class="label series">Explore <span>/</span> Getting started</div>
@@ -47,6 +47,9 @@ cargo run --locked -p miru-tool -- add &quot;$db&quot; &quot;Aerial River S01E03
 cargo run --locked -p miru-tool -- list &quot;$db&quot;</code></pre>
 <p>Look for your title with no viewing credit. Adding a title shouldn't mark it watched. Keep the value of <code>$db</code> if you want to return to this test later.</p>
 <h2 id="open-the-native-app">Open the native app</h2>
+<figure><a href="../native-library.png"><img src="../native-library.png" width="2360" height="1532"
+alt="MiruSync desktop with a selected episode, separate bookmark and viewing credit, and local editing controls."></a>
+<figcaption>Native GPUI capture with sample data. The selected episode shows 16:48 viewed out of 42 minutes. Open the full image for details.</figcaption></figure>
 <p>Use the <strong>same</strong> database to inspect the title. The listing runs after the desktop closes.</p>
 <pre class="powershell"><code>cargo run --locked -p miru-desktop -- --db &quot;$db&quot;
 cargo run --locked -p miru-tool -- list &quot;$db&quot;</code></pre>
@@ -59,12 +62,28 @@ cargo run --locked -p miru-tool -- list &quot;$db&quot;</code></pre>
 <li>Close the app with <strong>Ctrl+Q</strong>. After the listing command completes, reopen it with the same <code>--db</code> path and check the star and bookmark.</li>
 </ol>
 <p>If the window won't open, try the command-line example alone. It doesn't require a graphical session. <a href="Troubleshooting.html">Find the failing step</a>.</p>
+<h2 id="correct-a-title-or-start-a-rewatch">Correct a title or start a rewatch</h2>
+<p>These controls belong to the updated native source preview. A prior package may not include them.</p>
+<ul>
+<li>Select a title with the arrow keys. Use <strong>Home</strong> or <strong>End</strong> to jump to the first or last item. <strong>Playing now</strong> is live playback, not the whole list of unfinished titles.</li>
+<li>If the title is right but its category is wrong, select the category in its details and choose <strong>Movie</strong>, <strong>TV</strong>, <strong>Anime</strong> or <strong>Unclassified</strong>. To correct the title or episode instead, use <strong>Correct identification</strong>.</li>
+<li>To pause observation of just this title, choose <strong>Exclude from tracking</strong>. Reverse it with <strong>Allow title tracking</strong>. That doesn't remove your old history.</li>
+<li>For a title with previous progress, <strong>Start a rewatch</strong> offers <strong>Cancel</strong> or <strong>Start over</strong>. Starting over resets this pass to zero; earlier history stays in the library. To undo a mistaken completion without starting a new pass, choose <strong>Mark unwatched</strong> instead.</li>
+</ul>
 <h2 id="check-playback-on-windows">Check playback on Windows</h2>
 <p>This is an <strong>experimental</strong> player test, not a guarantee that a particular player exposes usable data. Start a non-private test clip. List the sessions, copy one exact player ID, and keep the listener running only during the test.</p>
 <pre class="powershell"><code>cargo run --locked -p miru-tool -- players
 $player = Read-Host &quot;Exact player ID&quot;
 cargo run --locked -p miru-tool -- watch &quot;$db&quot; &quot;$player&quot;</code></pre>
 <p>Press <strong>Ctrl+C</strong> in the tracker terminal to stop the listener. Closing the desktop alone does not stop it. Run the earlier <code>list</code> command to check the title, position and viewed percentage. An ID alone doesn't prove that the player reports timing or even the correct episode. <a href="Support-Matrix.html">Check support</a>.</p>
+<h2 id="try-one-local-file-on-linux">Try one local file on Linux</h2>
+<p>Use the Unix mpv adapter with one selected clip. Install mpv, FFmpeg and ffprobe first. From Bash in a desktop session, create the synthetic 16-second video, play it and inspect the local result:</p>
+<pre class="sh"><code>work=$(mktemp -d)
+clip=&quot;$work/MiruSync.fixture.S01E01.mp4&quot;
+bash scripts/make-playback-fixture.sh &quot;$clip&quot;
+cargo run --locked -p miru-tool -- mpv &quot;$work/library.sqlite3&quot; &quot;$clip&quot;
+cargo run --locked -p miru-tool -- list &quot;$work/library.sqlite3&quot;</code></pre>
+<p>Let the clip play without seeking. Look for an episode marked watched. This launches a separate mpv instance with an isolated configuration. It doesn't attach to your existing player, listen for other files or update a provider. For a host without a display, use the headless tests in <a href="sources/Detection.html">the adapter guide</a>.</p>
 <h2 id="reproduce-the-offline-check">Reproduce the offline check</h2>
 <p>With Bash on a supported source-build host, run this from the workspace root:</p>
 <pre class="sh"><code>cargo build --locked -p miru-tool
@@ -78,7 +97,7 @@ bash scripts/smoke-offline.sh</code></pre>
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#before-you-start">Before you start</a><a href="#windows-quick-start">Windows quick start</a><a href="#open-the-native-app">Open the native app</a><a href="#check-playback-on-windows">Check playback on Windows</a><a href="#reproduce-the-offline-check">Reproduce the offline check</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#before-you-start">Before you start</a><a href="#windows-quick-start">Windows quick start</a><a href="#open-the-native-app">Open the native app</a><a href="#correct-a-title-or-start-a-rewatch">Correct a title or start a rewatch</a><a href="#check-playback-on-windows">Check playback on Windows</a><a href="#try-one-local-file-on-linux">Try one local file on Linux</a><a href="#reproduce-the-offline-check">Reproduce the offline check</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

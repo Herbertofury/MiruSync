@@ -1,0 +1,2 @@
+# Git Bash on Windows must receive Unix line endings for the CI scripts.
+scripts/*.sh text eol=lf

@@ -255,3 +255,132 @@ fn exclusions_and_pause_break_the_anchor() {
     assert_eq!(l.get(id).unwrap().viewed_ms, 0);
     assert_eq!(l.list().unwrap().len(), 1);
 }
+
+#[test]
+fn live_lease_and_active_thresholds_disambiguate_concurrent_players() {
+    let l = Library::memory().unwrap();
+    assert_eq!(l.next_playback_expiry_ms().unwrap(), None);
+    let item = l.add("Voyager S01E03").unwrap();
+    assert_eq!(l.effective_threshold(item.id).unwrap(), Some(50));
+    l.set_kind_threshold(MediaKind::Television, Some(75))
+        .unwrap();
+    l.set_source_threshold("player", Some(25)).unwrap();
+    assert_eq!(l.effective_threshold(item.id).unwrap(), Some(75));
+    push(&l, &sample(0, 0));
+    assert!((1..=15_001).contains(&l.next_playback_expiry_ms().unwrap().unwrap()));
+    assert_eq!(l.effective_threshold(item.id).unwrap(), Some(25));
+    push(
+        &l,
+        &Observation {
+            source: "alt".into(),
+            ..sample(1, 0)
+        },
+    );
+    assert_eq!(l.effective_threshold(item.id).unwrap(), None);
+    push(
+        &l,
+        &Observation {
+            state: Paused,
+            ..sample(2, 1)
+        },
+    );
+    assert_eq!(l.effective_threshold(item.id).unwrap(), Some(75));
+    l.set_paused(true).unwrap();
+    assert_eq!(l.next_playback_expiry_ms().unwrap(), None);
+    assert!(l.effective_threshold(item.id + 1).is_err());
+}
+
+#[test]
+fn explicit_unignore_only_unblocks_its_own_confirmed_aliases() {
+    let l = Library::memory().unwrap();
+    let id = push(&l, &sample(0, 0)).id;
+    let other = l.add("Voyager S01E04").unwrap().id;
+    l.rename(id, "Corrected S01E03").unwrap();
+    l.set_entry_ignored(id, true).unwrap();
+    l.set_entry_ignored(other, true).unwrap();
+    assert!(!l.get(id).unwrap().playing);
+    assert!(l.observe(&sample(1_000, 1_000)).unwrap().is_none());
+    assert!(l.is_title_ignored(id).unwrap());
+    l.set_entry_ignored(id, false).unwrap();
+    assert!(!l.is_title_ignored(id).unwrap());
+    assert!(l.is_title_ignored(other).unwrap());
+    let resumed = push(&l, &sample(2_000, 2_000));
+    assert_eq!(resumed.id, id);
+    assert_eq!(resumed.viewed_ms, 0);
+}
+
+#[test]
+fn invalid_capture_breaks_evidence_before_resuming() {
+    let l = Library::memory().unwrap();
+    let id = push(&l, &sample(0, 0)).id;
+    assert!(
+        l.observe(&Observation {
+            rate: f64::NAN,
+            ..sample(5000, 5000)
+        })
+        .is_err()
+    );
+    assert!(!l.get(id).unwrap().playing);
+    let next = push(&l, &sample(10000, 10000));
+    assert_eq!(next.viewed_ms, 0);
+    assert!(
+        l.observe(&Observation {
+            title: "Episode 7".into(),
+            ..sample(11000, 11000)
+        })
+        .is_err()
+    );
+    assert_eq!(push(&l, &sample(12000, 12000)).viewed_ms, 0);
+}
+
+#[test]
+fn delayed_parallel_capture_contributes_evidence_but_not_an_old_bookmark() {
+    let l = Library::memory().unwrap();
+    push(&l, &sample(0, 0));
+    push(
+        &l,
+        &Observation {
+            source: "second".into(),
+            ..sample(8000, 50000)
+        },
+    );
+    let e = push(&l, &sample(5000, 5000));
+    assert_eq!(e.viewed_ms, 5000);
+    assert_eq!(e.position_ms, 50000);
+    assert_eq!(push(&l, &sample(9000, 9000)).position_ms, 9000);
+}
+
+#[test]
+fn randomized_interval_merges_match_a_millisecond_oracle() {
+    let l = Library::memory().unwrap();
+    let mut seen = vec![false; 10000];
+    let mut seed = 42u32;
+    let mut random = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed as usize
+    };
+    let mut item = Observation {
+        duration_ms: 10000,
+        ..sample(0, 0)
+    };
+    push(&l, &item);
+    for _ in 0..300 {
+        let start = random() % 9999;
+        let end = (start + 1 + random() % 150).min(seen.len());
+        item.at_ms += 1;
+        item.state = Seeking;
+        item.position_ms = start as u64;
+        push(&l, &item);
+        item.at_ms += 1;
+        item.state = Playing;
+        push(&l, &item);
+        item.at_ms += (end - start) as i64;
+        item.position_ms = end as u64;
+        seen[start..end].fill(true);
+        let e = push(&l, &item);
+        let expected = seen.iter().filter(|&&x| x).count() as u64;
+        assert_eq!(e.viewed_ms, expected);
+        assert_eq!(e.watched, expected >= 5000);
+    }
+    assert_eq!(log(&l), [Action::Watching, Action::Watched]);
+}

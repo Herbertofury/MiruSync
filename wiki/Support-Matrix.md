@@ -2,6 +2,8 @@
 
 **Windows 11 is the target.** The local library and command-line replay are distinct from automatic detection, a provider write or a browser extension. A row here is not an installation recommendation.
 
+[Look up a specific player, site or account](Compatibility.md) to see exactly what was tested and what still needs proof.
+
 ## Players
 
 **Experimental** means an adapter exists but this exact combination still needs live playback evidence. **Planned** means don't rely on it in this preview.
@@ -9,7 +11,8 @@
 | Source | Current boundary |
 | --- | --- |
 | Windows system media sessions (GSMTC) | Experimental. Select one exact session source with [the Windows walkthrough](Getting-Started.md#check-playback-on-windows). |
-| VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants, mpv | No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. |
+| VLC, PotPlayer, MPC-HC, MPC-BE, other Media Player Classic variants | No per-player runtime certification. Test whether the player publishes a session, an identifiable title, position and duration. |
+| mpv on Linux | [One selected file](Getting-Started.md#try-one-local-file-on-linux). Headless playback on mpv 0.40.0 reached the default threshold in five synthetic tests. No background discovery or Windows mpv certification. |
 | Windows Media Player and Windows Media Player Legacy | Separate targets. Neither app's session proves support for the other. |
 | Kodi, Plex, Jellyfin, Emby, Stremio | Dedicated playback or server adapters are planned. A local player reporting a title isn't a server integration. |
 | Local and network files | A player can expose metadata. No requirement to scan folders, mount shares or import your media for the offline test. |
@@ -29,7 +32,7 @@ A service supporting a feature on its website does not prove an API supports it.
 
 ## Streaming sites
 
-**MiruSync Connect is planned.** A title in a system media session is not a verified site adapter. None of the following has a verified Connect-to-provider workflow in this preview.
+[MiruSync Connect](Connect.md) offers a **generic, manually selected HTML video** export for offline replay. It has no site-specific episode identification or automatic account sync. A title in a system media session is not a verified site adapter. None of the following has a verified Connect-to-provider workflow in this preview.
 
 | Site | Site-specific tracking | Account sync from site |
 | --- | --- | --- |

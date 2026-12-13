@@ -24,6 +24,95 @@ fn watched(library: &Library, name: &str) -> i64 {
 }
 
 #[test]
+fn correction_is_atomic_and_cannot_retarget_any_attempted_event() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("queue.sqlite");
+    let library = Library::memory().unwrap();
+    let event = watched(&library, "Sample (2026)");
+    let mut first = Bridge::open(&library, &path).unwrap();
+    let mut other = Bridge::open(&library, &path).unwrap();
+    let old = first.preview(event, 102).unwrap();
+    let right = first.preview(event, 100).unwrap();
+    let stale_candidate = other.preview(event, 101).unwrap();
+    first.stage(42, &old).unwrap();
+    first.stage(7, &old).unwrap();
+    first.rematch(42, 102, &right).unwrap();
+    assert_eq!(first.deliveries(7).unwrap()[0].simkl_id, 102);
+    assert!(matches!(
+        other.rematch(42, 102, &stale_candidate),
+        Err(Error::Conflict)
+    ));
+    assert!(matches!(
+        other.deliver(42, &old, |_| panic!()),
+        Err(Error::Conflict)
+    ));
+    let rows = other.deliveries(42).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!((rows[0].simkl_id, rows[0].attempts), (100, 0));
+    for (account, code) in [(42, 201), (43, 401), (44, 429), (45, 404), (46, 500)] {
+        if account != 42 {
+            first.stage(account, &right).unwrap();
+        }
+        first
+            .deliver(account, &right, |_| response(code, MOVIE, None))
+            .unwrap();
+        let before = first.deliveries(account).unwrap();
+        assert!(matches!(
+            other.rematch(account, 100, &old),
+            Err(Error::Conflict)
+        ));
+        assert_eq!(first.deliveries(account).unwrap(), before);
+    }
+    first.cancel(7, event).unwrap();
+    assert!(matches!(
+        other.rematch(7, 102, &right),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(first.deliveries(7).unwrap()[0].state, State::Cancelled);
+}
+
+#[test]
+fn correction_rechecks_privacy_library_and_title_identity() {
+    let library = Library::memory().unwrap();
+    let event = watched(&library, "Sample (2026)");
+    let mut bridge = Bridge::open(&library, ":memory:").unwrap();
+    let old = bridge.preview(event, 102).unwrap();
+    let right = bridge.preview(event, 100).unwrap();
+    bridge.stage(42, &old).unwrap();
+    let unrelated = Library::memory().unwrap();
+    let event2 = watched(&unrelated, "Sample (2026)");
+    let foreign = Bridge::open(&unrelated, ":memory:")
+        .unwrap()
+        .preview(event2, 100)
+        .unwrap();
+    assert!(matches!(
+        bridge.rematch(42, 102, &foreign),
+        Err(Error::Conflict)
+    ));
+    library.set_paused(true).unwrap();
+    assert!(matches!(
+        bridge.rematch(42, 102, &right),
+        Err(Error::Private)
+    ));
+    library.set_paused(false).unwrap();
+    library.set_title_ignored("Sample (2026)", true).unwrap();
+    assert!(matches!(
+        bridge.rematch(42, 102, &right),
+        Err(Error::Private)
+    ));
+    library.set_title_ignored("Sample (2026)", false).unwrap();
+    library
+        .rename(old.event().media_id, "Changed (2026)")
+        .unwrap();
+    let renamed = bridge.preview(event, 100).unwrap();
+    assert!(matches!(
+        bridge.rematch(42, 102, &renamed),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(bridge.deliveries(42).unwrap()[0].simkl_id, 102);
+}
+
+#[test]
 fn production_observations_to_live_start_and_one_episode_at_fifty_percent() {
     let library = Library::memory().unwrap();
     let mut sample = Observation {
@@ -92,6 +181,51 @@ fn production_observations_to_live_start_and_one_episode_at_fifty_percent() {
     sample.at_ms += 1;
     library.observe(&sample).unwrap();
     assert!(matches!(bridge.preview(first, 101), Err(Error::Stale)));
+}
+
+#[test]
+fn opening_receipt_can_be_zero_but_catalog_and_account_ids_cannot() {
+    let library = Library::memory().unwrap();
+    library
+        .observe(&Observation {
+            source: "fixture".into(),
+            session: "opening".into(),
+            title: "Sample S02E03".into(),
+            at_ms: now().unwrap(),
+            state: Playback::Playing,
+            duration_ms: 10_000,
+            position_ms: 5000,
+            ..Default::default()
+        })
+        .unwrap();
+    let mut bridge = Bridge::open(&library, ":memory:").unwrap();
+    let event = library.events(0).unwrap()[0].id;
+    assert!(matches!(bridge.preview(event, 0), Err(Error::InvalidId)));
+    let live = bridge.preview(event, 101).unwrap();
+    assert!(matches!(bridge.stage(0, &live), Err(Error::InvalidId)));
+    let mut start: serde_json::Value = serde_json::from_str(START).unwrap();
+    assert_eq!(start["id"], 0);
+    assert_eq!(live.classify(201, &start, None).0, State::Acknowledged);
+    // A positive playback receipt is still OK, but not a negative,
+    // non-integer or missing ID, wrong episode or wrong title.
+    start["id"] = json!(10_000_000_003_u64);
+    assert_eq!(live.classify(201, &start, None).0, State::Acknowledged);
+    for id in [json!(-1), json!(0.5), json!("0"), json!(null)] {
+        start["id"] = id;
+        assert_eq!(live.classify(201, &start, None).0, State::Unknown);
+    }
+    start["id"] = json!(0);
+    start["show"]["ids"]["simkl"] = json!(0);
+    assert_eq!(live.classify(201, &start, None).0, State::Unknown);
+    start["show"]["ids"]["simkl"] = json!(101);
+    start["episode"]["number"] = json!(4);
+    assert_eq!(live.classify(201, &start, None).0, State::Unknown);
+    let history = bridge
+        .preview(watched(&library, "Movie (2023)"), 100)
+        .unwrap();
+    let mut receipt: serde_json::Value = serde_json::from_str(MOVIE).unwrap();
+    receipt["added"]["statuses"][0]["request"]["ids"]["simkl"] = json!(0);
+    assert_eq!(history.classify(201, &receipt, None).0, State::Unknown);
 }
 
 #[test]
@@ -344,4 +478,128 @@ fn pause_and_exclusion_after_staging_take_effect_before_delivery() {
         Err(Error::Private)
     ));
     assert_eq!(bridge.deliveries(42).unwrap()[0].attempts, 0);
+}
+
+#[test]
+fn verify_checks_a_single_episode_not_aggregate_series_status() {
+    let library = Library::memory().unwrap();
+    let id = watched(&library, "Sample S02E03");
+    let mut bridge = Bridge::open(&library, ":memory:").unwrap();
+    let p = bridge.preview(id, 101).unwrap();
+    let (path, body) = p.lookup_request();
+    assert_eq!(path, "/sync/watched?extended=episodes,specials");
+    assert_eq!(body, json!([{"ids":{"simkl":101},"season":2,"episode":3}]));
+    let url = crate::http::Api::new("fixture").unwrap().url(path);
+    assert!(url.starts_with(
+        "https://api.simkl.com/sync/watched?extended=episodes,specials&client_id=fixture&"
+    ));
+    let mut data: serde_json::Value =
+        serde_json::from_str(include_str!("../../tests/fixtures/verified-episode.json")).unwrap();
+    data[0]["seasons"][0]["episodes"][1]["last_watched_at"] =
+        p.body()["shows"][0]["seasons"][0]["episodes"][0]["watched_at"].clone();
+    assert_eq!(p.readback(&data), Readback::WatchedSameSecond);
+    bridge.stage(42, &p).unwrap();
+    assert!(matches!(
+        bridge.lookup(42, &p, |_| panic!()),
+        Err(Error::NotVerifiable)
+    ));
+    assert_eq!(
+        bridge.deliver(42, &p, |_| Err(Error::Network)).unwrap(),
+        State::Unknown
+    );
+    // Elapse a synthetic cooldown, not a network retry.
+    bridge
+        .db
+        .execute("UPDATE throttle SET until_ms=0", [])
+        .unwrap();
+    assert!(matches!(
+        bridge.lookup(7, &p, |_| panic!()),
+        Err(Error::NotPending)
+    ));
+    let old = bridge.deliveries(42).unwrap();
+    assert_eq!(
+        bridge
+            .lookup(42, &p, |_| response(200, &data.to_string(), None))
+            .unwrap(),
+        Readback::WatchedSameSecond
+    );
+    assert_eq!(bridge.deliveries(42).unwrap(), old);
+    assert!(matches!(
+        bridge.deliver(42, &p, |_| panic!()),
+        Err(Error::NotPending)
+    ));
+    let mut wrong = data.clone();
+    wrong[0]["episode"] = json!(2);
+    let mut aggregate = data.clone();
+    aggregate[0]["list"] = json!("completed");
+    aggregate[0]["seasons"] = json!([]);
+    let mut neighbor = data.clone();
+    neighbor[0]["seasons"][0]["episodes"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    let mut duplicate = data.clone();
+    duplicate[0]["seasons"]
+        .as_array_mut()
+        .unwrap()
+        .push(data[0]["seasons"][0].clone());
+    let mut alias = data.clone();
+    alias[0]["simkl"] = json!(999);
+    for invalid in [
+        wrong,
+        aggregate,
+        neighbor,
+        duplicate,
+        alias,
+        json!(null),
+        json!([]),
+    ] {
+        assert_eq!(p.readback(&invalid), Readback::Inconclusive);
+    }
+    data[0]["seasons"][0]["episodes"][1]["last_watched_at"] = json!(null);
+    assert_eq!(p.readback(&data), Readback::Watched);
+    data[0]["seasons"][0]["episodes"][1]["watched"] = json!(false);
+    assert_eq!(p.readback(&data), Readback::NotWatched);
+}
+
+#[test]
+fn verify_movie_matches_canonical_id_and_respects_shared_daily_quota() {
+    let library = Library::memory().unwrap();
+    let id = watched(&library, "Example (2025)");
+    let mut bridge = Bridge::open(&library, ":memory:").unwrap();
+    let p = bridge.preview(id, 100).unwrap();
+    assert_eq!(
+        p.lookup_request(),
+        ("/sync/watched", json!([{"ids":{"simkl":100}}]))
+    );
+    assert_eq!(
+        p.readback(&json!([{"ids":{"simkl":100},"result":"not_found"}])),
+        Readback::NoMatch
+    );
+    assert_eq!(p.readback(&json!([{"ids":{"simkl":100},"result":false,"list":null,"simkl":100,"last_watched_at":null}])),Readback::NotWatched);
+    assert_eq!(p.readback(&json!([{"ids":{"simkl":100},"result":true,"list":"completed","simkl":100,"last_watched_at":null}])),Readback::Watched);
+    assert_eq!(
+        p.readback(&json!([{"ids":{"simkl":100},"result":true,"list":"plantowatch","simkl":100}])),
+        Readback::Inconclusive
+    );
+    bridge.stage(42, &p).unwrap();
+    assert_eq!(
+        bridge
+            .deliver(42, &p, |_| response(201, MOVIE, None))
+            .unwrap(),
+        State::Acknowledged
+    );
+    bridge
+        .db
+        .execute("UPDATE throttle SET until_ms=0", [])
+        .unwrap();
+    let before = now().unwrap();
+    assert!(
+        matches!(bridge.lookup(42,&p,|_|response(429,r#"{"error":"user_limit_exceeded"}"#,Some(3600))),Err(Error::Cooldown(next)) if next>=before + 3_600_000)
+    );
+    assert!(matches!(
+        bridge.lookup(42, &p, |_| panic!()),
+        Err(Error::Cooldown(_))
+    ));
+    assert_eq!(bridge.deliveries(42).unwrap()[0].state, State::Acknowledged);
 }
