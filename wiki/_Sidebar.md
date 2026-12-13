@@ -1,0 +1,19 @@
+**MiruSync** · [Home](Home.md)
+
+**Watch**
+
+- [Getting started](Getting-Started.md)
+- [Viewing credit](Coverage.md)
+- [Compatibility](Support-Matrix.md)
+
+**Manage**
+
+- [SIMKL sync](SIMKL.md)
+- [Privacy and data](Privacy.md)
+- [Troubleshooting](Troubleshooting.md)
+
+**Build**
+
+- [Architecture](Architecture.md)
+- [Benchmarks](Benchmarks.md)
+- [Readiness](Readiness.md)

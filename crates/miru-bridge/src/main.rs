@@ -1,0 +1,196 @@
+//! Deliberate one-event transfer, never an automatic background uploader.
+#![forbid(unsafe_code)]
+
+use miru_bridge::{Authorization, Bridge, Proposal, Session, State};
+use miru_core::{Action, Library};
+use std::{
+    env,
+    io::{self, IsTerminal, Write},
+    path::Path,
+    process::ExitCode,
+};
+
+const HELP: &str = "MiruBridge • SIMKL
+Local only:
+  miru-bridge events LIBRARY
+  miru-bridge preview LIBRARY EVENT SIMKL_ID
+  miru-bridge stage LIBRARY ACCOUNT EVENT SIMKL_ID --confirmed
+  miru-bridge status LIBRARY ACCOUNT
+  miru-bridge cancel LIBRARY ACCOUNT EVENT
+
+Online, in an interactive terminal only:
+  miru-bridge account PUBLIC_CLIENT_ID
+  miru-bridge send LIBRARY ACCOUNT EVENT SIMKL_ID PUBLIC_CLIENT_ID
+
+LIBRARY is an existing MiruCore database. Use numeric SIMKL IDs, never tokens.
+For sign-in use a SIMKL V2 desktop client with http://127.0.0.1/auth/simkl.
+Check the exact title, episode and account before confirming. Stage never sends.
+A send requires a fresh one-session grant and explicit final confirmation.";
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn main() -> ExitCode {
+    let args: Vec<_> = env::args().skip(1).collect();
+    match run(&args.iter().map(String::as_str).collect::<Vec<_>>()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("MiruBridge: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn id(value: &str) -> Result<i64> {
+    value
+        .parse()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or("Expected a positive numeric ID.".into())
+}
+
+fn with_session(
+    client: &str,
+    write: bool,
+    work: impl FnOnce(&Session) -> Result<()>,
+) -> Result<()> {
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err("Online commands require an interactive terminal.".into());
+    }
+    let auth = Authorization::begin(client, write)?;
+    println!(
+        "Open {} in your system browser on this computer. Link expires in five minutes.",
+        auth.local_url()
+    );
+    println!("MiruBridge requests revocation of this temporary grant when done.");
+    let session = auth.finish()?;
+    let result = work(&session);
+    if session.disconnect().is_err() {
+        eprintln!(
+            "Could not submit sign-out. Review Connected Apps at https://simkl.com/settings/connected-apps/"
+        );
+    }
+    result
+}
+
+fn show(proposal: &Proposal) {
+    println!(
+        "Event {}: {:?} → SIMKL #{}\nPOST {}\n{}",
+        proposal.event().id,
+        proposal.title(),
+        proposal.simkl_id(),
+        proposal.endpoint(),
+        proposal.body()
+    );
+    if proposal.event().action == Action::Watching {
+        println!(
+            "Live presence uses the current playhead. SIMKL may finish a prior session.\nOnly proceed if that is intended. No automatic pause or stop is sent."
+        );
+    }
+}
+
+fn run(args: &[&str]) -> Result<()> {
+    match args {
+        [] | ["-h" | "--help"] => {
+            println!("{HELP}");
+            return Ok(());
+        }
+        ["account", client] => {
+            return with_session(client, false, |session| {
+                println!("SIMKL account: {}", session.account_id());
+                Ok(())
+            });
+        }
+        ["events", _]
+        | ["preview", _, _, _]
+        | ["stage", _, _, _, _, "--confirmed"]
+        | ["status", _, _]
+        | ["cancel", _, _, _]
+        | ["send", _, _, _, _, _] => {}
+        _ => return Err(HELP.into()),
+    }
+    let path = Path::new(args[1])
+        .canonicalize()
+        .map_err(|_| "Supply an existing MiruSync library.")?;
+    if !path.is_file() || path.metadata()?.len() == 0 {
+        return Err("Expected a nonempty library file.".into());
+    }
+    let library = Library::open(&path)?;
+    if args[0] == "events" {
+        for event in library.events(0)? {
+            let entry = library.get(event.media_id)?;
+            println!(
+                "{}  {:?}  {:?}  {:?}  season={:?} episode={:?}  {}",
+                event.id,
+                event.action,
+                entry.title,
+                entry.kind,
+                entry.season,
+                entry.episode,
+                event.at_ms
+            );
+        }
+        return Ok(());
+    }
+    let mut file = path.into_os_string();
+    file.push(".simkl.sqlite3");
+    let mut bridge = Bridge::open(&library, Path::new(&file))?;
+    match args {
+        ["preview", _, event, title] => show(&bridge.preview(id(event)?, id(title)?)?),
+        ["status", _, account] => {
+            for entry in bridge.deliveries(id(account)?)? {
+                println!(
+                    "Event {} → SIMKL #{}  {:?}  attempts={}  retry_at_ms={}",
+                    entry.event_id, entry.simkl_id, entry.state, entry.attempts, entry.retry_at_ms
+                );
+            }
+        }
+        ["cancel", _, account, event] => {
+            bridge.cancel(id(account)?, id(event)?)?;
+            println!("Cancelled locally. No SIMKL request.");
+        }
+        ["stage", _, account, event, title, "--confirmed"] => {
+            let proposal = bridge.preview(id(event)?, id(title)?)?;
+            show(&proposal);
+            println!(
+                "Account {account} • {:?} (local queue only)",
+                bridge.stage(id(account)?, &proposal)?
+            );
+        }
+        ["send", _, account, event, title, client] => {
+            let account = id(account)?;
+            let proposal = bridge.preview(id(event)?, id(title)?)?;
+            bridge.ready(account, &proposal)?;
+            with_session(client, true, |session| {
+                if session.account_id() != account {
+                    return Err("Different account signed in. Nothing sent.".into());
+                }
+                bridge.ready(account, &proposal)?;
+                show(&proposal);
+                let expected = format!("SEND {account} {event} {title}");
+                print!(
+                    "Send this one event to account {account}? Type {expected} to send, or Enter to cancel: "
+                );
+                io::stdout().flush()?;
+                let mut answer = String::new();
+                io::stdin().read_line(&mut answer)?;
+                if answer.trim() != expected {
+                    return Err("Cancelled. Event remains staged.".into());
+                }
+                let state = bridge.send(session, account, &proposal)?;
+                println!("SIMKL result: {state:?}");
+                match state {
+                    State::Acknowledged => {}
+                    State::Unknown => return Err("Check SIMKL manually. No blind retry.".into()),
+                    _ => {
+                        return Err(
+                            "No acknowledgement. Check the local queue before retrying.".into()
+                        );
+                    }
+                }
+                Ok(())
+            })?;
+        }
+        _ => return Err(HELP.into()),
+    }
+    Ok(())
+}

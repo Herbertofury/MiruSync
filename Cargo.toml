@@ -1,0 +1,10 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/miru-core",
+    "crates/miru-desktop",
+    "crates/miru-detection",
+    "crates/miru-bridge",
+    "crates/miru-tool",
+]
+default-members = ["crates/miru-desktop"]

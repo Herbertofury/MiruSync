@@ -1,0 +1,13 @@
+[
+  {"duration_ms":100000,"threshold":1,"intervals":[[0,999]],"viewed_ms":999,"watched":false},
+  {"duration_ms":100000,"threshold":1,"intervals":[[99000,100000]],"viewed_ms":1000,"watched":true},
+  {"duration_ms":100000,"threshold":25,"intervals":[[0,10000],[30000,45000]],"viewed_ms":25000,"watched":true},
+  {"duration_ms":100000,"threshold":50,"intervals":[[0,30000],[10000,50000]],"viewed_ms":50000,"watched":true},
+  {"duration_ms":100000,"threshold":50,"intervals":[[0,30000],[10000,20000],[0,30000],[99900,100000]],"viewed_ms":30100,"watched":false},
+  {"duration_ms":100000,"threshold":75,"intervals":[[50000,75000],[0,25000],[25000,50000]],"viewed_ms":75000,"watched":true},
+  {"duration_ms":100000,"threshold":90,"intervals":[[10000,25000],[80000,100000],[20000,85000]],"viewed_ms":90000,"watched":true},
+  {"duration_ms":100000,"threshold":100,"intervals":[[0,30000],[30001,100000]],"viewed_ms":99999,"watched":false},
+  {"duration_ms":100000,"threshold":100,"intervals":[[0,30000],[30001,100000],[25000,35000]],"viewed_ms":100000,"watched":true},
+  {"duration_ms":100001,"threshold":50,"intervals":[[0,50000]],"viewed_ms":50000,"watched":false},
+  {"duration_ms":100001,"threshold":50,"intervals":[[0,50001]],"viewed_ms":50001,"watched":true}
+]

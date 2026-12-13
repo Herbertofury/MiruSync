@@ -1,0 +1,29 @@
+# Keep your library private
+
+A library can reveal what you watch even without a connected account. Use invented titles for tests and keep your actual database out of shared folders, screenshots and bug reports.
+
+## Find the database
+
+The desktop's explicit `--db` path is the simplest way to choose a test file. Otherwise check `MIRUSYNC_DB`, then the default for your OS. The command-line tool takes a database path directly for library commands.
+
+| Platform | Default desktop path |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\MiruSync\library.sqlite3` |
+| Linux | `$XDG_DATA_HOME/MiruSync/library.sqlite3` or `~/.local/share/MiruSync/library.sqlite3` |
+| macOS | `~/Library/Application Support/MiruSync/library.sqlite3` |
+
+These are storage locations, not a statement that the desktop or player adapters have been tested on all three systems. Keep the file on a private local volume. Don't assume it has application-level encryption.
+
+## Make a safe copy
+
+1. Stop the player listener with **Ctrl+C**, close the desktop and stop any other process using that database.
+2. Copy the database, its **adjacent .simkl.sqlite3 queue** if present, and any matching SQLite journal, WAL and SHM files together to a new private folder. Keep the original unchanged. Don't copy just the main file from an active library.
+3. Check the copy with `miru-tool list` using the **copy's path**. Inspect a known title, progress and watched state. Never test a restore by overwriting your only good copy.
+
+This is a manual precaution, not a claim of automatic backups or a version migration guarantee. See [SQLite's guidance on copying databases](https://www.sqlite.org/howtocorrupt.html).
+
+## What never goes in a report
+
+Exclude authorization links, codes, tokens, cookies, private player IDs, full paths, database files, provider exports and personal watch history. Even a command-line listing can expose titles. Reproduce with a new library and share only the minimum redacted steps.
+
+[Safe troubleshooting](Troubleshooting.md#report-a-problem) · [Provider boundaries](SIMKL.md)

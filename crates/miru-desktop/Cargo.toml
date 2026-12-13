@@ -1,0 +1,25 @@
+[package]
+name = "miru-desktop"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "mirusync"
+path = "src/main.rs"
+
+[dependencies]
+async-channel = "2.5"
+miru-core = { path = "../miru-core" }
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["x11", "wayland", "font-kit"] }
+unicode-segmentation = "1.12"
+notify = "8.2"
+
+[dev-dependencies]
+tempfile = "3.25"
+gpui = { version = "=0.3.0", features = ["test-support"] }
+gpui_platform = { version = "=0.3.0", features = ["test-support"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+gpui_renderer_wgpu = { version = "=0.3.0", features = ["test-support"] }

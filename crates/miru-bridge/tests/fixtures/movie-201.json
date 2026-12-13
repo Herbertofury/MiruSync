@@ -1,0 +1,10 @@
+{
+  "added": {
+    "movies": 1, "shows": 0, "episodes": 0,
+    "statuses": [{
+      "request": {"ids":{"simkl":100}, "type":"movie", "rating":null},
+      "response": {"status":"completed","simkl_type":"movie","anime_type":null}
+    }]
+  },
+  "not_found": {"movies":[],"shows":[],"episodes":[]}
+}

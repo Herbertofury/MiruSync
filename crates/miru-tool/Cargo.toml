@@ -1,0 +1,13 @@
+[package]
+name = "miru-tool"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+miru-core = { path = "../miru-core" }
+miru-detection = { path = "../miru-detection" }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+ctrlc = "3.5.4"

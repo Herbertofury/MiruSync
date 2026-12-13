@@ -1,0 +1,13 @@
+[package]
+name = "miru-detection"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Opt-in playback observation for MiruSync"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = ["Foundation", "Media_Control", "Win32_System_WinRT"] }
+
+[dependencies]
+miru-core = { path = "../miru-core" }
+thiserror = "2"

@@ -1,0 +1,53 @@
+name: Windows development preview
+on:
+  push:
+    branches: ['review/mirusync-first-build']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify locked native workspace
+        run: |
+          rustup show active-toolchain
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked --workspace --all-targets
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release -p miru-desktop -p miru-tool -p miru-bridge
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check disposable local workflow
+        shell: bash
+        run: bash scripts/smoke-offline.sh target/release/miru-tool.exe
+      - name: Package unsigned portable development candidate
+        shell: pwsh
+        run: |
+          $root = 'dist/MiruSync-Windows-x64-preview'
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          Copy-Item target/release/mirusync.exe,target/release/miru-tool.exe,target/release/miru-bridge.exe,README.md,project/STATUS.md $root
+          @(
+            "Source commit: $env:GITHUB_SHA"
+            "Target: Windows x64 (GitHub-hosted Windows runner)"
+            'Unsigned development candidate; does not certify native playback, UI, or account integration.'
+          ) | Set-Content -Encoding utf8 "$root/BUILD.md"
+          Get-ChildItem -File $root | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant(),$_.Name
+          } | Set-Content -Encoding ascii "$root/SHA256SUMS"
+          Compress-Archive -Path "$root/*" -DestinationPath "dist/MiruSync-Windows-x64-preview.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MiruSync-Windows-x64-${{ github.sha }}
+          path: dist/MiruSync-Windows-x64-preview.zip
+          if-no-files-found: error
+          retention-days: 14

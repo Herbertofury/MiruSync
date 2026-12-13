@@ -1,0 +1,49 @@
+# Measure the whole workload
+
+**No performance win is claimed.** Use the same workload, account permissions and playback conditions for every tracker. An offline command finishing quickly tells us nothing about the cost of a connected tray app.
+
+## Targets
+
+These are engineering goals from the [project brief](../project/BRIEF.md), not observed results.
+
+| Metric | Goal | Evidence still needed |
+| --- | --- | --- |
+| Background memory | Under 10 MB where feasible | Process tree, private and resident memory |
+| Active tracking memory | Under 25 MB where feasible | Same clip and observation window |
+| Detection | Under 100 ms | Player event to local update |
+| Native cold start | Under 500 ms where feasible | Launch to usable window, not process spawn |
+| Idle CPU and disk | Near zero | Sustained samples plus wakeups |
+| Background GPU | None | GPU counters with window closed |
+| Idle network | Necessary synchronization only | Request counts and bytes, no payloads |
+| Browser processes after close | None attributable to the closed surface | Before, during and after process snapshots |
+| Kernel drivers | None required | Installer and runtime inspection |
+
+## Fair comparisons
+
+- **SIMKL TV Tracker:** compare the same TV episode on Windows, not an unsupported movie. [SIMKL's product page](https://simkl.com/apps/windows/) describes a driver, a personalized installer and a 70% threshold. Use a disposable isolated environment. Never share its installer.
+- **[ByteTrix](https://github.com/ByteTrix/Media-Player-Scrobbler-for-Simkl):** match player settings, media identification, offline queuing and live account permissions. Record exactly which player integrations are enabled.
+- **[MAL-Sync](https://github.com/MALSync/MALSync):** use the same browser version and equivalent clean profiles. Include browser workers and content processes. Compare each extension against a separate browser-only control.
+
+These are publisher descriptions and evaluation criteria, not measured equivalence. See [the comparison baseline](../project/COMPETITORS.md).
+
+## Repeatable trial
+
+1. Record build identifiers and hashes, Windows image, CPU, RAM, GPU, power mode, player version, media hash and enabled integrations. Keep media and personal data private.
+2. Capture cold launch, five minutes idle, five minutes active, pause, a forward seek, replay, genuine threshold crossing and the next episode. Repeat after an offline interval, restart and reconnect. Measure window shutdown and the residual background tree separately.
+3. Match thresholds where possible and run a second pass at each product's defaults. Include helpers, services, drivers and the full browser tree. Count unsupported tests separately.
+4. Repeat each supported case at least five times, rotate run order, retain raw samples and report the median **and** spread. Distinguish false matches, missed events, duplicate writes and premature completion from latency.
+5. Check that search still returns the first, middle and last items of a large synthetic library and that full-library bulk edits keep all records. Faster numbers don't count if data or behavior disappeared.
+
+## Evidence template
+
+```text
+Build / SHA-256 / OS / date:
+Scenario / account mode / player / fixture hash:
+Time window / sampling interval / included processes:
+Measured values and units / source of each measurement:
+Expected and observed identities / duplicates / missing events:
+Trials / median / range / interference:
+Unmeasured, unsupported or failed cases:
+```
+
+[How evidence affects release readiness](Readiness.md#evidence)

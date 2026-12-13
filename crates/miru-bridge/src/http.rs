@@ -1,0 +1,125 @@
+use crate::{Error, Result};
+use serde_json::Value;
+use std::time::Duration;
+use ureq::Agent;
+use zeroize::Zeroizing;
+
+const USER_AGENT: &str = concat!("mirusync/", env!("CARGO_PKG_VERSION"));
+
+pub(crate) struct Response {
+    pub status: u16,
+    pub retry_after: Option<u64>,
+    pub bytes: Zeroizing<Vec<u8>>,
+}
+
+impl Response {
+    pub fn json(&self) -> Value {
+        serde_json::from_slice(&self.bytes).unwrap_or(Value::Null)
+    }
+}
+
+/// No user-configurable base address, cookies, credentials in URLs, raw HTTP
+/// errors or redirects (including redirects to another HTTPS host).
+pub(crate) struct Api {
+    agent: Agent,
+    pub client_id: String,
+}
+
+impl Api {
+    pub fn new(client_id: &str) -> Result<Self> {
+        if client_id.is_empty()
+            || client_id.len() > 256
+            || !client_id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+            || ["simkl_at_", "simkl_rt_", "simkl_cs_"]
+                .iter()
+                .any(|p| client_id.starts_with(p))
+        {
+            return Err(Error::ClientId);
+        }
+        let agent = Agent::config_builder()
+            .https_only(true)
+            .max_redirects(0)
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(15)))
+            .user_agent(USER_AGENT)
+            .build()
+            .new_agent();
+        Ok(Self {
+            agent,
+            client_id: client_id.to_owned(),
+        })
+    }
+
+    pub fn url(&self, path: &str) -> String {
+        format!(
+            "https://api.simkl.com{path}?client_id={}&app-name=mirusync&app-version={}",
+            self.client_id,
+            env!("CARGO_PKG_VERSION")
+        )
+    }
+
+    pub fn form(&self, path: &'static str, values: &[(&str, &str)]) -> Result<Response> {
+        let form = Zeroizing::new(
+            form_urlencoded::Serializer::new(String::new())
+                .append_pair("client_id", &self.client_id)
+                .extend_pairs(values)
+                .finish(),
+        );
+        read(
+            self.agent
+                .post(format!("https://api.simkl.com{path}"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .send(form.as_str()),
+        )
+    }
+
+    pub fn get(&self, path: &'static str, token: &str) -> Result<Response> {
+        read(
+            self.agent
+                .get(self.url(path))
+                .header("Authorization", bearer(token)?)
+                .call(),
+        )
+    }
+
+    pub fn post(&self, path: &'static str, token: &str, payload: &Value) -> Result<Response> {
+        read(
+            self.agent
+                .post(self.url(path))
+                .header("Authorization", bearer(token)?)
+                .header("Content-Type", "application/json")
+                .send(payload.to_string().as_str()),
+        )
+    }
+}
+
+fn bearer(token: &str) -> Result<ureq::http::HeaderValue> {
+    let mut h =
+        ureq::http::HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| Error::Auth)?;
+    h.set_sensitive(true);
+    Ok(h)
+}
+
+fn read(
+    res: std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+) -> Result<Response> {
+    let mut res = res.map_err(|_| Error::Network)?;
+    let status = res.status().as_u16();
+    let retry_after = res
+        .headers()
+        .get("Retry-After")
+        .and_then(|s| s.to_str().ok()?.parse().ok());
+    let bytes = res
+        .body_mut()
+        .with_config()
+        .limit(1 << 20)
+        .read_to_vec()
+        .map_err(|_| Error::Network)?;
+    Ok(Response {
+        status,
+        retry_after,
+        bytes: Zeroizing::new(bytes),
+    })
+}
