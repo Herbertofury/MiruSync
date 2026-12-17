@@ -1,6 +1,6 @@
 """Headed stock Edge -> Windows GSMTC -> exact packaged CLI. Python 3.11+ stdlib only."""
 import argparse, ctypes, hashlib, http.server, json, os, re, socket, sqlite3
-import subprocess, sys, threading, time, urllib.request
+import subprocess, sys, threading, time, urllib.error, urllib.request
 from contextlib import suppress
 from pathlib import Path
 
@@ -48,7 +48,7 @@ window.choose(1);
 </script>"""
 FLAGS = ["--disable-background-networking","--disable-sync","--no-first-run","--no-default-browser-check",
          "--disable-component-update","--metrics-recording-only","--no-proxy-server",
-         "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]
+         "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"]
 def need(ok, why):
     if not ok:
         raise RuntimeError(why)
@@ -131,6 +131,8 @@ def test(tool, fixture, edge, edgedriver, case, label):
             self.wfile.write(body[a:b+1])
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
     threading.Thread(target=server.serve_forever,daemon=True).start()
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f'http://127.0.0.1:{server.server_port}/',timeout=5) as sanity:
+        need(sanity.read() == HTML, 'loopback fixture did not respond exactly')
     with socket.socket() as s:
         s.bind(("127.0.0.1",0))
         driver_port=s.getsockname()[1]
@@ -142,8 +144,13 @@ def test(tool, fixture, edge, edgedriver, case, label):
         body=json.dumps(data).encode() if data is not None else None
         headers={"Content-Type":"application/json"} if body else {}
         req=urllib.request.Request(origin+path,body,headers,method=method)
-        with opener.open(req,timeout=10) as r:
-            return json.loads(r.read()).get("value")
+        try:
+            with opener.open(req,timeout=10) as r:
+                return json.loads(r.read()).get("value")
+        except urllib.error.HTTPError as error:
+            value = json.loads(error.read(8192)).get("value", {})
+            message = value.get("message", "").splitlines()[0:1]
+            raise RuntimeError(f"Local WebDriver {method}: {value.get('error', error.code)} {message}") from None
     def js(script):
         return wd("POST","/session/"+sid+"/execute/sync",{"script":script,"args":[]})
     def verify_driver():
