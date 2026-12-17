@@ -8,6 +8,12 @@ The [installer receipt](https://github.com/Herbertofury/MiruSync/releases/downlo
 
 That run did **not** test real player timing, interactive library edits, WebView2 navigation, a live account or performance against another tracker. The receipt covers Setup, not a Portable desktop session.
 
+## v0.1.2 candidate
+
+The [exact Windows CI run](https://github.com/Herbertofury/MiruSync/actions/runs/49150587270) built source `1fdb0000b97a87b8b14f302806f6ae55032ea854`. The [candidate artifact](https://github.com/Herbertofury/MiruSync/actions/runs/49150587270/artifacts/16691733157) requires GitHub sign-in and may expire. It is not a public stable release. Use the [v0.1.1 prerelease guide](Windows-Preview.md#choose-a-download) for the current public downloads.
+
+Setup upgraded the v0.1.1 preview in place on the Windows x64 runner, reopened the window, and preserved the synthetic library through uninstall. Separate same-source tests exercised two test clips and the native embedded browser with an offline page. They do not verify a Portable desktop session, a user-selected player with a full episode, or live SIMKL sign-in or sync.
+
 ## Evidence
 
 The [acceptance ledger](../project/STATUS.md) includes earlier builds. Match each result to its own revision. This index groups the [original requirements](../project/BRIEF.md) by question, not by completion percentage.

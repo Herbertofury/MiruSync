@@ -40,6 +40,9 @@
 <h2 id="package-evidence">Package evidence</h2>
 <p>The <a href="https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/windows-install-evidence.json">installer receipt</a> for <code>0b4dfdb8f2c0670fff0daf42d99c6bc8d8a5a692</code> records a <a href="https://github.com/Herbertofury/MiruSync/actions/runs/49142125882">Windows x64 CI run</a> on OS build 26100. It checked installed files, the Start shortcut and uninstall entry, two native window launches and removal with a separate synthetic library preserved.</p>
 <p>That run did <strong>not</strong> test real player timing, interactive library edits, WebView2 navigation, a live account or performance against another tracker. The receipt covers Setup, not a Portable desktop session.</p>
+<h2 id="v012-candidate">v0.1.2 candidate</h2>
+<p>The <a href="https://github.com/Herbertofury/MiruSync/actions/runs/49150587270">exact Windows CI run</a> built source <code>1fdb0000b97a87b8b14f302806f6ae55032ea854</code>. The <a href="https://github.com/Herbertofury/MiruSync/actions/runs/49150587270/artifacts/16691733157">candidate artifact</a> requires GitHub sign-in and may expire. It is not a public stable release. Use the <a href="Windows-Preview.html#choose-a-download">v0.1.1 prerelease guide</a> for the current public downloads.</p>
+<p>Setup upgraded the v0.1.1 preview in place on the Windows x64 runner, reopened the window, and preserved the synthetic library through uninstall. Separate same-source tests exercised two test clips and the native embedded browser with an offline page. They do not verify a Portable desktop session, a user-selected player with a full episode, or live SIMKL sign-in or sync.</p>
 <h2 id="evidence">Evidence</h2>
 <p>The <a href="sources/Evidence.html">acceptance ledger</a> includes earlier builds. Match each result to its own revision. This index groups the <a href="sources/Scope.html">original requirements</a> by question, not by completion percentage.</p>
 <div class="table" tabindex="0" role="region" aria-label="Scrollable table"><table>
@@ -186,7 +189,7 @@ if (@(.\miru-tool.exe players) -ccontains $player) {
       </nav>
       <footer><a href="../index.html">← Project hub</a><a href="#top">Back to top ↑</a></footer>
     </main>
-    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#package-evidence">Package evidence</a><a href="#evidence">Evidence</a><a href="#capture-a-windows-trial">Capture a Windows trial</a><a href="#windows-checks">Windows checks</a><a href="#release-gates">Release gates</a></nav>
+    <nav class="toc" aria-label="On this page"><p class="label">On this page</p><a href="#package-evidence">Package evidence</a><a href="#v012-candidate">v0.1.2 candidate</a><a href="#evidence">Evidence</a><a href="#capture-a-windows-trial">Capture a Windows trial</a><a href="#windows-checks">Windows checks</a><a href="#release-gates">Release gates</a></nav>
   </div>
   <dialog id="finder" aria-label="Search guides">
     <div class="query"><input id="terms" type="search" placeholder="Find a topic, player or task ID" aria-label="Search all guides" autocomplete="off" spellcheck="false"><button type="button" id="close">Close</button></div>

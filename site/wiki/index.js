@@ -570,6 +570,12 @@ window.miruGuide = [
     "The installer receipt for 0b4dfdb8f2c0670fff0daf42d99c6bc8d8a5a692 records a Windows x64 CI run on OS build 26100. It checked installed files, the Start shortcut and uninstall entry, two native window launches and removal with a separate synthetic library preserved. That run did not test real player timing, interactive library edits, WebView2 navigation, a live account or performance against another tracker. The receipt covers Setup, not a Portable desktop session."
   ],
   [
+    "Readiness.html#v012-candidate",
+    "Readiness",
+    "v0.1.2 candidate",
+    "The exact Windows CI run built source 1fdb0000b97a87b8b14f302806f6ae55032ea854 . The candidate artifact requires GitHub sign-in and may expire. It is not a public stable release. Use the v0.1.1 prerelease guide for the current public downloads. Setup upgraded the v0.1.1 preview in place on the Windows x64 runner, reopened the window, and preserved the synthetic library through uninstall. Separate same-source tests exercised two test clips and the native embedded browser with an offline page. They do not verify a Portable desktop session, a user-selected player with a full episode, or live SIMKL sign-in or sync."
+  ],
+  [
     "Readiness.html#evidence",
     "Readiness",
     "Evidence",

@@ -38,7 +38,7 @@ def keyboard(page, fallback):
     assert page.locator("#downloads:focus").count()
     for control in [
         "#release-notes", "#releases", "#installer", "#portable", "#backup", "#windows-guide",
-        "#review-link", "#downloads a[href='#source']", "#install-evidence", "#windows-checks", ".verification summary",
+        "#review-link", "#downloads a[href='#source']", "#install-evidence", "#windows-checks", "#candidate-evidence", ".verification summary",
     ]:
         page.keyboard.press("Tab")
         assert page.locator(control + ":focus-visible").count(), control
@@ -138,6 +138,8 @@ def check(browser, path, base, width, scripts, axe):
         assert "unsigned prerelease, not a stable build" in page.locator(".release-summary").inner_text()
         assert "Windows installer checks passed" in page.locator(".release-checks").inner_text()
         assert "Not covered by that test" in page.locator(".release-checks").inner_text()
+        assert page.locator("#candidate-evidence").get_attribute("href") == "wiki/Readiness.html#v012-candidate"
+        assert "It is not a stable release" in page.locator(".release-checks").inner_text()
         assert "Live delivery is unverified" in page.locator(".anime-intro").inner_text()
         assert page.locator("#review-link").get_attribute("href") == "#start"
         assert "Source code" in page.locator("#downloads").inner_text()
