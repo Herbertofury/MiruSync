@@ -51,26 +51,40 @@ def visible_video_window(pid):
 class Pipe:
     def __init__(self, name):
         self.f = open(name, "r+b", buffering=0)
-        self.q, self.seq = queue.Queue(), 0
-        threading.Thread(target=self._reader, daemon=True).start()
-    def _reader(self):
-        try:
-            for line in self.f:
-                self.q.put(json.loads(line))
-        except (OSError, ValueError):
-            pass
+        self.requests, self.seq = queue.Queue(), 0
+        threading.Thread(target=self._worker, daemon=True).start()
+    def _worker(self):
+        # A synchronous Windows pipe handle must not have a pending read
+        # while a second thread tries to write. One worker owns both directions.
+        while True:
+            seq, cmd, reply = self.requests.get()
+            try:
+                self.f.write((json.dumps({"command":cmd,"request_id":seq})+"\n").encode())
+                while True:
+                    line = self.f.readline(1_048_576)
+                    if not line:
+                        raise EOFError("mpv closed its IPC pipe")
+                    response = json.loads(line)
+                    if response.get("request_id")==seq:
+                        reply.put(response)
+                        break
+            except (OSError, ValueError, EOFError) as exc:
+                reply.put(exc)
+                return
     def cmd(self, *cmd, optional=False):
         self.seq += 1
-        self.f.write((json.dumps({"command":cmd,"request_id":self.seq})+"\n").encode())
-        end = time.monotonic()+6
-        while time.monotonic()<end:
-            r = self.q.get(timeout=max(.01,end-time.monotonic()))
-            if r.get("request_id") == self.seq:
-                if optional and r.get("error") in ("property unavailable","property not found"):
-                    return None
-                need(r.get("error")=="success", f"mpv rejected {cmd[0]}: {r.get('error')}")
-                return r.get("data")
-        raise RuntimeError("mpv IPC did not respond")
+        reply = queue.Queue(maxsize=1)
+        self.requests.put((self.seq, cmd, reply))
+        try:
+            r = reply.get(timeout=8)
+        except queue.Empty:
+            raise TimeoutError(f"mpv IPC timed out while handling {cmd[0]}") from None
+        if isinstance(r, Exception):
+            raise r
+        if optional and r.get("error") in ("property unavailable","property not found"):
+            return None
+        need(r.get("error")=="success", f"mpv rejected {cmd[0]}: {r.get('error')}")
+        return r.get("data")
     def prop(self, name, optional=False):
         return self.cmd("get_property", name, optional=optional)
 
@@ -94,6 +108,7 @@ def main(a):
     def players():
         return set(cli("players").splitlines())-{""}
     need(not players(),"existing GSMTC session defeats player attribution")
+    print("MIRU_MPV_STAGE: exact package, player, and episode verified", flush=True)
     need("90%" in cli("threshold",db,90),"90% threshold not installed in disposable DB")
     need(not cli("list",db),"disposable DB was not empty")
     name = "\\\\.\\pipe\\MiruSyncMpvWitness-"+uuid.uuid4().hex
@@ -112,9 +127,12 @@ def main(a):
                           "--",str(media)],cwd=mpv.parent,stdout=log,stderr=sp.STDOUT,
                          creationflags=sp.CREATE_NEW_CONSOLE)
             ipc = until(obtain,"mpv named pipe unavailable",20)
+            print("MIRU_MPV_STAGE: opened mpv pipe", flush=True)
             dims = until(lambda: visible_video_window(p.pid) if ipc.prop("vo-configured",True) else None,
                          "did not observe configured VO with visible owned video window",25)
             need(ipc.prop("media-title")==TITLE and ipc.prop("pause") is True,"wrong starting player state")
+            version = ipc.prop("mpv-version")
+            need(re.search(r"\b0\.42\.0\b",version or ""),"unexpected mpv runtime version")
             duration = ipc.prop("duration")
             need(620 <= duration <= 622 and ipc.prop("time-pos")<1,"media not at original start or wrong duration")
             ids = until(players,"standalone mpv exposed no Windows media session while paused",20)
@@ -125,7 +143,9 @@ def main(a):
             until(lambda:w.poll() is None and f"Tracking only {player}." in now.read_text(encoding="utf-8",errors="replace"),
                   "packaged watcher failed to select only the observed ID",20)
             need(players()=={player},"media session changed before unpause")
+            print("MIRU_MPV_STAGE: visible player and single-app watcher ready", flush=True)
             t0, high, sampled = time.monotonic(), 0.0, 0
+            video_samples = []
             ipc.cmd("set_property","pause",False)
             while not ipc.prop("eof-reached",True):
                 end = time.monotonic()-t0
@@ -136,17 +156,26 @@ def main(a):
                     need(pos>=high-.75 and pos<=end+3,"timeline rewound or jumped forward")
                     high=max(high,pos)
                     sampled+=1
+                    if len(video_samples)<2 and pos>=(8,68)[len(video_samples)]:
+                        frame=work/f"public-frame-{len(video_samples)+1}.png"
+                        ipc.cmd("screenshot-to-file",str(frame),"video")
+                        png=frame.read_bytes()
+                        need(len(png)>1024 and png[:8]==b"\x89PNG\r\n\x1a\n","mpv did not produce a decoded PNG frame")
+                        video_samples.append({"second":round(pos,2),"sha256":hashlib.sha256(png).hexdigest()})
                 need(abs(ipc.prop("speed")-1)<.00001,"unexpected playback rate")
                 time.sleep(1)
             elapsed = time.monotonic()-t0
+            need(len(video_samples)==2 and video_samples[0]["sha256"]!=video_samples[1]["sha256"],
+                 "could not read two distinct decoded frames")
             need(elapsed>=duration-3 and high>=duration-7 and sampled>=int(duration*.6),"not enough real 1x playback evidence")
-            with suppress(OSError, ValueError, queue.Empty):
+            with suppress(OSError, ValueError, EOFError):
                 ipc.cmd("quit")
             need(p.wait(timeout=15)==0,"mpv did not close normally")
             until(lambda:not players(),"mpv GSMTC session did not disappear",20)
             sp.run([sys.executable,str(helper),"--stop-main",str(w.pid)],check=True,timeout=12,
                    creationflags=sp.CREATE_NO_WINDOW)
             need(w.wait(timeout=15)==0,"packaged watch did not exit cleanly")
+        print("MIRU_MPV_STAGE: stopped; verifying durable library", flush=True)
         listing = cli("list",db)
         with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True,timeout=5) as c:
             need(c.execute("pragma quick_check").fetchone()[0]=="ok","reopened DB integrity check failed")
@@ -162,9 +191,9 @@ def main(a):
             union=c.execute("select coalesce(sum(end_ms-start_ms),0) from intervals where media_id=? and pass=1",(mid,)).fetchone()[0]
             need(union==viewed and "\twatched\t" in listing and "Superman" in listing,"persisted interval union or CLI readback mismatch")
         receipt={"source_commit":SOURCE,"package":"portable","tool_sha256":a.tool_sha256,
-                 "mpv_version":"0.42.0","mpv_zip_sha256_required_from_caller":MPV_ZIP,"mpv_exe_sha256":a.mpv_sha256,
+                 "mpv_version":version,"mpv_zip_sha256_required_from_caller":MPV_ZIP,"mpv_exe_sha256":a.mpv_sha256,
                  "media_sha256":FILE,"title":title,"season":season,"episode":episode,
-                 "threshold":90,"video_window_dimensions":dims,"app_id":player,"samples":sampled,
+                 "threshold":90,"video_window_dimensions":dims,"app_id":player,"timeline_samples":sampled,"decoded_frame_samples":video_samples,
                  "elapsed_seconds":round(elapsed,3),"native_duration_ms":dur,"viewed_ms":viewed,
                  "stop_drained":True,"journal_actions":events,"durable_library":True,
                  "desktop_ui_tested":False,"provider_tested":False}
