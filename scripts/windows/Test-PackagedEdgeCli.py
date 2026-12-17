@@ -178,13 +178,22 @@ def test(tool, fixture, edge, edgedriver, case, label):
             need(len(ids)==1,"ambiguous Windows source app ID")
             player=next(iter(ids))
             need(not any(ord(ch)<32 for ch in player),"invalid emitted app ID")
+            print("Selected Edge GSMTC app ID", player, flush=True)
             js("v.pause();v.currentTime=0;return true")
             watch=subprocess.Popen([str(tool),"watch",str(db),player],
                 creationflags=subprocess.CREATE_NEW_CONSOLE,stdout=stdout,stderr=stderr)
             eventually(lambda:f"Tracking only {player}." in (work/"watch.stdout").read_text(encoding="utf-8",errors="replace"),
                        "packaged watcher did not opt in exact player")
             play()
-            eventually(lambda:verify_db(db)[0][0]["watched"]==1,"no real completion from independently playing Edge",19)
+            try:
+                eventually(lambda:verify_db(db)[0][0]["watched"]==1,"no real completion from independently playing Edge",22)
+            except RuntimeError:
+                rows, journal, sessions = verify_db(db)
+                print("Browser fixture", js("return {paused:v.paused, ended:v.ended, duration:v.duration, seconds:v.currentTime, rate:v.playbackRate, title:document.title}"), flush=True)
+                print("Synthetic media", [{k:m[k] for k in ("id","title","season","episode","duration_ms","viewed_ms","watched")} for m in rows], flush=True)
+                print("Synthetic session", sessions, "journal_actions", [j["action"] for j in journal], flush=True)
+                print("Watch reported error:", (work/"watch.stderr").read_text(encoding="utf-8",errors="replace")[:900], flush=True)
+                raise
             js("window.choose(2);return true")
             play()
             eventually(lambda:0 < verify_db(db)[0][1]["viewed_ms"] < 5000,"second episode has no independent coverage",7)
