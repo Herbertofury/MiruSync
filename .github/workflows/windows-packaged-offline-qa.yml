@@ -1,0 +1,104 @@
+name: Pinned Windows packages offline QA
+'on':
+  push:
+    branches: [review/mirusync-offline-packaged-qa]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mirusync-offline-packaged-qa
+  cancel-in-progress: false
+jobs:
+  pinned-packages:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      CANDIDATE_SHA: 1fdb0000b97a87b8b14f302806f6ae55032ea854
+      OUTER_SHA: cfe6b2fe66102c425eabcba641825d57cf90bba29703a67ce8bea4a881e49929
+      SETUP_SHA: 38ea892356abf3a57260103bd7edb9c3ab374f13724bf9d60d9a37d8881d7557
+      PORTABLE_SHA: 11614fae7e33f0a7026fe5acbbe19e42b52bef1af354966b7b4bff2f4d497ed1
+      CANDIDATE_RUN: '49150587270'
+      CANDIDATE_ARTIFACT: '16691733157'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          persist-credentials: false
+      - name: Download and verify exact candidate archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'PowerShell 7.4+ is required for native byte redirection.' }
+          if (-not $IsWindows -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:GITHUB_REPOSITORY -cne 'Herbertofury/MiruSync' -or
+              (git rev-parse HEAD) -cne $env:CANDIDATE_SHA) { throw 'Wrong repository, source, or runner.' }
+          $root = Join-Path $env:RUNNER_TEMP "miru-packaged-qa-${env:GITHUB_RUN_ID}-${env:GITHUB_RUN_ATTEMPT}"
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $archive = Join-Path $root 'candidate.zip'
+          gh api "repos/Herbertofury/MiruSync/actions/artifacts/$env:CANDIDATE_ARTIFACT/zip" > $archive
+          $downloadCode = $LASTEXITCODE
+          Remove-Item Env:GH_TOKEN
+          if ($downloadCode -ne 0) { throw 'Pinned artifact unavailable. Do not substitute another artifact.' }
+          if ((Get-Item -LiteralPath $archive).Length -ne 21210942) { throw 'Wrong archive length.' }
+          $assets = Join-Path $root 'assets'
+          python scripts/windows/verify-release.py $archive $env:OUTER_SHA $env:CANDIDATE_SHA 0.1.2 crates/miru-bridge/fixtures/watchlist-review.json $assets --require-upgrade
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned candidate verification failed.' }
+          $setup = Join-Path $assets 'MiruSync-0.1.2-Windows-x64-Setup.exe'
+          $zip = Join-Path $assets 'MiruSync-0.1.2-Windows-x64-Portable.zip'
+          if ((Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant() -cne $env:SETUP_SHA -or
+              (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -cne $env:PORTABLE_SHA) { throw 'Wrong exact package bytes.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $root 'portable')
+          "MIRU_PACKAGE_QA_ROOT=$root" >> $env:GITHUB_ENV
+      - name: Test exact Portable offline CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(cygpath -u "$MIRU_PACKAGE_QA_ROOT")/portable"
+          bash scripts/smoke-offline.sh "$root/miru-tool.exe"
+          bash scripts/smoke-tracking-preview.sh "$root/miru-tool.exe" "$root/miru-bridge.exe"
+      - name: Test exact Setup fresh-install lifecycle and create receipt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:MIRU_PACKAGE_QA_ROOT
+          New-Item -ItemType Directory -Path 'qa-receipt' | Out-Null
+          $receipt = Join-Path $PWD 'qa-receipt/windows-fresh-install.json'
+          # The candidate's installer harness records its tested checkout from GITHUB_SHA.
+          $qaSha = $env:GITHUB_SHA
+          try {
+            $env:GITHUB_SHA = $env:CANDIDATE_SHA
+            & ./scripts/windows/Test-Installer.ps1 -Setup (Join-Path $root 'assets/MiruSync-0.1.2-Windows-x64-Setup.exe') -SourceDir (Join-Path $root 'portable') -Receipt $receipt
+          } finally {
+            $env:GITHUB_SHA = $qaSha
+          }
+          $seen = Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
+          if ($seen.source_commit -cne $env:CANDIDATE_SHA -or $seen.installer_sha256 -cne $env:SETUP_SHA -or
+              $seen.architecture -cne 'X64' -or $seen.installed_files_match -ne $true -or
+              $seen.native_window_open_close_reopen -ne $true -or $seen.per_user_shortcut_and_uninstall_entry -ne $true -or
+              $seen.uninstalled_files_and_retained_synthetic_library -ne $true -or
+              $seen.embedded_website_playback_account_tested -ne $false) { throw 'Required fresh-install evidence absent.' }
+          [ordered]@{
+            schema = 1
+            candidate_source = $env:CANDIDATE_SHA
+            candidate_run = $env:CANDIDATE_RUN
+            candidate_artifact = $env:CANDIDATE_ARTIFACT
+            outer_sha256 = $env:OUTER_SHA
+            setup_sha256 = $env:SETUP_SHA
+            portable_sha256 = $env:PORTABLE_SHA
+            qa_workflow_sha = $qaSha
+            qa_run = $env:GITHUB_RUN_ID
+            qa_attempt = $env:GITHUB_RUN_ATTEMPT
+            portable_offline_cli = $true
+            fresh_install_lifecycle = $true
+            packaged_real_playback_tested = $false
+            simkl_live_tested = $false
+          } | ConvertTo-Json | Set-Content -LiteralPath 'qa-receipt/packaged-offline-qa.json' -Encoding utf8
+          Write-Output 'MIRUSYNC_PACKAGED_OFFLINE_PASS'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mirusync-packaged-offline-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa-receipt/*.json
+          if-no-files-found: error
+          retention-days: 7
