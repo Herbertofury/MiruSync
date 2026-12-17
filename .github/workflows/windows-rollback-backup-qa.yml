@@ -1,0 +1,73 @@
+name: Pinned Windows restore from backup QA
+'on':
+  push:
+    branches: [review/mirusync-rollback-backup-qa]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mirusync-rollback-backup-qa
+  cancel-in-progress: false
+jobs:
+  pinned-packages:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      CANDIDATE_SHA: 1fdb0000b97a87b8b14f302806f6ae55032ea854
+      OUTER_SHA: cfe6b2fe66102c425eabcba641825d57cf90bba29703a67ce8bea4a881e49929
+      SETUP_SHA: 38ea892356abf3a57260103bd7edb9c3ab374f13724bf9d60d9a37d8881d7557
+      PORTABLE_SHA: 11614fae7e33f0a7026fe5acbbe19e42b52bef1af354966b7b4bff2f4d497ed1
+      CANDIDATE_RUN: '49150587270'
+      CANDIDATE_ARTIFACT: '16691733157'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          persist-credentials: false
+      - name: Download and verify exact candidate archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'PowerShell 7.4+ is required for native byte redirection.' }
+          if (-not $IsWindows -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:GITHUB_REPOSITORY -cne 'Herbertofury/MiruSync' -or
+              (git rev-parse HEAD) -cne $env:CANDIDATE_SHA) { throw 'Wrong repository, source, or runner.' }
+          $root = Join-Path $env:RUNNER_TEMP "miru-packaged-qa-${env:GITHUB_RUN_ID}-${env:GITHUB_RUN_ATTEMPT}"
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $archive = Join-Path $root 'candidate.zip'
+          gh api "repos/Herbertofury/MiruSync/actions/artifacts/$env:CANDIDATE_ARTIFACT/zip" > $archive
+          $downloadCode = $LASTEXITCODE
+          Remove-Item Env:GH_TOKEN
+          if ($downloadCode -ne 0) { throw 'Pinned artifact unavailable. Do not substitute another artifact.' }
+          if ((Get-Item -LiteralPath $archive).Length -ne 21210942) { throw 'Wrong archive length.' }
+          $assets = Join-Path $root 'assets'
+          python scripts/windows/verify-release.py $archive $env:OUTER_SHA $env:CANDIDATE_SHA 0.1.2 crates/miru-bridge/fixtures/watchlist-review.json $assets --require-upgrade
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned candidate verification failed.' }
+          $setup = Join-Path $assets 'MiruSync-0.1.2-Windows-x64-Setup.exe'
+          $zip = Join-Path $assets 'MiruSync-0.1.2-Windows-x64-Portable.zip'
+          if ((Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant() -cne $env:SETUP_SHA -or
+              (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -cne $env:PORTABLE_SHA) { throw 'Wrong exact package bytes.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $root 'portable')
+          "MIRU_PACKAGE_QA_ROOT=$root" >> $env:GITHUB_ENV
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: qa-harness
+          persist-credentials: false
+      - name: Test rollback by restoring a backup into a new library
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:MIRU_PACKAGE_QA_ROOT
+          $baseline = Join-Path $root 'MiruSync-0.1.1-Windows-x64-Setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/Herbertofury/MiruSync/releases/download/v0.1.1/MiruSync-0.1.1-Windows-x64-Setup.exe' -OutFile $baseline
+          $out = New-Item -ItemType Directory -Path 'rollback-receipt'
+          & ./qa-harness/scripts/windows/Test-RollbackFromBackup.ps1 -BaselineSetup $baseline -CandidateSetup (Join-Path $root 'assets/MiruSync-0.1.2-Windows-x64-Setup.exe') -Receipt (Join-Path $out.FullName 'receipt.json')
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mirusync-windows-rollback-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rollback-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 7
