@@ -1,0 +1,89 @@
+name: Pinned Windows standalone mpv playback QA
+'on':
+  push:
+    branches: [review/mirusync-standalone-mpv-qa]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mirusync-standalone-mpv-qa
+  cancel-in-progress: false
+jobs:
+  pinned-packages:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      CANDIDATE_SHA: 1fdb0000b97a87b8b14f302806f6ae55032ea854
+      OUTER_SHA: cfe6b2fe66102c425eabcba641825d57cf90bba29703a67ce8bea4a881e49929
+      SETUP_SHA: 38ea892356abf3a57260103bd7edb9c3ab374f13724bf9d60d9a37d8881d7557
+      PORTABLE_SHA: 11614fae7e33f0a7026fe5acbbe19e42b52bef1af354966b7b4bff2f4d497ed1
+      CANDIDATE_RUN: '49150587270'
+      CANDIDATE_ARTIFACT: '16691733157'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          persist-credentials: false
+      - name: Download and verify exact candidate archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'PowerShell 7.4+ is required for native byte redirection.' }
+          if (-not $IsWindows -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:GITHUB_REPOSITORY -cne 'Herbertofury/MiruSync' -or
+              (git rev-parse HEAD) -cne $env:CANDIDATE_SHA) { throw 'Wrong repository, source, or runner.' }
+          $root = Join-Path $env:RUNNER_TEMP "miru-packaged-qa-${env:GITHUB_RUN_ID}-${env:GITHUB_RUN_ATTEMPT}"
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $archive = Join-Path $root 'candidate.zip'
+          gh api "repos/Herbertofury/MiruSync/actions/artifacts/$env:CANDIDATE_ARTIFACT/zip" > $archive
+          $downloadCode = $LASTEXITCODE
+          Remove-Item Env:GH_TOKEN
+          if ($downloadCode -ne 0) { throw 'Pinned artifact unavailable. Do not substitute another artifact.' }
+          if ((Get-Item -LiteralPath $archive).Length -ne 21210942) { throw 'Wrong archive length.' }
+          $assets = Join-Path $root 'assets'
+          python scripts/windows/verify-release.py $archive $env:OUTER_SHA $env:CANDIDATE_SHA 0.1.2 crates/miru-bridge/fixtures/watchlist-review.json $assets --require-upgrade
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned candidate verification failed.' }
+          $setup = Join-Path $assets 'MiruSync-0.1.2-Windows-x64-Setup.exe'
+          $zip = Join-Path $assets 'MiruSync-0.1.2-Windows-x64-Portable.zip'
+          if ((Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant() -cne $env:SETUP_SHA -or
+              (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -cne $env:PORTABLE_SHA) { throw 'Wrong exact package bytes.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $root 'portable')
+          "MIRU_PACKAGE_QA_ROOT=$root" >> $env:GITHUB_ENV
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: qa-harness
+          persist-credentials: false
+      - name: Watch the pinned free episode in standalone mpv on Windows
+        timeout-minutes: 16
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:MIRU_PACKAGE_QA_ROOT
+          $mpvzip = Join-Path $root 'official-mpv.zip'
+          $episode = Join-Path $root 'Superman-S01E01.mp4'
+          Invoke-WebRequest -Uri 'https://github.com/mpv-player/mpv/releases/download/v0.42.0/mpv-v0.42.0-x86_64-pc-windows-msvc.zip' -OutFile $mpvzip
+          if ((Get-Item -LiteralPath $mpvzip).Length -ne 28696222 -or (Get-FileHash -LiteralPath $mpvzip).Hash.ToLowerInvariant() -cne '8dd69cbab079086765fa5d873c09513b2834b85d146c1301718a757e8c0595ef') { throw 'Wrong pinned official mpv ZIP.' }
+          $mpvdir = Join-Path $root 'official-mpv'
+          Expand-Archive -LiteralPath $mpvzip -DestinationPath $mpvdir
+          $player = @(Get-ChildItem -LiteralPath $mpvdir -Recurse -File -Filter mpv.exe)
+          if ($player.Count -ne 1) { throw 'Expected exactly one official mpv executable.' }
+          $mpv = $player[0].FullName
+          $mpvHash = (Get-FileHash -LiteralPath $mpv).Hash.ToLowerInvariant()
+          Invoke-WebRequest -Uri 'https://dn801208.us.archive.org/0/items/superman_1941/superman_1941_512kb.mp4' -OutFile $episode
+          if ((Get-Item -LiteralPath $episode).Length -ne 45224702 -or (Get-FileHash -LiteralPath $episode).Hash.ToLowerInvariant() -cne '6d9b77e10c950d5f4089107dddf100c45a335a99cb7d1b2db2fee3a855b8be96') { throw 'Wrong pinned public media bytes.' }
+          $tool = Join-Path $root 'portable/miru-tool.exe'
+          $toolHash = (Get-FileHash -LiteralPath $tool).Hash.ToLowerInvariant()
+          $work = Join-Path $root 'standalone-playback'
+          python qa-harness/scripts/windows/Test-PackagedMpvCli.py --tool $tool --tool-sha256 $toolHash --mpv $mpv --mpv-sha256 $mpvHash --media $episode --work $work --stop-helper qa-harness/scripts/windows/Test-PackagedEdgeCli.py
+          if ($LASTEXITCODE -ne 0) { throw 'Exact packaged Windows playback did not qualify.' }
+          $out = New-Item -ItemType Directory -Path 'mpv-qa-receipt'
+          Copy-Item -LiteralPath (Join-Path $work 'receipt.json') -Destination $out.FullName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mirusync-windows-standalone-mpv-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mpv-qa-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 7
