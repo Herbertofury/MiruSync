@@ -180,11 +180,14 @@ def main(a):
         listing = cli("list",db)
         with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True,timeout=5) as c:
             need(c.execute("pragma quick_check").fetchone()[0]=="ok","reopened DB integrity check failed")
-            rows=c.execute("select id,title,kind,year,season,episode,duration_ms,viewed_ms,watched,watching,pass,manual_hold from media").fetchall()
+            rows=c.execute("select id,title,kind,year,season,episode,duration_ms,viewed_ms,watched,watching,pass,manual_hold,pass_completed from media").fetchall()
             need(len(rows)==1,"not exactly one durable media row")
-            mid,title,kind,year,season,episode,dur,viewed,watched,watching,passed,manual=rows[0]
+            mid,title,kind,year,season,episode,dur,viewed,watched,watching,passed,manual,completed=rows[0]
             need((title,kind,year,season,episode)==("Superman",2,1941,1,1),"wrong durable media identity")
-            need(abs(dur-duration*1000)<=2000 and .9*dur<=viewed<=dur and (watched,watching,passed,manual)==(1,0,1,0),
+            print("MIRU_MPV_LIBRARY_DIAGNOSTIC", json.dumps({"duration_ms":dur,"viewed_ms":viewed,"watched":watched,"ever_watching":watching,"pass_index":passed,"manual_hold":manual,"pass_completed":completed}),flush=True)
+            # `media.watching` is sticky after first play. `sessions.playing`
+            # below, not the history bit, proves it is no longer playing.
+            need(abs(dur-duration*1000)<=2000 and viewed*100>=90*dur and viewed<=dur and (watched,watching,passed,manual,completed)==(1,1,1,0,1),
                  "wrong durable coverage, manual credit, pass, or playing state")
             events=[i[0] for i in c.execute("select action from journal where media_id=? order by id",(mid,))]
             need(events==[0,1] and c.execute("select count(*) from journal").fetchone()[0]==2,"wrong or extra durable events")
