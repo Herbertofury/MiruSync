@@ -348,9 +348,8 @@ fn duplicate_decoded_metadata_keys_do_not_choose_a_surviving_identity() {
     let record = r#""10":{"title":"Fixture","ids":{"simkl_id":10,"tmdb":21}}"#;
     for key in ["10", r#"\u0031\u0030"#] {
         for (title, id) in [("Fixture", 21), ("Contradictory title", 99)] {
-            let extra = format!(
-                r#""{key}":{{"title":"{title}","ids":{{"simkl_id":10,"tmdb":{id}}}}}"#
-            );
+            let extra =
+                format!(r#""{key}":{{"title":"{title}","ids":{{"simkl_id":10,"tmdb":{id}}}}}"#);
             for pair in [format!("{record},{extra}"), format!("{extra},{record}")] {
                 let duplicate = clean.replace(record, &pair);
                 assert_ne!(duplicate, clean);
