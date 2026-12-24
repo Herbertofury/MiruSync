@@ -1,7 +1,7 @@
 name: Windows development preview
 on:
   push:
-    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview', 'review/mirusync-v0.1.0', 'review/mirusync-anime-sync', 'review/mirusync-stable-ci']
+    branches: ['review/mirusync-first-build', 'review/mirusync-tracking-preview', 'review/mirusync-readiness-preview', 'review/mirusync-v0.1.0', 'review/mirusync-anime-sync', 'review/mirusync-stable-ci', 'review/mirusync-012-candidate-hub']
   pull_request:
   workflow_dispatch:
 
