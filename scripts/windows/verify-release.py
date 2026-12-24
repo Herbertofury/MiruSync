@@ -33,7 +33,7 @@ def verified_assets(path, digest, commit, version, fixture, *, require_upgrade=F
     build = embedded["BUILD.md"].decode("utf-8-sig").splitlines()
     preview.require([line for line in build if line.startswith("Version: ")] == [f"Version: {version}"], "portable version mismatch")
     preview.require_pe_x64(files[setup], setup)
-    receipt = json.loads(files[RECEIPT])
+    receipt = preview.parse_json(files[RECEIPT])
     preview.require(isinstance(receipt, dict), "Windows installer smoke receipt must be a JSON object")
     claimed = receipt.get("source_commit") == commit and receipt.get("installer_sha256") == hashes[setup]
     preview.require(claimed and receipt.get("architecture") == "X64", "installer smoke receipt does not match the commit/digest/architecture")

@@ -62,6 +62,27 @@ def verify(outer, digest, commit, fixture):
     return portable
 
 
+def parse_json(data):
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, f"duplicate JSON key: {key!r}")
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise VerificationError(f"invalid JSON constant: {value}")
+
+    return json.loads(data, object_pairs_hook=unique_object, parse_constant=reject_constant)
+
+
+def strict_json(data):
+    # Canonical serialization retains the distinction between booleans and
+    # numbers, unlike Python's value equality (True == 1 and False == 0).
+    value = parse_json(data)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
 def verify_portable(portable, commit, fixture):
     files = read_package(portable, PACKAGE_FILES)
     checks = {}
@@ -75,7 +96,7 @@ def verify_portable(portable, commit, fixture):
     build = files["BUILD.md"].decode("utf-8-sig").splitlines()
     require([line for line in build if line.startswith("Source commit: ")] == [f"Source commit: {commit}"],
             "BUILD.md source commit mismatch")
-    require(json.loads(files["watchlist-review.json"]) == json.loads(fixture.read_bytes()),
+    require(strict_json(files["watchlist-review.json"]) == strict_json(fixture.read_bytes()),
             "offline preview fixture does not match source")
     for name in sorted(EXECUTABLES):
         require_pe_x64(files[name], name)
