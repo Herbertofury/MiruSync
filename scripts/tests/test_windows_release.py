@@ -17,7 +17,7 @@ class WindowsReleaseVerification(unittest.TestCase):
         for mode in (
             "good", "bad-digest", "wrong-installed-file", "wrong-commit",
             "wrong-version", "no-launch", "no-preservation", "extra-profile",
-            "wrong-arch", "wrong-fixture", "setup-x86", "setup-arm64", "setup-pe32", "receipt-not-object",
+            "wrong-arch", "wrong-fixture", "setup-x86", "setup-arm64", "setup-pe32", "receipt-not-object", "duplicate-receipt-key",
             "upgrade-good", "upgrade-missing", "upgrade-downgrade", "upgrade-wrong-baseline", "upgrade-not-verified",
         ):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
@@ -55,6 +55,8 @@ class WindowsReleaseVerification(unittest.TestCase):
                 outer = {f"{prefix}-Setup.exe": setup, f"{prefix}-Portable.zip": zipped(portable)}
                 outer[release.MANIFEST] = "".join(f"{digest(v)}  {k}\n" for k, v in outer.items()).encode()
                 outer[release.RECEIPT] = json.dumps([] if mode == "receipt-not-object" else receipt).encode()
+                if mode == "duplicate-receipt-key":
+                    outer[release.RECEIPT] = b'{"native_window_open_close_reopen":false,' + outer[release.RECEIPT][1:]
                 if mode == "extra-profile":
                     outer["session.sqlite-wal"] = b"reject any extra path or private data"
                 data = zipped(outer)
