@@ -10,8 +10,40 @@ use std::{
 #[derive(Deserialize)]
 struct File {
     calendar: Vec<Row>,
+    #[serde(deserialize_with = "unique_metadata")]
     metadata: BTreeMap<String, Metadata>,
 }
+// BTreeMap's default deserializer silently replaces a repeated decoded key.
+// A provider metadata join must never select an arbitrary surviving identity.
+fn unique_metadata<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<BTreeMap<String, Metadata>, D::Error> {
+    struct UniqueMetadata;
+
+    impl<'de> serde::de::Visitor<'de> for UniqueMetadata {
+        type Value = BTreeMap<String, Metadata>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a SIMKL metadata object with unique keys")
+        }
+
+        fn visit_map<A: serde::de::MapAccess<'de>>(
+            self,
+            mut map: A,
+        ) -> std::result::Result<Self::Value, A::Error> {
+            let mut rows = BTreeMap::new();
+            while let Some((key, value)) = map.next_entry::<String, Metadata>()? {
+                if rows.insert(key, value).is_some() {
+                    return Err(serde::de::Error::custom("duplicate SIMKL metadata key"));
+                }
+            }
+            Ok(rows)
+        }
+    }
+
+    deserializer.deserialize_map(UniqueMetadata)
+}
+
 #[derive(Deserialize)]
 struct Row {
     simkl_id: NonZeroU64,

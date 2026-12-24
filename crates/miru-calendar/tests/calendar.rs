@@ -338,6 +338,32 @@ fn orphan_metadata_ambiguous_seasons_and_wrong_feed_shapes_are_rejected() {
 }
 
 #[test]
+fn duplicate_decoded_metadata_keys_do_not_choose_a_surviving_identity() {
+    let clean = r#"{"calendar":[{"simkl_id":10,"date":"2027-06-01T01:00:00Z"}],"metadata":{"10":{"title":"Fixture","ids":{"simkl_id":10,"tmdb":21}}}}"#;
+    let rows = simkl::parse_v2(Kind::Movie, clean.as_bytes()).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].title, "Fixture");
+    assert_eq!(rows[0].links[&Provider::Tmdb], num(21));
+
+    let record = r#""10":{"title":"Fixture","ids":{"simkl_id":10,"tmdb":21}}"#;
+    for key in ["10", r#"\u0031\u0030"#] {
+        for (title, id) in [("Fixture", 21), ("Contradictory title", 99)] {
+            let extra = format!(
+                r#""{key}":{{"title":"{title}","ids":{{"simkl_id":10,"tmdb":{id}}}}}"#
+            );
+            for pair in [format!("{record},{extra}"), format!("{extra},{record}")] {
+                let duplicate = clean.replace(record, &pair);
+                assert_ne!(duplicate, clean);
+                assert!(matches!(
+                    simkl::parse_v2(Kind::Movie, duplicate.as_bytes()),
+                    Err(Error::Json { .. })
+                ));
+            }
+        }
+    }
+}
+
+#[test]
 fn returning_filter_never_invents_a_season_for_absolute_numbering() {
     let c = Calendar::new(snapshot()).unwrap();
     let agenda = c
